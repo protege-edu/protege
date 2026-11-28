@@ -526,8 +526,9 @@ export function JourneyWorld(props: JourneyProps) {
           if (!on) continue;
           const sx = stopX(i, stops);
           const p = toScreen(sx, pathY(sx));
-          // the shrine stands just behind and to the right of where Gloam waits
-          s.c.position.set(p.x + gh * 0.72, p.y - gh * 0.02);
+          // the shrine (stone + candle) stands to the LEFT of where Gloam waits, clear of it — the speech panel
+          // sits on Gloam's right and was covering the candle, so the student couldn't see it light
+          s.c.position.set(p.x - gh * 0.72, p.y - gh * 0.02);
           const state = L.levels[i] ?? 0;
           s.heat += ([0, 0.18, 0.42, 1][state] - s.heat) * Math.min(1, dt * 1.5);
           const shH = gh * sh.scale;
