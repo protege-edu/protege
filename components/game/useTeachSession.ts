@@ -92,6 +92,8 @@ interface ReplyEvent {
   clicked: string[];
   /** a genuine on-topic teaching attempt that moved no candle: play Gloam's gentle "hm, not quite" slump */
   miss?: boolean;
+  /** how this turn's flare feels: crack = broke a confidently-wrong idea, edge = one push from lit, nudge = a plain rise */
+  impactKind?: "crack" | "edge" | "nudge";
   finished: boolean;
   /** a care/safety turn (danger/self-harm/abuse/bullying): the valley darkens and cools, the lantern dims, Gloam looks scared */
   concern?: boolean;
@@ -179,8 +181,9 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const [fireflies, setFireflies] = useState(0);
   const [dressed, setDressed] = useState<string[]>([]);
   const [caught, setCaught] = useState<{ n: number; key: number } | null>(null);
-  // every real step of understanding fires a flare in the world, scaled to how much it moved (0..1)
-  const [impact, setImpact] = useState<{ strength: number; key: number } | null>(null);
+  // every real step of understanding fires a flare in the world, scaled to how much it moved (0..1), and KINDED:
+  // a "crack" (broke a confidently-wrong idea) tears the fog over that candle — categorically different from a nudge
+  const [impact, setImpact] = useState<{ strength: number; kind: "crack" | "edge" | "nudge"; concept: number; key: number } | null>(null);
   // a care/safety moment: the valley goes dark and cold, Gloam's lantern dims and it looks scared. Set ONLY on
   // a concern+safety turn, so the lantern's gold is never overloaded — this is a distinct alarm, not understanding.
   const [alarm, setAlarm] = useState<{ key: number } | null>(null);
@@ -433,7 +436,12 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
         const rose = risen[0];
         if (rose) {
           setFlash(rose);
-          setImpact({ strength: Math.min(0.8, 0.45 + risen.length * 0.15), key: Date.now() });
+          setImpact({
+            strength: Math.min(0.8, 0.45 + risen.length * 0.15),
+            kind: ev.impactKind ?? "nudge",
+            concept: lesson.concepts.findIndex((c) => c.id === rose),
+            key: Date.now(),
+          });
           setTimeout(() => setFlash((f) => (f === rose ? null : f)), 1100);
         } else if (ev.miss) {
           // a real on-topic try that moved no candle: Gloam slumps gently ("hm, not quite"). ev.miss is only true

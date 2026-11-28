@@ -122,6 +122,8 @@ export function Stage({
   eurekaTick,
   impactTick = 0,
   impactStrength = 0,
+  impactKind = "nudge",
+  impactConcept = -1,
   missReactTick = 0,
   alarmTick = 0,
   lookAt = null,
@@ -147,6 +149,10 @@ export function Stage({
   /** every real step of understanding lands as a flare in the world, scaled by impactStrength (0..1) */
   impactTick?: number;
   impactStrength?: number;
+  /** how the flare feels: "crack" (broke a wrong idea) tears the fog over that candle; edge/nudge are gentler */
+  impactKind?: "crack" | "edge" | "nudge";
+  /** which candle (lesson-concept index) the crack tears fog over; -1 = none */
+  impactConcept?: number;
   /** a genuine on-topic try that moved no candle: Gloam gives a brief, gentle slump (a tick; 0 = none) */
   missReactTick?: number;
   /** a care/safety turn: the valley darkens and cools, the lantern dims, Gloam looks scared (a distinct alarm, never the gold meter) */
@@ -223,6 +229,8 @@ export function Stage({
           eurekaTick={eurekaTick}
           impactTick={impactTick}
           impactStrength={impactStrength}
+          impactKind={impactKind}
+          impactConcept={impactConcept}
           missReactTick={missReactTick}
           alarmTick={alarmTick}
           lookAt={lookAt}

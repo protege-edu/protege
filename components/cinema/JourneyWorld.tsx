@@ -20,6 +20,10 @@ export interface JourneyProps {
   /** every real step of understanding (not just a full eureka): a flare scaled by impactStrength (0..1) */
   impactTick: number;
   impactStrength: number;
+  /** how the flare feels: "crack" (broke a confidently-wrong idea) tears the fog over that candle; edge/nudge gentler */
+  impactKind: "crack" | "edge" | "nudge";
+  /** which candle (shrine index) a crack tears the fog over; -1 = none */
+  impactConcept: number;
   /** a genuine on-topic try that moved no candle: Gloam gives a brief, gentle slump (a tick; 0 = none) */
   missReactTick: number;
   /** a care/safety turn: the valley darkens and cools and holds its breath (a distinct alarm; never the gold meter) */
@@ -162,6 +166,12 @@ export function JourneyWorld(props: JourneyProps) {
 
       // ---- the boss: the Muddle gathered into a body of smoke, with two pale eyes ----
       const puffTex = tex(puffCanvas());
+      // a CRACK: when a confidently-wrong idea first doubts itself, the fog over that candle tears open — a puff
+      // of fog colour (NEVER gold; the candle flame is untouched) that bursts and clears
+      const fogTear = new PIXI.Sprite(puffTex);
+      fogTear.anchor.set(0.5);
+      fogTear.tint = world.fog;
+      fogTear.alpha = 0;
       const bossBody = new PIXI.Container();
       const PUFFS = lite ? 6 : 11;
       const puffs = Array.from({ length: PUFFS }, (_, i) => {
@@ -251,7 +261,7 @@ export function JourneyWorld(props: JourneyProps) {
       if (!lite) litWorld.filters = [bloom];
       litWorld.filterArea = app.screen;
 
-      app.stage.addChild(darkWorld, fogBack, litWorld, bossDark, shrineLayer, actor.container, haze, waveRing, muddle, bossBody, eyeGlow, eyes, burst, fogFront, flies, vignette, grain, mask, muddleFade);
+      app.stage.addChild(darkWorld, fogBack, litWorld, bossDark, shrineLayer, actor.container, haze, waveRing, muddle, fogTear, bossBody, eyeGlow, eyes, burst, fogFront, flies, vignette, grain, mask, muddleFade);
 
       // ---- layout ----
       const W = world.width;
@@ -336,6 +346,8 @@ export function JourneyWorld(props: JourneyProps) {
       let push = 0;
       let impactKick = -1; // phase 0..1 of a quick camera "hit" on a real step of understanding; -1 = idle
       let impactStr = 0;
+      let crackP = -1; // phase 0..1 of a CRACK fog-tear over a candle; -1 = idle
+      let crackConcept = -1; // which shrine the crack tears fog over
       let slowFrames = 0;
       let checked = 0;
       let lastBox = "";
@@ -410,10 +422,20 @@ export function JourneyWorld(props: JourneyProps) {
         if (L.impactTick !== lastImpact) {
           lastImpact = L.impactTick;
           if (!still) {
-            push = Math.max(push, L.impactStrength);
+            // edge (one push from lit) reads as a firmer flare; crack and nudge keep the base strength
+            impactStr = L.impactKind === "edge" ? Math.min(1, L.impactStrength * 1.35) : L.impactStrength;
+            push = Math.max(push, impactStr);
             impactKick = 0;
-            impactStr = L.impactStrength;
+          } else impactStr = L.impactStrength;
+          // a CRACK: the fog over that candle tears open (runs even in reduced motion — colour/fade, no strobe)
+          if (L.impactKind === "crack") {
+            crackP = 0;
+            crackConcept = L.impactConcept;
           }
+        }
+        if (crackP >= 0) {
+          crackP += dt / 1.1;
+          if (crackP > 1) crackP = -1;
         }
         push = Math.max(0, push - dt * 0.45);
         if (impactKick >= 0) {
@@ -496,6 +518,7 @@ export function JourneyWorld(props: JourneyProps) {
           eurekaTick: L.eurekaTick,
           impactTick: L.impactTick,
           impactStrength: L.impactStrength,
+          impactKind: L.impactKind,
           missReactTick: L.missReactTick,
           alarmTick: L.alarmTick,
           talking: L.talking,
@@ -563,6 +586,16 @@ export function JourneyWorld(props: JourneyProps) {
             sp.width = sp.height = (Math.max(vw, vh) * 0.42 * s.heat) / 2;
           }
         }
+
+        // ---- the CRACK fog-tear: the fog over the just-cracked candle bursts and clears ----
+        if (crackP >= 0 && crackConcept >= 0 && crackConcept < shrines.length) {
+          const sc = shrines[crackConcept].c;
+          fogTear.visible = true;
+          fogTear.position.set(sc.x, sc.y - gh * 0.45);
+          // expands as it tears away (a fixed size in reduced motion — the colour still reads as a break)
+          fogTear.width = fogTear.height = gh * 1.3 * (still ? 1 : 1 + crackP * 1.8);
+          fogTear.alpha = Math.sin(crackP * Math.PI) * 0.75;
+        } else fogTear.visible = false;
 
         // ---- the light: Gloam's lantern spill + shrine pools, drawn into the mask ----
         // the Muddle swallows the light; a combo makes the lantern blaze back

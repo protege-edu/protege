@@ -3,12 +3,19 @@ import type { Level } from "@/lib/lesson/types";
 
 export type Understanding = Record<string, Level>;
 
+/** What kind of step a candle took this turn: crack = a confidently-wrong idea just started to doubt itself
+ *  (0 -> 1), edge = one push from lit (reached 2), nudge = any other rise. Drives how the moment FEELS. */
+export type ImpactKind = "crack" | "edge" | "nudge";
+
 export interface ProgressResult {
   understanding: Understanding;
   /** Concepts that went up this turn */
   improved: string[];
   /** Concepts that just reached "got it" (these trigger the big moment) */
   clicked: string[];
+  /** per improved concept, how that step felt (crack when a wrong idea first cracked). Optional: the game/held
+   *  paths build a bare ProgressResult without it, and the feel defaults to "nudge". */
+  kinds?: Record<string, ImpactKind>;
 }
 
 /**
@@ -25,6 +32,7 @@ export function applyProgress(current: Understanding, judged: { id: string; qual
   const next: Understanding = { ...current };
   const improved: string[] = [];
   const clicked: string[] = [];
+  const kinds: Record<string, ImpactKind> = {};
   const seen = new Set<string>();
 
   for (const { id, quality } of judged) {
@@ -40,9 +48,12 @@ export function applyProgress(current: Understanding, judged: { id: string; qual
     next[id] = newLevel;
     improved.push(id);
     if (newLevel === 3) clicked.push(id);
+    // the moment's FEEL: a confidently-wrong idea (level 0) that just started to doubt itself (a partial, so
+    // reached exactly level 1) is a CRACK; reaching "almost" (level 2) is an EDGE; anything else is a NUDGE
+    kinds[id] = level === 0 && newLevel === 1 ? "crack" : newLevel === 2 ? "edge" : "nudge";
   }
 
-  return { understanding: next, improved, clicked };
+  return { understanding: next, improved, clicked, kinds };
 }
 
 /** 0..1, how bright Gloam's lantern is overall */

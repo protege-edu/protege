@@ -82,6 +82,19 @@ test("a one-word answer like 'tilt' is never ignored", () => {
 });
 
 console.log("progress");
+test("the crack: a confidently-wrong idea starting to doubt feels categorically different from a nudge", () => {
+  const start = { a: 0, b: 1, c: 2 } as Record<string, 0 | 1 | 2 | 3>;
+  const r = applyProgress(start, [
+    { id: "a", quality: "partial" }, // 0 -> 1: the wrong idea just cracked
+    { id: "b", quality: "partial" }, // 1 -> 2: reached "almost"
+    { id: "c", quality: "clear" }, // 2 -> 3: lit
+  ]);
+  assert.equal(r.kinds?.a, "crack");
+  assert.equal(r.kinds?.b, "edge");
+  assert.equal(r.kinds?.c, "nudge");
+  // a CLEAR on a wrong idea (0 -> 2) is an edge, not a crack: the crack is specifically the first doubt (0 -> 1)
+  assert.equal(applyProgress({ a: 0 } as Record<string, 0 | 1 | 2 | 3>, [{ id: "a", quality: "clear" }]).kinds?.a, "edge");
+});
 test("clear from zero jumps to 2, the next clear clicks", () => {
   const a = applyProgress(zero, [{ id: "tilt", quality: "clear" }]);
   assert.equal(a.understanding.tilt, 2);

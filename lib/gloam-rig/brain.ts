@@ -24,6 +24,8 @@ export interface BrainInput {
   /** goes up on every real step of understanding (smaller than a eureka); impactStrength 0..1 scales the perk-up */
   impactTick?: number;
   impactStrength?: number;
+  /** how the step feels: crack = broke a wrong idea (a sharp recoil + draft-hit lantern), edge = firmer, nudge = the gentle perk */
+  impactKind?: "crack" | "edge" | "nudge";
   /** goes up on a genuine on-topic try that moved no candle: a brief, gentle "hm, not quite" slump */
   missReactTick?: number;
   /** goes up on a care/safety turn: Gloam looks scared (sinks, brows up, eyes wide) — a held expression, shown even in calm */
@@ -116,6 +118,7 @@ export class GloamBrain {
   private lastImpact = 0;
   private impactT = -99;
   private impactK = 0;
+  private impactKind: "crack" | "edge" | "nudge" = "nudge";
   private lastMiss = 0;
   private missT = -99;
   private lastAlarm = 0;
@@ -159,7 +162,9 @@ export class GloamBrain {
       if (inp.impactTick > 0) {
         this.impactT = t;
         this.impactK = inp.impactStrength ?? 0.5;
-        lanternKick += 2 * this.impactK;
+        this.impactKind = inp.impactKind ?? "nudge";
+        // a crack hits the lantern like a draft; a nudge/edge gives the usual encouraging kick
+        lanternKick += (this.impactKind === "crack" ? 2.6 : 2) * this.impactK;
       }
     }
     if (inp.missReactTick !== undefined && inp.missReactTick !== this.lastMiss) {
@@ -359,18 +364,33 @@ export class GloamBrain {
         squashX += hop < 0.15 ? 0.06 : -0.04 * k;
         if (hop < 0.05) lanternKick += 1.5;
       }
-      // a real step of understanding landed: a quick perk-up (eyes widen, little bounce), scaled to how much
-      // it moved. Smaller than a eureka; this is what makes every explanation feel like it DID something.
+      // a real step of understanding landed: Gloam reacts, scaled to how much it moved. KIND matters:
+      //  - crack (you broke its confidently-wrong idea): a sharp startled RECOIL — jolts back, eyes wide
+      //  - edge (one push from lit): a firmer version of the happy perk-up
+      //  - nudge (a plain rise): the gentle perk-up
       if (imp >= 0) {
         const k = Math.sin(imp * Math.PI) * this.impactK;
-        y -= 0.12 * k;
-        squashY += imp < 0.18 ? -0.06 * this.impactK : 0.05 * k;
-        squashX += imp < 0.18 ? 0.05 * this.impactK : -0.035 * k;
-        browY -= 0.45 * k;
-        pupil += 0.3 * k;
-        lidL = Math.min(lidL, 1 - 0.4 * k);
-        lidR = Math.min(lidR, 1 - 0.4 * k);
-        smile = Math.max(smile, 0.45 * k);
+        if (this.impactKind === "crack") {
+          const j = imp < 0.22 ? imp / 0.22 : 1 - (imp - 0.22) / 0.78; // quick jolt in, then settle
+          tilt -= 0.14 * j * this.impactK;
+          y += 0.05 * j * this.impactK;
+          squashY -= 0.05 * j * this.impactK;
+          squashX += 0.07 * j * this.impactK;
+          browY -= 0.5 * j;
+          pupil += 0.5 * j;
+          lidL = Math.min(lidL, 1 - 0.7 * j);
+          lidR = Math.min(lidR, 1 - 0.7 * j);
+        } else {
+          const m = this.impactKind === "edge" ? 1.25 : 1;
+          y -= 0.12 * k * m;
+          squashY += imp < 0.18 ? -0.06 * this.impactK * m : 0.05 * k * m;
+          squashX += imp < 0.18 ? 0.05 * this.impactK * m : -0.035 * k * m;
+          browY -= 0.45 * k * m;
+          pupil += 0.3 * k * m;
+          lidL = Math.min(lidL, 1 - 0.4 * k);
+          lidR = Math.min(lidR, 1 - 0.4 * k);
+          smile = Math.max(smile, 0.45 * k * m);
+        }
       }
       // a real try that didn't land: a brief, gentle slump — "hm, not quite", never a sad or mean face, never
       // shaming. Shoulders drop, a small sink, eyes ease off to the side. No bounce, no shake.
