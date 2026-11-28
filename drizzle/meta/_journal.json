@@ -162,6 +162,13 @@
       "when": 1795801584391,
       "tag": "0022_lesson_deadline",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1795905094548,
+      "tag": "0023_gloam_memory",
+      "breakpoints": true
     }
   ]
 }

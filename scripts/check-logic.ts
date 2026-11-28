@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { findGiveaway, tidy, voice } from "@/lib/ai/companion";
-import { AGE_STYLES, getAgeStyle } from "@/lib/age-styles";
+import { AGE_STYLES, getAgeStyle, pickLine } from "@/lib/age-styles";
 import { detectLanguage } from "@/lib/lesson/language";
 import { looksCopied, quickIntent } from "@/lib/companion/intent";
 import { pickBestVoice, type VoiceLike } from "@/lib/speech";
@@ -519,6 +519,16 @@ console.log("voice");
 test("high school Gloam is lowercase but keeps SHOUTED words", () => {
   assert.equal(voice("Fine. FINE. You're right. I hate this!!", hs), "fine. FINE. you're right. i hate this!");
 });
+test("Gloam's memory welcome-back fills the last idea; {last} is otherwise left for the rival to fill", () => {
+  // the memory welcome-back fills {last} with the remembered concept name
+  assert.equal(pickLine(["you cracked {last} for me."], { topic: "t", question: "", last: "why seasons happen" }), "you cracked why seasons happen for me.");
+  // with no last given, {last} is left intact so the rival (lib/game/say.ts) fills its own remembered topic
+  assert.equal(pickLine(["you got lucky with {last}."], { topic: "t", question: "" }), "you got lucky with {last}.");
+  // senior (EN + FR) has memory lines and every one uses {last}
+  assert.ok((AGE_STYLES.senior.lines.welcomeBackMemory?.length ?? 0) > 0 && AGE_STYLES.senior.lines.welcomeBackMemory!.every((l) => l.includes("{last}")));
+  assert.ok(getAgeStyle("senior", "fr").lines.welcomeBackMemory!.every((l) => l.includes("{last}")));
+});
+
 test("every age style has every line bank filled", () => {
   for (const st of Object.values(AGE_STYLES))
     for (const [k, v] of Object.entries(st.lines)) {

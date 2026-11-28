@@ -210,6 +210,9 @@ export const gloams = sqliteTable("gloams", {
   dressed: text("dressed", { mode: "json" }).$type<string[]>().notNull().default([]),
   /** JSON: what the rival remembers about this student across lessons (game facts only: never anything personal) */
   rival: text("rival", { mode: "json" }).$type<{ met: number; beaten: number; lastTopic: string }>(),
+  /** the NAME of the last concept this student fully taught Gloam (a lesson idea, never anything personal): Gloam
+   * greets them remembering it. Only ever filled into a hand-written line, never sent to the AI. */
+  lastLitConcept: text("last_lit_concept"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 

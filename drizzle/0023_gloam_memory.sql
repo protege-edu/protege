@@ -1,0 +1,1 @@
+ALTER TABLE `gloams` ADD `last_lit_concept` text;

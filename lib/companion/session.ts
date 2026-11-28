@@ -26,6 +26,8 @@ export interface SessionState {
   understanding: Understanding;
   /** ideas fully understood, in the order they were lit: the journey's checkpoints */
   checkpoints: string[];
+  /** the last concept this student fully taught Gloam, across the year, so it greets them remembering it (null: none yet) */
+  lastConcept?: string;
   /** this student's Gloam across every lesson */
   gloam: GloamLevel;
   finished: boolean;
@@ -112,6 +114,7 @@ export async function getSession(id: string): Promise<SessionState | null> {
     nickname: row.nickname,
     understanding: row.s.understanding,
     checkpoints: row.s.checkpoints,
+    lastConcept: (await db.select({ c: gloams.lastLitConcept }).from(gloams).where(eq(gloams.studentId, row.s.studentId)).get())?.c ?? undefined,
     gloam: await gloamOf(row.s.studentId),
     finished: row.s.finishedAt !== null,
     ...(finishedLesson ? { recap: lessonRecap(finishedLesson) } : {}),
@@ -151,6 +154,13 @@ export async function rivalOf(studentId: string): Promise<{ met: number; beaten:
 export async function rememberRival(studentId: string, rival: { met: number; beaten: number; lastTopic: string }) {
   const now = new Date();
   await db.insert(gloams).values({ studentId, rival, updatedAt: now }).onConflictDoUpdate({ target: gloams.studentId, set: { rival, updatedAt: now } }).run();
+}
+
+/** Remember the NAME of the last concept this student fully taught Gloam, so it greets them about it next time.
+ *  A lesson idea only (never anything personal), and only ever filled into a hand-written line, never sent to the AI. */
+export async function rememberLastConcept(studentId: string, name: string) {
+  const now = new Date();
+  await db.insert(gloams).values({ studentId, lastLitConcept: name, updatedAt: now }).onConflictDoUpdate({ target: gloams.studentId, set: { lastLitConcept: name, updatedAt: now } }).run();
 }
 
 /** Fireflies in a student's jar (caught minus spent) */
