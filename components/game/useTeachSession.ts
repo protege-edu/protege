@@ -90,6 +90,8 @@ interface ReplyEvent {
   /** ideas whose candle went up this turn (so a rise is felt even before it's fully lit) */
   improved: string[];
   clicked: string[];
+  /** a genuine on-topic teaching attempt that moved no candle: play Gloam's gentle "hm, not quite" slump */
+  miss?: boolean;
   finished: boolean;
   /** a care/safety turn (danger/self-harm/abuse/bullying): the valley darkens and cools, the lantern dims, Gloam looks scared */
   concern?: boolean;
@@ -182,6 +184,8 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   // a care/safety moment: the valley goes dark and cold, Gloam's lantern dims and it looks scared. Set ONLY on
   // a concern+safety turn, so the lantern's gold is never overloaded — this is a distinct alarm, not understanding.
   const [alarm, setAlarm] = useState<{ key: number } | null>(null);
+  // a real on-topic try that moved no candle: a brief, gentle slump (never shaming)
+  const [missReact, setMissReact] = useState<{ key: number } | null>(null);
   const [gameEvent, setGameEvent] = useState<{ event: GameEvent; key: number } | null>(null);
   // the boss fight in the world: a tick for every hit and every miss (the Muddle reacts to each)
   const [bossTicks, setBossTicks] = useState({ hit: 0, miss: 0 });
@@ -421,6 +425,10 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
           setFlash(rose);
           setImpact({ strength: Math.min(0.8, 0.45 + risen.length * 0.15), key: Date.now() });
           setTimeout(() => setFlash((f) => (f === rose ? null : f)), 1100);
+        } else if (ev.miss) {
+          // a real on-topic try that moved no candle: Gloam slumps gently ("hm, not quite"). ev.miss is only true
+          // for on-topic explaining with no candle movement, so this never fires on chatter/off-topic/paste/safety.
+          setMissReact({ key: Date.now() });
         }
         if (sound) pip();
         setStatus("ready");
@@ -652,6 +660,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     typingTick,
     impact,
     alarm,
+    missReact,
     gloamSaid,
     checkpoints,
     gloam,

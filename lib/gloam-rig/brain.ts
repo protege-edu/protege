@@ -24,6 +24,8 @@ export interface BrainInput {
   /** goes up on every real step of understanding (smaller than a eureka); impactStrength 0..1 scales the perk-up */
   impactTick?: number;
   impactStrength?: number;
+  /** goes up on a genuine on-topic try that moved no candle: a brief, gentle "hm, not quite" slump */
+  missReactTick?: number;
   /** goes up on a care/safety turn: Gloam looks scared (sinks, brows up, eyes wide) — a held expression, shown even in calm */
   alarmTick?: number;
   /** Gloam's line is being typed out right now (mouth moves) */
@@ -114,6 +116,8 @@ export class GloamBrain {
   private lastImpact = 0;
   private impactT = -99;
   private impactK = 0;
+  private lastMiss = 0;
+  private missT = -99;
   private lastAlarm = 0;
   private alarmT = -99;
   private hopT = -99;
@@ -157,6 +161,10 @@ export class GloamBrain {
         this.impactK = inp.impactStrength ?? 0.5;
         lanternKick += 2 * this.impactK;
       }
+    }
+    if (inp.missReactTick !== undefined && inp.missReactTick !== this.lastMiss) {
+      this.lastMiss = inp.missReactTick;
+      if (inp.missReactTick > 0) this.missT = t;
     }
     if (inp.alarmTick !== undefined && inp.alarmTick !== this.lastAlarm) {
       this.lastAlarm = inp.alarmTick;
@@ -220,6 +228,7 @@ export class GloamBrain {
     const env = (x: number, len: number) => (since(x) >= 0 && since(x) < len ? since(x) / len : -1);
     const eu = env(this.eurekaT, 2.4);
     const imp = env(this.impactT, 0.6);
+    const miss = env(this.missT, 0.9);
     const alarmRaw = env(this.alarmT, 2.4);
     // a care/safety moment: swell in, hold, ease out — a held fright, not a flash
     const alarm = alarmRaw < 0 ? 0 : alarmRaw < 0.15 ? alarmRaw / 0.15 : alarmRaw > 0.85 ? (1 - alarmRaw) / 0.15 : 1;
@@ -362,6 +371,19 @@ export class GloamBrain {
         lidL = Math.min(lidL, 1 - 0.4 * k);
         lidR = Math.min(lidR, 1 - 0.4 * k);
         smile = Math.max(smile, 0.45 * k);
+      }
+      // a real try that didn't land: a brief, gentle slump — "hm, not quite", never a sad or mean face, never
+      // shaming. Shoulders drop, a small sink, eyes ease off to the side. No bounce, no shake.
+      if (miss >= 0) {
+        const k = Math.sin(miss * Math.PI) * 0.6;
+        y += 0.03 * k;
+        squashY -= 0.04 * k;
+        squashX += 0.03 * k;
+        tilt += 0.05 * k;
+        browY += 0.18 * k;
+        lookX = lookX * (1 - k) - 0.3 * k;
+        lookY = lookY * (1 - k) + 0.12 * k;
+        smile -= 0.25 * k;
       }
       // waking up with a start
       if (wake >= 0) {

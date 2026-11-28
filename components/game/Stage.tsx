@@ -122,6 +122,7 @@ export function Stage({
   eurekaTick,
   impactTick = 0,
   impactStrength = 0,
+  missReactTick = 0,
   alarmTick = 0,
   lookAt = null,
   focus,
@@ -146,6 +147,8 @@ export function Stage({
   /** every real step of understanding lands as a flare in the world, scaled by impactStrength (0..1) */
   impactTick?: number;
   impactStrength?: number;
+  /** a genuine on-topic try that moved no candle: Gloam gives a brief, gentle slump (a tick; 0 = none) */
+  missReactTick?: number;
   /** a care/safety turn: the valley darkens and cools, the lantern dims, Gloam looks scared (a distinct alarm, never the gold meter) */
   alarmTick?: number;
   /** where Gloam should look while the student teaches (toward the composer); null = glance around naturally */
@@ -220,6 +223,7 @@ export function Stage({
           eurekaTick={eurekaTick}
           impactTick={impactTick}
           impactStrength={impactStrength}
+          missReactTick={missReactTick}
           alarmTick={alarmTick}
           lookAt={lookAt}
           talking={journey.talking}
