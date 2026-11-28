@@ -9,7 +9,7 @@ import { currentBeliefs, directBeat, nextQuestion, type Beat } from "@/lib/compa
 import { ORDER_ID, whatIfId } from "@/lib/game/engine";
 import { candidateConcepts, gradeCheck } from "@/lib/companion/grade";
 import { looksCopied, quickIntent } from "@/lib/companion/intent";
-import { applyProgress, type Understanding } from "@/lib/companion/progress";
+import { applyProgress, type ImpactKind, type Understanding } from "@/lib/companion/progress";
 import type { LessonBlueprint } from "@/lib/lesson/types";
 import type { z } from "zod";
 
@@ -59,6 +59,8 @@ export interface TurnOutput extends JudgedEvent {
   /** A genuine on-topic teaching attempt that moved no candle: Gloam gives a gentle "hm, not quite" slump.
    *  NEVER set for chatter, off-topic, a paste, or a safety line (those all return earlier). */
   miss?: boolean;
+  /** How this turn's flare FEELS: crack = broke a confidently-wrong idea, edge = one push from lit, nudge = a plain rise */
+  impactKind?: ImpactKind;
   ms: number;
 }
 
@@ -206,6 +208,13 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
   // A real try that didn't land: the student was genuinely EXPLAINING (not chatter/off-topic/stuck/skip), was judged,
   // but no candle moved. Paste and safety lines never reach here (they returned earlier). Gloam slumps gently; never shames.
   const miss = intent === "explaining" && progress.improved.length === 0 && progress.clicked.length === 0;
+  // the FEEL of this turn's flare: the strongest step among ideas that rose but didn't fully LIGHT (a full light
+  // is the eureka moment, not a flare). crack (broke a wrong idea) outranks edge outranks nudge.
+  const kindRank = { crack: 3, edge: 2, nudge: 1 } as const;
+  const impactKind = progress.improved
+    .filter((id) => (progress.understanding[id] ?? 0) < 3)
+    .map((id) => progress.kinds?.[id] ?? "nudge")
+    .sort((a, b) => kindRank[b] - kindRank[a])[0];
   const result = {
     understanding: progress.understanding,
     improved: progress.improved,
@@ -217,6 +226,7 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
     finished: beat.finished,
     about: beat.about,
     ...(miss ? { miss: true } : {}),
+    ...(impactKind ? { impactKind } : {}),
     ...(beat.followUp ? { followUp: { text: voice(beat.followUp.line, style), about: beat.followUp.about } } : {}),
   };
 

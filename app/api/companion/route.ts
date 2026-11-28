@@ -147,6 +147,8 @@ export async function POST(request: Request) {
             finished: out.finished,
             // a genuine on-topic try that moved no candle: the browser plays Gloam's gentle "not quite" slump
             ...(out.miss ? { miss: true } : {}),
+            // how this turn's flare feels (crack = broke a wrong idea, edge, nudge): drives the world + rig reaction
+            ...(out.impactKind ? { impactKind: out.impactKind } : {}),
             // the next question, straight after a candle lights
             ...(out.followUp ? { followUp: out.followUp.text } : {}),
             // the game layer: the challenge or boss fight as the browser may see it, and who said what
