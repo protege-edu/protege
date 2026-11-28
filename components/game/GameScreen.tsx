@@ -175,6 +175,14 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
     s.setPhase("title");
   };
 
+  // Gloam keeps its eyes on the student while they teach — looking down toward the composer, so it reads as
+  // genuinely listening (the rig already leans in; with no target it just glances at the sky). Chromebook-safe:
+  // this only changes when Gloam moves or the turn flips, never per keystroke.
+  const gazeAt =
+    s.phase === "teach" && !s.moment && s.status === "ready" && gloamBox
+      ? { x: Math.max(-1, Math.min(1, ((gloamBox.stageW * 0.5 - gloamBox.cx) / gloamBox.stageW) * 1.1)), y: 0.6 }
+      : null;
+
   return (
     <div
       data-age-style={style.id}
@@ -196,6 +204,7 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
           impactTick={s.impact?.key ?? 0}
           impactStrength={s.impact?.strength ?? 0}
           alarmTick={s.alarm?.key ?? 0}
+          lookAt={gazeAt}
           focus={focus}
           groundAt={shot.groundAt}
           gloamScale={shot.scale}
