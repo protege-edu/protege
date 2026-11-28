@@ -21,6 +21,9 @@ export interface BrainInput {
   typingTick: number;
   /** goes up by one on every "I get it" */
   eurekaTick: number;
+  /** goes up on every real step of understanding (smaller than a eureka); impactStrength 0..1 scales the perk-up */
+  impactTick?: number;
+  impactStrength?: number;
   /** Gloam's line is being typed out right now (mouth moves) */
   talking: boolean;
   /** 0..1 how much Gloam understands (more light = more confident posture) */
@@ -104,6 +107,9 @@ export class GloamBrain {
   private lastTyping = 0;
   private lastEureka = 0;
   private eurekaT = -99;
+  private lastImpact = 0;
+  private impactT = -99;
+  private impactK = 0;
   private hopT = -99;
   private typedT = -99;
   private wakeT = -99;
@@ -137,6 +143,14 @@ export class GloamBrain {
       if (this.lastEureka !== 0 || inp.eurekaTick > 0) this.eurekaT = t;
       this.lastEureka = inp.eurekaTick;
       lanternKick += 4;
+    }
+    if (inp.impactTick !== undefined && inp.impactTick !== this.lastImpact) {
+      this.lastImpact = inp.impactTick;
+      if (inp.impactTick > 0) {
+        this.impactT = t;
+        this.impactK = inp.impactStrength ?? 0.5;
+        lanternKick += 2 * this.impactK;
+      }
     }
     if (this.lastMood !== null && inp.mood !== this.lastMood && (inp.mood === "excited" || inp.mood === "proud" || inp.mood === "eureka")) this.hopT = t;
     this.lastMood = inp.mood;
@@ -195,6 +209,7 @@ export class GloamBrain {
     const since = (x: number) => t - x;
     const env = (x: number, len: number) => (since(x) >= 0 && since(x) < len ? since(x) / len : -1);
     const eu = env(this.eurekaT, 2.4);
+    const imp = env(this.impactT, 0.6);
     const hop = env(this.hopT, 0.55);
     const wake = env(this.wakeT, 0.7);
     const typed = Math.exp(-since(this.typedT) * 2.2); // fades after each keystroke
@@ -321,6 +336,19 @@ export class GloamBrain {
         squashY += hop < 0.15 ? -0.08 : 0.06 * k;
         squashX += hop < 0.15 ? 0.06 : -0.04 * k;
         if (hop < 0.05) lanternKick += 1.5;
+      }
+      // a real step of understanding landed: a quick perk-up (eyes widen, little bounce), scaled to how much
+      // it moved. Smaller than a eureka; this is what makes every explanation feel like it DID something.
+      if (imp >= 0) {
+        const k = Math.sin(imp * Math.PI) * this.impactK;
+        y -= 0.12 * k;
+        squashY += imp < 0.18 ? -0.06 * this.impactK : 0.05 * k;
+        squashX += imp < 0.18 ? 0.05 * this.impactK : -0.035 * k;
+        browY -= 0.45 * k;
+        pupil += 0.3 * k;
+        lidL = Math.min(lidL, 1 - 0.4 * k);
+        lidR = Math.min(lidR, 1 - 0.4 * k);
+        smile = Math.max(smile, 0.45 * k);
       }
       // waking up with a start
       if (wake >= 0) {
