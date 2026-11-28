@@ -459,6 +459,8 @@ export function JourneyWorld(props: JourneyProps) {
           mood: L.mood,
           typingTick: L.typingTick,
           eurekaTick: L.eurekaTick,
+          impactTick: L.impactTick,
+          impactStrength: L.impactStrength,
           talking: L.talking,
           light: L.light,
           walk: walking ? Math.sign(walkV) : 0,
