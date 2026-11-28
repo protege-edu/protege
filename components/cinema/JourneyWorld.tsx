@@ -17,6 +17,9 @@ export interface JourneyProps {
   mood: GloamMood;
   typingTick: number;
   eurekaTick: number;
+  /** every real step of understanding (not just a full eureka): a flare scaled by impactStrength (0..1) */
+  impactTick: number;
+  impactStrength: number;
   talking: boolean;
   /** it's the student's turn (Gloam gets bored only then) */
   waiting: boolean;
@@ -318,6 +321,7 @@ export function JourneyWorld(props: JourneyProps) {
       let t = 0;
       let light = live.current.light;
       let lastEureka = live.current.eurekaTick;
+      let lastImpact = live.current.impactTick;
       let lastDoze = live.current.dozeTick ?? 0;
       let lastLevel = live.current.level;
       let lastDressed: string | null = null;
@@ -390,6 +394,12 @@ export function JourneyWorld(props: JourneyProps) {
           lastEureka = L.eurekaTick;
           push = still ? 0 : 1;
           waveT = still ? -1 : 0;
+        }
+        // every real step of understanding lands as a flare, scaled to how much it moved (never bigger than a
+        // full eureka that's already surging). Only ever fired on genuine progress, so light still means understanding.
+        if (L.impactTick !== lastImpact) {
+          lastImpact = L.impactTick;
+          if (!still) push = Math.max(push, L.impactStrength);
         }
         push = Math.max(0, push - dt * 0.45);
         const pushCurve = Math.sin(push * Math.PI);

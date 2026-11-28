@@ -193,6 +193,8 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
           flash={s.flash}
           typingTick={s.typingTick}
           eurekaTick={s.eurekaTick}
+          impactTick={s.impact?.key ?? 0}
+          impactStrength={s.impact?.strength ?? 0}
           focus={focus}
           groundAt={shot.groundAt}
           gloamScale={shot.scale}

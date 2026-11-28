@@ -173,6 +173,8 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const [fireflies, setFireflies] = useState(0);
   const [dressed, setDressed] = useState<string[]>([]);
   const [caught, setCaught] = useState<{ n: number; key: number } | null>(null);
+  // every real step of understanding fires a flare in the world, scaled to how much it moved (0..1)
+  const [impact, setImpact] = useState<{ strength: number; key: number } | null>(null);
   const [gameEvent, setGameEvent] = useState<{ event: GameEvent; key: number } | null>(null);
   // the boss fight in the world: a tick for every hit and every miss (the Muddle reacts to each)
   const [bossTicks, setBossTicks] = useState({ hit: 0, miss: 0 });
@@ -401,10 +403,13 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
       } else {
         showReply(ev.reply, ev.emotion, ev.understanding, ev.checkpoints);
         if (ev.game?.after?.length) setEntries((xs) => [...xs, ...saidEntries(ev.game!.after!, "confused")]);
-        // a candle rose but didn't fully light: a brief flash so the student plainly sees it counted
-        const rose = (ev.improved ?? []).find((id) => (ev.understanding[id] ?? 0) < 3);
+        // a candle rose but didn't fully light: a brief flash AND a flare across the world, scaled to how much
+        // it moved — so every real step of understanding lands as a moment, not a quiet tick
+        const risen = (ev.improved ?? []).filter((id) => (ev.understanding[id] ?? 0) < 3);
+        const rose = risen[0];
         if (rose) {
           setFlash(rose);
+          setImpact({ strength: Math.min(0.8, 0.45 + risen.length * 0.15), key: Date.now() });
           setTimeout(() => setFlash((f) => (f === rose ? null : f)), 1100);
         }
         if (sound) pip();
@@ -635,6 +640,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     feats,
     resumable,
     typingTick,
+    impact,
     gloamSaid,
     checkpoints,
     gloam,
