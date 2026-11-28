@@ -37,6 +37,8 @@ export interface JourneyProps {
   focus: number;
   groundAt: number;
   gloamHeight: number;
+  /** where Gloam should look (-1..1 each way) while the student teaches it: toward the composer. null = glance around */
+  lookAt?: { x: number; y: number } | null;
   onGloamBox?: (box: GloamBox) => void;
   /** Gloam set off walking (true) or arrived (false) */
   onWalking?: (walking: boolean) => void;
@@ -496,7 +498,7 @@ export function JourneyWorld(props: JourneyProps) {
           talking: L.talking,
           light: L.light,
           walk: walking ? Math.sign(walkV) : 0,
-          lookAt: null,
+          lookAt: L.lookAt ?? null,
           waiting: L.waiting && !walking,
           calm: still,
           level: L.level,

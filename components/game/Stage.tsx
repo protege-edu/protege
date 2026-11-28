@@ -123,6 +123,7 @@ export function Stage({
   impactTick = 0,
   impactStrength = 0,
   alarmTick = 0,
+  lookAt = null,
   focus,
   groundAt,
   gloamScale = 1,
@@ -147,6 +148,8 @@ export function Stage({
   impactStrength?: number;
   /** a care/safety turn: the valley darkens and cools, the lantern dims, Gloam looks scared (a distinct alarm, never the gold meter) */
   alarmTick?: number;
+  /** where Gloam should look while the student teaches (toward the composer); null = glance around naturally */
+  lookAt?: { x: number; y: number } | null;
   focus: number;
   groundAt: number;
   gloamScale?: number;
@@ -218,6 +221,7 @@ export function Stage({
           impactTick={impactTick}
           impactStrength={impactStrength}
           alarmTick={alarmTick}
+          lookAt={lookAt}
           talking={journey.talking}
           waiting={journey.waiting}
           light={brightness}
