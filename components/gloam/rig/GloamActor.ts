@@ -451,7 +451,9 @@ export class GloamActor {
     this.lanternBox.position.set(tip.x, tip.y);
     this.lanternBox.rotation = swing;
     this.lanternBox.scale.set(ls);
-    const lit = inp.light > 0 ? 0.35 + inp.light * 0.65 : 0;
+    // a care/safety fright dims Gloam's own light (gold stays understanding; the lantern retreats, never recolours)
+    const alarmDim = 1 - f.alarm * 0.72;
+    const lit = (inp.light > 0 ? 0.35 + inp.light * 0.65 : 0) * alarmDim;
     this.lanternLit.alpha = Math.min(1, lit + f.glow);
     this.lanternDark.alpha = 1;
     // where the flame is now

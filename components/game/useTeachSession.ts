@@ -91,6 +91,10 @@ interface ReplyEvent {
   improved: string[];
   clicked: string[];
   finished: boolean;
+  /** a care/safety turn (danger/self-harm/abuse/bullying): the valley darkens and cools, the lantern dims, Gloam looks scared */
+  concern?: boolean;
+  /** where the reply came from; "safety" + concern is the care moment */
+  source?: string;
   checkpoints?: string[];
   recap?: RecapItem[];
   gloam?: GloamLevel;
@@ -175,6 +179,9 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const [caught, setCaught] = useState<{ n: number; key: number } | null>(null);
   // every real step of understanding fires a flare in the world, scaled to how much it moved (0..1)
   const [impact, setImpact] = useState<{ strength: number; key: number } | null>(null);
+  // a care/safety moment: the valley goes dark and cold, Gloam's lantern dims and it looks scared. Set ONLY on
+  // a concern+safety turn, so the lantern's gold is never overloaded — this is a distinct alarm, not understanding.
+  const [alarm, setAlarm] = useState<{ key: number } | null>(null);
   const [gameEvent, setGameEvent] = useState<{ event: GameEvent; key: number } | null>(null);
   // the boss fight in the world: a tick for every hit and every miss (the Muddle reacts to each)
   const [bossTicks, setBossTicks] = useState({ hit: 0, miss: 0 });
@@ -335,6 +342,9 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   // What happens when Gloam answers (a real turn, or a test-mode shortcut)
   const onReply = useCallback(
     (ev: ReplyEvent) => {
+      // a care/safety turn: fire the alarm (dark cold valley, dimmed lantern, scared Gloam) no matter which
+      // branch handles the reply below — this also covers the pure-care turn with no candles and no game
+      if (ev.concern && ev.source === "safety") setAlarm({ key: Date.now() });
       if (ev.game) {
         if (sound) playGame(ev.game, encounterRef.current?.kind ?? null);
         encounterRef.current = ev.game.view;
@@ -641,6 +651,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     resumable,
     typingTick,
     impact,
+    alarm,
     gloamSaid,
     checkpoints,
     gloam,

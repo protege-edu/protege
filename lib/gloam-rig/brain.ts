@@ -24,6 +24,8 @@ export interface BrainInput {
   /** goes up on every real step of understanding (smaller than a eureka); impactStrength 0..1 scales the perk-up */
   impactTick?: number;
   impactStrength?: number;
+  /** goes up on a care/safety turn: Gloam looks scared (sinks, brows up, eyes wide) — a held expression, shown even in calm */
+  alarmTick?: number;
   /** Gloam's line is being typed out right now (mouth moves) */
   talking: boolean;
   /** 0..1 how much Gloam understands (more light = more confident posture) */
@@ -81,6 +83,8 @@ export interface Frame {
   sleep: number;
   /** 0..1: the inside-out glow of a eureka */
   glow: number;
+  /** 0..1: a care/safety fright — the renderer dims the lantern (gold stays understanding; this is a distinct alarm) */
+  alarm: number;
   /** a nudge for the lantern (the renderer adds it to the pendulum) */
   lanternKick: number;
   /** "z" bubbles while asleep */
@@ -110,6 +114,8 @@ export class GloamBrain {
   private lastImpact = 0;
   private impactT = -99;
   private impactK = 0;
+  private lastAlarm = 0;
+  private alarmT = -99;
   private hopT = -99;
   private typedT = -99;
   private wakeT = -99;
@@ -151,6 +157,10 @@ export class GloamBrain {
         this.impactK = inp.impactStrength ?? 0.5;
         lanternKick += 2 * this.impactK;
       }
+    }
+    if (inp.alarmTick !== undefined && inp.alarmTick !== this.lastAlarm) {
+      this.lastAlarm = inp.alarmTick;
+      if (inp.alarmTick > 0) this.alarmT = t;
     }
     if (this.lastMood !== null && inp.mood !== this.lastMood && (inp.mood === "excited" || inp.mood === "proud" || inp.mood === "eureka")) this.hopT = t;
     this.lastMood = inp.mood;
@@ -210,6 +220,9 @@ export class GloamBrain {
     const env = (x: number, len: number) => (since(x) >= 0 && since(x) < len ? since(x) / len : -1);
     const eu = env(this.eurekaT, 2.4);
     const imp = env(this.impactT, 0.6);
+    const alarmRaw = env(this.alarmT, 2.4);
+    // a care/safety moment: swell in, hold, ease out — a held fright, not a flash
+    const alarm = alarmRaw < 0 ? 0 : alarmRaw < 0.15 ? alarmRaw / 0.15 : alarmRaw > 0.85 ? (1 - alarmRaw) / 0.15 : 1;
     const hop = env(this.hopT, 0.55);
     const wake = env(this.wakeT, 0.7);
     const typed = Math.exp(-since(this.typedT) * 2.2); // fades after each keystroke
@@ -402,6 +415,26 @@ export class GloamBrain {
       }
     }
 
+    // a care/safety moment: Gloam looks scared — sinks and pulls in small, brows up, eyes wide with tight pupils,
+    // looks down, the smile gone. Applied in calm too (a held expression, not flashing motion), so the safety
+    // signal always lands. The lantern DIMS (GloamActor) rather than recolours: gold stays understanding-only.
+    if (alarm > 0) {
+      const k = alarm;
+      y += 0.03 * k;
+      squashY -= 0.08 * k;
+      squashX += 0.03 * k;
+      browY += 0.5 * k;
+      lidL *= 1 - 0.8 * k;
+      lidR *= 1 - 0.8 * k;
+      pupil = Math.min(pupil, 0.55) * (1 - k) + 0.5 * k;
+      lookY = lookY * (1 - k) + 0.45 * k;
+      smile = smile * (1 - k) - 0.35 * k;
+      tilt -= 0.05 * k;
+      armL = armL * (1 - k) + 10 * D2R * k;
+      armR = armR * (1 - k) + 10 * D2R * k;
+      mouthOpen = Math.max(mouthOpen, 0.12 * k);
+    }
+
     // ---- spring everything toward its target ----
     const f = (name: string, target: number, k = 120, d = 14) => this.sp(name, target, k, d).step(target, dt);
     const soft = inp.calm ? 0.5 : 1;
@@ -432,6 +465,7 @@ export class GloamBrain {
       sit: f("sit", sit, 40, 12),
       sleep: f("sleep", sleep, 30, 10),
       glow: f("glow", glow, 80, 14),
+      alarm: f("alarm", alarm, 120, 16),
       lanternKick: inp.calm ? 0 : lanternKick,
       snoring: asleep,
       trick,
