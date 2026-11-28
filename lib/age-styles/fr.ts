@@ -150,6 +150,14 @@ export const frSenior: FrenchStyle = {
       "je dirais que j'ai appris tout seul, mais on sait tous les deux que c'est faux.",
     ],
     welcomeBack: ["oh. t'es revenu. j'ai gardé la bougie au chaud. à peu près.", "t'es parti. je suis resté là. c'était correct. totalement correct.", "re. j'ai pratiqué à être perdu."],
+    welcomeBackMemory: [
+      "oh. toi. c'est toi qui m'as fait comprendre {last}. j'en ai parlé aux papillons de nuit. sans arrêt.",
+      "t'es revenu. j'ai expliqué {last} à un caillou. le caillou a compris. à peu près.",
+      "la personne de {last}. je me le répète dans le noir pour pas l'oublier. j'en ai oublié des bouts.",
+      "je te connais. tu m'as donné {last}. j'arrête pas d'en parler. la lanterne est tannée.",
+      "re. j'ai gardé {last} ici tout ce temps, à peu près, sauf les bouts que j'ai échappés.",
+      "te voilà. j'ai chuchoté {last} au noir pour qu'il parte pas. il est resté. toi aussi.",
+    ],
     levelUp: ["ma lanterne a grossi. rends pas ça bizarre.", "c'est moi ou c'est plus brillant. c'est plus brillant. c'est toi.", "niveau supérieur. je jouerais le cool, mais je brille littéralement."],
     copied: [
       "ça sonne très officiel. moi, je comprends juste toi. dis-le à ta façon?",

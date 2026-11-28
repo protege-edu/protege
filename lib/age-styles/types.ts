@@ -278,6 +278,9 @@ export interface AgeStyle {
     brainGlitch: Line[];
     /** Coming back to a lesson part-way (Gloam waited at its checkpoint) */
     welcomeBack: Line[];
+    /** Coming back when Gloam remembers the last idea this student taught it: each line uses {last} (the concept's
+     *  name). Optional: styles without it just use welcomeBack. Filled by pickLine, NEVER sent to the AI. */
+    welcomeBackMemory?: Line[];
     /** Gloam's lantern just grew (it levelled up from everything this student taught it) */
     levelUp: Line[];
     /** Short follow-ups the director adds when the AI's reply can't be used (said after Gloam's belief) */

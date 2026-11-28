@@ -53,14 +53,14 @@ export function getAgeStyle(id: string | undefined, language: Language | string 
  * Pick a line Gloam hasn't said recently and fill in {topic} and {question}.
  * `recent` is what Gloam already said, so the same joke never shows up twice in a row.
  */
-export function pickLine(lines: Line[], fill: { topic: string; question: string }, recent: string[] = [], seed = Math.random()): string {
+export function pickLine(lines: Line[], fill: { topic: string; question: string; last?: string }, recent: string[] = [], seed = Math.random()): string {
   const said = recent.join("\n").toLowerCase();
   const fresh = lines.filter((l) => !said.includes(l.split("{")[0].trim().toLowerCase().slice(0, 24)));
   const pool = fresh.length ? fresh : lines;
   const line = pool[Math.floor(seed * pool.length) % pool.length];
-  return line
-    .replaceAll("{topic}", fill.topic)
-    .replaceAll("{question}", fill.question)
-    .replace(/\s+/g, " ")
-    .trim();
+  let out = line.replaceAll("{topic}", fill.topic).replaceAll("{question}", fill.question);
+  // only fill {last} when the caller gives one (the welcome-back memory); otherwise leave it for the rival, which
+  // owns {last} as its own remembered topic and fills it itself (lib/game/say.ts)
+  if (fill.last !== undefined) out = out.replaceAll("{last}", fill.last);
+  return out.replace(/\s+/g, " ").trim();
 }

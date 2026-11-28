@@ -182,6 +182,16 @@ export const senior: AgeStyle = {
       "you left. i stood here. it was fine. completely fine.",
       "welcome back. i've been rehearsing being confused.",
     ],
+    welcomeBackMemory: [
+      "oh. you. you're the one who cracked {last} for me. i've been insufferable about it to the moths.",
+      "you're back. i told a passing beetle all about {last}. it did not care. you will.",
+      "the {last} person. i've been rehearsing it in the dark so i don't forget. i forgot some of it.",
+      "i know you. you gave me {last}. i haven't shut up about it. the lantern's tired of hearing it.",
+      "you again. since you left i've explained {last} to a rock. the rock gets it now. sort of.",
+      "it's you. the {last} one. i kept it in here the whole time, mostly, except the bits i dropped.",
+      "welcome back. i've been guarding {last} like it's the only thing i've ever owned. it is.",
+      "there you are. i whispered {last} to the dark so it wouldn't leave. it stayed. so did you.",
+    ],
     levelUp: [
       "my lantern got bigger. don't make it weird.",
       "is it me or is this thing brighter. it's brighter. that's you.",

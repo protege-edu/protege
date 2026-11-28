@@ -204,6 +204,8 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const beatShown = useRef(0);
   // the question Gloam is on when a returning student is welcomed back (so it asks without them typing first)
   const resumeQ = useRef<string | null>(null);
+  // the last idea this student taught Gloam across the year: it greets them remembering it (null = none yet)
+  const lastConceptRef = useRef<string | null>(null);
   const shownRef = useRef(shown);
   const listenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -246,6 +248,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
       setSessionId(session.id);
       setFinished(session.finished);
       resumeQ.current = session.resumeQuestion ?? null;
+      lastConceptRef.current = session.lastConcept ?? null;
       setRecap(session.recap ?? null);
       setFeats(session.feats ?? []);
       setShown(session.understanding);
@@ -306,7 +309,14 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
         // lowercase styles keep the question lowercase too, so it matches Gloam's voice (like every other line)
         const raw = resumeQ.current;
         const q = raw && style.voice.lowercase ? raw.replace(/\b[A-Za-z][a-z'’]*\b|\bI\b/g, (w) => w.toLowerCase()) : raw;
-        const line = pickLine(style.lines.welcomeBack, fill, []) + (q ? ` ${q}` : "");
+        // if Gloam remembers the last idea this student taught it, it greets them about it (the {last} name is only
+        // ever slotted into a hand-written line, never sent to the AI); otherwise the ordinary welcome-back
+        const last = lastConceptRef.current;
+        const greet =
+          last && style.lines.welcomeBackMemory?.length
+            ? pickLine(style.lines.welcomeBackMemory, { ...fill, last }, [])
+            : pickLine(style.lines.welcomeBack, fill, []);
+        const line = greet + (q ? ` ${q}` : "");
         setEmotion("sheepish");
         setEntries((xs) => [...xs, { id: nextId(), kind: "gloam", text: line, emotion: "sheepish", fresh: true }]);
       }

@@ -6,7 +6,7 @@ import { gameOn } from "@/lib/game/config";
 import { getAgeStyle, pickLine } from "@/lib/age-styles";
 import { hearingLine } from "@/lib/ai/queue";
 import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
-import { featsOf, getSession, recordTurn, rememberRival, rivalOf } from "@/lib/companion/session";
+import { featsOf, getSession, recordTurn, rememberLastConcept, rememberRival, rivalOf } from "@/lib/companion/session";
 import { recordConcern, recordFlag } from "@/lib/teacher/alerts";
 import { hitsFromTurn } from "@/lib/game/class-boss";
 import { claimClassBossReward, hitClassBoss } from "@/lib/student/class-boss";
@@ -119,6 +119,12 @@ export async function POST(request: Request) {
             finished: out.finished,
           });
           if (out.rival) await rememberRival(session.studentId, out.rival);
+          // Gloam remembers the last idea this student fully taught it (a lesson concept NAME only, never anything
+          // personal), so it can greet them about it next time
+          if (out.clicked.length) {
+            const name = lesson.concepts.find((c) => c.id === out.clicked[out.clicked.length - 1])?.name;
+            if (name) await rememberLastConcept(session.studentId, name);
+          }
           // the student may be in danger: tell their teacher right away (the lesson already stopped)
           if (out.concern && session.classId) await recordConcern(session.classId, session.studentId, session.id, parsed.data.message);
           // unkind about a classmate: a low-priority flag for the teacher (separate from the urgent safety alert)
