@@ -131,6 +131,9 @@ export async function POST(request: Request) {
             reply: out.reply,
             // where the words came from (the AI, a hand-written line, busy mode); the load test counts these
             source: out.source,
+            // a care/safety turn (danger/self-harm/abuse/bullying): the valley goes dark and cold, Gloam's
+            // lantern dims and it looks scared — so the student plainly feels this is not the lesson any more
+            ...(out.concern ? { concern: true } : {}),
             emotion: out.emotion,
             understanding: out.understanding,
             improved: out.improved,

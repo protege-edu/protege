@@ -38,6 +38,7 @@ export function JourneyLab() {
         eurekaTick={eurekaTick}
         impactTick={0}
         impactStrength={0}
+        alarmTick={0}
         talking={false}
         waiting
         light={light}

@@ -20,6 +20,8 @@ export interface JourneyProps {
   /** every real step of understanding (not just a full eureka): a flare scaled by impactStrength (0..1) */
   impactTick: number;
   impactStrength: number;
+  /** a care/safety turn: the valley darkens and cools and holds its breath (a distinct alarm; never the gold meter) */
+  alarmTick: number;
   talking: boolean;
   /** it's the student's turn (Gloam gets bored only then) */
   waiting: boolean;
@@ -322,6 +324,8 @@ export function JourneyWorld(props: JourneyProps) {
       let light = live.current.light;
       let lastEureka = live.current.eurekaTick;
       let lastImpact = live.current.impactTick;
+      let lastAlarm = live.current.alarmTick;
+      let alarmP = -1; // 0..1 progress of the care/safety alarm (the valley going dark and cold); -1 = none
       let lastDoze = live.current.dozeTick ?? 0;
       let lastLevel = live.current.level;
       let lastDressed: string | null = null;
@@ -415,6 +419,20 @@ export function JourneyWorld(props: JourneyProps) {
         // a quick camera punch (up, with a small settle-shake) on a real step, scaled to how much it moved
         const kickE = impactKick >= 0 ? Math.sin(impactKick * Math.PI) * impactStr : 0;
         const kickShake = impactKick >= 0 ? Math.sin(impactKick * 46) * 4 * impactStr * (1 - impactKick) : 0;
+
+        // a care/safety moment: the valley goes dark and cold and holds its breath, so the student feels at once
+        // that this is no longer the lesson. It swells in, holds, and eases out over ~2.4s. Colour/darkness only
+        // (no motion), so it works even with reduced motion; it is NEVER the lantern's gold, which stays understanding.
+        if (L.alarmTick !== lastAlarm) {
+          lastAlarm = L.alarmTick;
+          if (L.alarmTick > 0) alarmP = 0;
+        }
+        if (alarmP >= 0) {
+          alarmP += dt / 2.4;
+          if (alarmP > 1) alarmP = -1;
+        }
+        // 0..1 envelope: quick in, hold near 1, ease out (a held breath, not a flash)
+        const alarm = alarmP < 0 ? 0 : alarmP < 0.18 ? alarmP / 0.18 : alarmP > 0.82 ? (1 - alarmP) / 0.18 : 1;
         const pushCurve = Math.sin(push * Math.PI);
         // ---- the boss fight: fades in, reacts to hits and misses ----
         const B = L.boss;
@@ -474,6 +492,7 @@ export function JourneyWorld(props: JourneyProps) {
           eurekaTick: L.eurekaTick,
           impactTick: L.impactTick,
           impactStrength: L.impactStrength,
+          alarmTick: L.alarmTick,
           talking: L.talking,
           light: L.light,
           walk: walking ? Math.sign(walkV) : 0,
@@ -541,13 +560,14 @@ export function JourneyWorld(props: JourneyProps) {
 
         // ---- the light: Gloam's lantern spill + shrine pools, drawn into the mask ----
         // the Muddle swallows the light; a combo makes the lantern blaze back
-        const dim = 1 - boss.fade * 0.6 + boss.fade * Math.min(4, B?.combo ?? 0) * 0.08;
+        // a care/safety alarm pulls the light back hard: the warm valley retreats into its dark, cold painting
+        const dim = (1 - boss.fade * 0.6 + boss.fade * Math.min(4, B?.combo ?? 0) * 0.08) * (1 - alarm * 0.8);
         const radius = light <= 0.001 ? 0 : (0.12 + light * 0.9) * Math.max(vw, vh) * (1 + pushCurve * 0.15) * Math.min(1.4, lan.glow) * dim;
         lanternSpill.position.set(lanternScreen.x / 2, (lanternScreen.y + (feet.y - lanternScreen.y) * 0.4) / 2);
         lanternSpill.width = lanternSpill.height = radius;
         mask.position.set(0, 0);
         // fade the light in through the mask, not the layers: overlapping depth layers would double up
-        lanternSpill.alpha = Math.min(1, 0.25 + light * 4);
+        lanternSpill.alpha = Math.min(1, 0.25 + light * 4) * (1 - alarm * 0.55);
         // the wave: starts a moment into the eureka (after Gloam's jump), rolls out over ~2 seconds
         if (waveT >= 0) waveT += dt / 2.2;
         const wv = waveT - 0.12;
@@ -568,8 +588,8 @@ export function JourneyWorld(props: JourneyProps) {
         haze.position.set(lanternScreen.x, feet.y - gh * 0.3);
         haze.width = vw * (0.4 + light * 1.2);
         haze.height = vh * (0.35 + light * 0.8);
-        haze.alpha = light * 0.22 + pushCurve * 0.25;
-        bloom.brightness = 1 + pushCurve * 0.6;
+        haze.alpha = (light * 0.22 + pushCurve * 0.25) * (1 - alarm * 0.7);
+        bloom.brightness = (1 + pushCurve * 0.6) * (1 - alarm * 0.45);
 
         // ---- fog, and the Muddle on the path ahead ----
         const groundY = feet.y;
@@ -580,8 +600,9 @@ export function JourneyWorld(props: JourneyProps) {
         }
         fogBack.y = groundY - vh * 0.36;
         fogFront.y = groundY - vh * 0.08;
-        fogBack.alpha = 0.22;
-        fogFront.alpha = 0.14 + light * 0.05;
+        // the fog surges in during a safety alarm: the valley closes over and holds its breath
+        fogBack.alpha = 0.22 + alarm * 0.5;
+        fogFront.alpha = 0.14 + light * 0.05 + alarm * 0.55;
         const ahead = feet.x + gh * 1.3;
         muddle.x = ahead;
         muddle.width = Math.max(0, vw - ahead + 40);
