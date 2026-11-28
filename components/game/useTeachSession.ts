@@ -189,6 +189,9 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const [alarm, setAlarm] = useState<{ key: number } | null>(null);
   // a real on-topic try that moved no candle: a brief, gentle slump (never shaming)
   const [missReact, setMissReact] = useState<{ key: number } | null>(null);
+  // the pre-verbal "oh—": the instant the judge sees real progress (before Gloam has words), a tiny perk-up so
+  // you can SEE it start to get it. A small nudge-perk; the real kinded flare follows when the reply lands.
+  const [preverbal, setPreverbal] = useState<{ key: number } | null>(null);
   const [gameEvent, setGameEvent] = useState<{ event: GameEvent; key: number } | null>(null);
   // the boss fight in the world: a tick for every hit and every miss (the Muddle reacts to each)
   const [bossTicks, setBossTicks] = useState({ hit: 0, miss: 0 });
@@ -503,6 +506,11 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
               // Gloam reacts before it has the words: you can SEE it start to get it
               if (ev.clicked.length) setThinking(pickLine(style.lines.clicking, fill, []));
               else if (ev.improved.length) setThinking(pickLine(style.lines.almost, fill, []));
+              // the pre-verbal "oh—": a tiny perk the instant the judge sees progress, before the reply text
+              if (ev.clicked.length || ev.improved.length) {
+                setPreverbal({ key: Date.now() });
+                if (sound) sfx.swish();
+              }
             } else if (ev.type === "reply") {
               gotReply = true;
               onReply(ev);
@@ -677,6 +685,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     resumable,
     typingTick,
     impact,
+    preverbal,
     alarm,
     missReact,
     gloamSaid,
