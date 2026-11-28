@@ -56,6 +56,9 @@ export interface TurnOutput extends JudgedEvent {
   concern?: boolean;
   /** The student was unkind about another person: a gentle redirect, and a low-priority note for the teacher */
   unkind?: boolean;
+  /** A genuine on-topic teaching attempt that moved no candle: Gloam gives a gentle "hm, not quite" slump.
+   *  NEVER set for chatter, off-topic, a paste, or a safety line (those all return earlier). */
+  miss?: boolean;
   ms: number;
 }
 
@@ -200,6 +203,9 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
   }
   const beat = directBeat({ lesson, style, before: understanding, progress, intent, judged, gloamSaid, asked, bossPending: input.bossPending, gentle: recentCare });
   hooks.onJudged?.({ understanding: progress.understanding, improved: progress.improved, clicked: progress.clicked, emotion: beat.emotion });
+  // A real try that didn't land: the student was genuinely EXPLAINING (not chatter/off-topic/stuck/skip), was judged,
+  // but no candle moved. Paste and safety lines never reach here (they returned earlier). Gloam slumps gently; never shames.
+  const miss = intent === "explaining" && progress.improved.length === 0 && progress.clicked.length === 0;
   const result = {
     understanding: progress.understanding,
     improved: progress.improved,
@@ -210,6 +216,7 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
     onTopic: intent !== "off_topic",
     finished: beat.finished,
     about: beat.about,
+    ...(miss ? { miss: true } : {}),
     ...(beat.followUp ? { followUp: { text: voice(beat.followUp.line, style), about: beat.followUp.about } } : {}),
   };
 

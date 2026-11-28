@@ -20,6 +20,8 @@ export interface JourneyProps {
   /** every real step of understanding (not just a full eureka): a flare scaled by impactStrength (0..1) */
   impactTick: number;
   impactStrength: number;
+  /** a genuine on-topic try that moved no candle: Gloam gives a brief, gentle slump (a tick; 0 = none) */
+  missReactTick: number;
   /** a care/safety turn: the valley darkens and cools and holds its breath (a distinct alarm; never the gold meter) */
   alarmTick: number;
   talking: boolean;
@@ -494,6 +496,7 @@ export function JourneyWorld(props: JourneyProps) {
           eurekaTick: L.eurekaTick,
           impactTick: L.impactTick,
           impactStrength: L.impactStrength,
+          missReactTick: L.missReactTick,
           alarmTick: L.alarmTick,
           talking: L.talking,
           light: L.light,

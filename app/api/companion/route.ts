@@ -139,6 +139,8 @@ export async function POST(request: Request) {
             improved: out.improved,
             clicked: out.clicked,
             finished: out.finished,
+            // a genuine on-topic try that moved no candle: the browser plays Gloam's gentle "not quite" slump
+            ...(out.miss ? { miss: true } : {}),
             // the next question, straight after a candle lights
             ...(out.followUp ? { followUp: out.followUp.text } : {}),
             // the game layer: the challenge or boss fight as the browser may see it, and who said what
