@@ -326,6 +326,8 @@ export function JourneyWorld(props: JourneyProps) {
       let lastLevel = live.current.level;
       let lastDressed: string | null = null;
       let push = 0;
+      let impactKick = -1; // phase 0..1 of a quick camera "hit" on a real step of understanding; -1 = idle
+      let impactStr = 0;
       let slowFrames = 0;
       let checked = 0;
       let lastBox = "";
@@ -399,9 +401,20 @@ export function JourneyWorld(props: JourneyProps) {
         // full eureka that's already surging). Only ever fired on genuine progress, so light still means understanding.
         if (L.impactTick !== lastImpact) {
           lastImpact = L.impactTick;
-          if (!still) push = Math.max(push, L.impactStrength);
+          if (!still) {
+            push = Math.max(push, L.impactStrength);
+            impactKick = 0;
+            impactStr = L.impactStrength;
+          }
         }
         push = Math.max(0, push - dt * 0.45);
+        if (impactKick >= 0) {
+          impactKick += dt / 0.42;
+          if (impactKick > 1) impactKick = -1;
+        }
+        // a quick camera punch (up, with a small settle-shake) on a real step, scaled to how much it moved
+        const kickE = impactKick >= 0 ? Math.sin(impactKick * Math.PI) * impactStr : 0;
+        const kickShake = impactKick >= 0 ? Math.sin(impactKick * 46) * 4 * impactStr * (1 - impactKick) : 0;
         const pushCurve = Math.sin(push * Math.PI);
         // ---- the boss fight: fades in, reacts to hits and misses ----
         const B = L.boss;
@@ -435,8 +448,8 @@ export function JourneyWorld(props: JourneyProps) {
         const want = L.focus * vw - camX * paintW;
         const left = Math.min(0, Math.max(vw - paintW, want));
         const fx = left + camX * paintW;
-        const driftX = (still ? 0 : Math.sin(t * 0.06) * 8) + shake;
-        const driftY = still ? 0 : Math.sin(t * 0.045) * 3;
+        const driftX = (still ? 0 : Math.sin(t * 0.06) * 8) + shake + kickShake;
+        const driftY = (still ? 0 : Math.sin(t * 0.045) * 3) - kickE * 9;
         for (const p of layers) {
           const k = 0.55 + p.depth * 0.45; // far layers travel slower: parallax
           for (const s of [p.dark, p.lit]) {
