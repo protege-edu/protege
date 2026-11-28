@@ -120,6 +120,8 @@ export function Stage({
   flash,
   typingTick,
   eurekaTick,
+  impactTick = 0,
+  impactStrength = 0,
   focus,
   groundAt,
   gloamScale = 1,
@@ -139,6 +141,9 @@ export function Stage({
   flash: string | null;
   typingTick: number;
   eurekaTick: number;
+  /** every real step of understanding lands as a flare in the world, scaled by impactStrength (0..1) */
+  impactTick?: number;
+  impactStrength?: number;
   focus: number;
   groundAt: number;
   gloamScale?: number;
@@ -207,6 +212,8 @@ export function Stage({
           mood={mood}
           typingTick={typingTick}
           eurekaTick={eurekaTick}
+          impactTick={impactTick}
+          impactStrength={impactStrength}
           talking={journey.talking}
           waiting={journey.waiting}
           light={brightness}

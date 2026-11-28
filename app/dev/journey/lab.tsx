@@ -36,6 +36,8 @@ export function JourneyLab() {
         mood={(q.get("mood") as GloamMood) ?? "curious"}
         typingTick={0}
         eurekaTick={eurekaTick}
+        impactTick={0}
+        impactStrength={0}
         talking={false}
         waiting
         light={light}
