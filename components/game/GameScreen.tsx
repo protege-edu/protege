@@ -183,6 +183,16 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
       ? { x: Math.max(-1, Math.min(1, ((gloamBox.stageW * 0.5 - gloamBox.cx) / gloamBox.stageW) * 1.1)), y: 0.6 }
       : null;
 
+  // the pre-verbal "oh—" fires on the judge (before the reply), then the real kinded flare on the reply.
+  // whichever is newer drives the one impact channel; the pre-verbal is a small nudge-perk.
+  const preKey = s.preverbal?.key ?? 0;
+  const impKey = s.impact?.key ?? 0;
+  const preWins = preKey > impKey;
+  const impactTick = Math.max(preKey, impKey);
+  const impactStrength = preWins ? 0.32 : s.impact?.strength ?? 0;
+  const impactKind = preWins ? "nudge" : s.impact?.kind ?? "nudge";
+  const impactConcept = preWins ? -1 : s.impact?.concept ?? -1;
+
   return (
     <div
       data-age-style={style.id}
@@ -201,10 +211,10 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
           flash={s.flash}
           typingTick={s.typingTick}
           eurekaTick={s.eurekaTick}
-          impactTick={s.impact?.key ?? 0}
-          impactStrength={s.impact?.strength ?? 0}
-          impactKind={s.impact?.kind ?? "nudge"}
-          impactConcept={s.impact?.concept ?? -1}
+          impactTick={impactTick}
+          impactStrength={impactStrength}
+          impactKind={impactKind}
+          impactConcept={impactConcept}
           missReactTick={s.missReact?.key ?? 0}
           alarmTick={s.alarm?.key ?? 0}
           lookAt={gazeAt}

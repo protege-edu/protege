@@ -37,6 +37,12 @@ export function pip() {
   tone(880, 0.07, 0.1, 0.05, "triangle");
 }
 
+/** A pre-verbal "oh—": a short, quiet upward swish the instant the judge sees progress, before Gloam has words */
+export function swish() {
+  slide(430, 760, 0, 0.16, 0.045, "triangle");
+  tone(1180, 0.08, 0.14, 0.02, "sine");
+}
+
 /** Something clicked */
 export function chime(big = false) {
   const notes = big ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047];
