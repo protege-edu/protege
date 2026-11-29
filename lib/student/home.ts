@@ -26,6 +26,8 @@ export interface StudentHome {
   journal: { lesson: string; ideas: { name: string; recap: string }[] }[];
   /** Gloam's stash: their jar, what they've bought, and what stands around Gloam's home */
   stash: StashState;
+  /** the moths this student has drawn in by teaching (private — never shown to anyone else) */
+  moths: import("@/lib/moth/discover").Catch[];
 }
 
 /** Everything on a student's home page ("your Gloam") */
@@ -60,6 +62,7 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
 
   return {
     stash: await stashOf(studentId),
+    moths: g?.moths ?? [],
     nickname: s.nickname,
     className: c.name,
     ageStyle: styleForGrade(c.grade).id,

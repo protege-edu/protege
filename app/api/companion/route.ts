@@ -9,6 +9,7 @@ import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/requ
 import { featsOf, getSession, recordTurn, rememberLastConcept, rememberRival, rivalOf } from "@/lib/companion/session";
 import { recordConcern, recordFlag } from "@/lib/teacher/alerts";
 import { hitsFromTurn } from "@/lib/game/class-boss";
+import { catchMoths } from "@/lib/moth/store";
 import { claimClassBossReward, hitClassBoss } from "@/lib/student/class-boss";
 import { classPaused, maySeeStudent } from "@/lib/student/auth";
 import { lessonRecap } from "@/lib/lesson";
@@ -134,6 +135,18 @@ export async function POST(request: Request) {
           // the whole-class boss on the projector (if the teacher started one): this turn's teaching hits it
           const classBoss = game && session.classId ? await hitClassBoss(session.classId, session.studentId, hitsFromTurn(out.improved, out.game?.event)) : null;
           const reward = game && session.classId ? await claimClassBossReward(session.studentId) : 0;
+          // moths: what THIS turn accomplished draws night-moths to the lantern (private to this student, never shared)
+          const before = session.understanding;
+          const caught = await catchMoths(session.studentId, {
+            firstEverClear: session.gloam.light === 0 && out.judged.some((j) => j.quality === "clear"),
+            cracked: lesson.concepts.some((c) => (before[c.id] ?? 0) === 0 && (out.understanding[c.id] ?? 0) >= 1),
+            clearFirstTry: out.judged.some((j) => j.quality === "clear" && (before[j.id] ?? 0) === 0),
+            hardWon: out.resolved?.outcome === "won" && (out.resolved?.tries ?? 0) >= 2,
+            lessonFinished: out.finished,
+            flawless: out.finished && !out.play?.slipped,
+            rivalBeaten: out.resolved?.kind === "rival" && out.resolved.outcome === "won",
+            bossBeaten: out.resolved?.kind === "boss" && out.resolved.outcome === "won",
+          });
           send({
             type: "reply",
             reply: out.reply,
@@ -158,6 +171,8 @@ export async function POST(request: Request) {
             fireflies: out.fireflies + reward,
             // (null: no fight going any more, e.g. the teacher ended it or the class won it a while ago)
             ...(game && session.classId ? { classBoss: classBoss || reward ? { ...(classBoss ?? { left: 0, beaten: true, on: false, hit: false }), reward } : null } : {}),
+            // moths drawn in this turn (for the "a moth found you" reveal); the full board lives on /me
+            ...(caught.length ? { caught } : {}),
             checkpoints: saved.checkpoints,
             gloam: saved.after,
             levelUp: saved.after.level > saved.before.level,

@@ -27,7 +27,16 @@ const html = `<!doctype html><html><head><meta charset="utf8"><style>
   .card { background:#131f1a; border:1px solid #1e2c25; border-radius:14px; padding:6px; display:grid; place-items:center; }
   figcaption { font-size:12px; margin-top:6px; }
   figcaption span { opacity:.5; }
+  .board { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(5rem,1fr)); max-width:560px; }
+  .bcard { position:relative; border:1px solid #27372e; background:#131f1a; border-radius:12px; padding:8px; text-align:center; margin:0; }
+  .bcard.dash { border-style:dashed; border-color:#27372e88; background:#0f1915; }
+  .bimg { height:72px; display:grid; place-items:center; }
+  .bcard.dash .bimg { opacity:.7; }
+  .cap { font-size:12px; font-weight:700; color:#cbd4c9; margin-top:4px; }
+  .capd { font-size:12px; color:#8a978c; margin-top:4px; }
+  .badge { position:absolute; right:5px; top:5px; background:#243029; color:#9fb0a2; font-size:11px; font-weight:700; border-radius:999px; padding:1px 6px; }
 </style></head><body>
+  ${boardSection()}
   ${realisticSection()}
   <h2>species (code-drawn fallback)</h2><div class="grid">${cells}</div>
   <h2>endless morphs of ONE species (every catch a new colourway)</h2><div class="grid">${morphs}</div>
@@ -52,6 +61,23 @@ function realisticSection(): string {
   const morphs = [0, 60, 130, 200, 280, 330].map((seed) => `<figure><div class="card"><img src="${first}" height="140" style="filter:${morphFilter(seed)}"></div><figcaption><span>morph</span></figcaption></figure>`).join("");
   return `<h2>REALISTIC moths (local FLUX, cut out)</h2><div class="grid">${base}</div>
     <h2>endless morphs of one realistic moth</h2><div class="grid">${morphs}</div>`;
+}
+
+// a faithful mock of the /me board: some species caught (realistic + morph), the rest dark silhouettes
+function boardSection(): string {
+  const dir = path.join(process.cwd(), "public", "art", "moths");
+  const has = fs.existsSync(dir) ? new Set(fs.readdirSync(dir).map((f) => f.replace(".webp", ""))) : new Set<string>();
+  const caught = new Set(["dusklet", "doubter", "spotless", "quickling", "emberlet"]); // pretend the student has these
+  const cells = SPECIES.map((s) => {
+    if (caught.has(s.id) && has.has(s.id)) {
+      const img = `data:image/webp;base64,${fs.readFileSync(path.join(dir, `${s.id}.webp`)).toString("base64")}`;
+      const badge = s.id === "dusklet" ? `<span class="badge">×3</span>` : "";
+      return `<figure class="bcard">${badge}<div class="bimg"><img src="${img}" style="max-height:66px;max-width:72px;filter:${morphFilter(s.id.length * 50)}"></div><figcaption class="cap">${s.name}</figcaption></figure>`;
+    }
+    return `<figure class="bcard dash"><div class="bimg">${mothSvg(s.id, { silhouette: true, size: 66 })}</div><figcaption class="capd">— not found —</figcaption></figure>`;
+  }).join("");
+  return `<h2>the board (mock of /me) — 9 moths · 5 kinds</h2>
+    <div class="board">${cells}</div>`;
 }
 
 const out = path.join(process.cwd(), "screenshots");
