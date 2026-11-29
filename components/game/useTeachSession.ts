@@ -183,8 +183,9 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const [fireflies, setFireflies] = useState(0);
   const [dressed, setDressed] = useState<string[]>([]);
   const [caught, setCaught] = useState<{ n: number; key: number } | null>(null);
-  // moths drawn to the lantern this turn — the "a moth found you" reveal (distinct from the firefly jar above)
-  const [drawn, setDrawn] = useState<{ moths: { species: string; seed: number }[]; key: number } | null>(null);
+  // moths drawn to the lantern THIS lesson: they fly in and perch there (this per-session state resets for the next
+  // lesson, so they don't carry over — the permanent collection lives on the board on /me)
+  const [perched, setPerched] = useState<{ species: string; seed: number }[]>([]);
   // every real step of understanding fires a flare in the world, scaled to how much it moved (0..1), and KINDED:
   // a "crack" (broke a confidently-wrong idea) tears the fog over that candle — categorically different from a nudge
   const [impact, setImpact] = useState<{ strength: number; kind: "crack" | "edge" | "nudge"; concept: number; key: number } | null>(null);
@@ -397,7 +398,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
         setFireflies((n) => n + ev.fireflies!);
         setCaught({ n: ev.fireflies, key: Date.now() });
       }
-      if (ev.caught?.length) setDrawn({ moths: ev.caught, key: Date.now() });
+      if (ev.caught?.length) setPerched((p) => [...p, ...ev.caught!]);
       // the rival storming off, the Muddle's hit: said before Gloam's own line (or instead of it)
       const said = ev.game?.said ?? [];
       const gloamSaysIt = said.some((l) => l.who === "gloam" && l.text === ev.reply);
@@ -711,8 +712,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     classBoss,
     classNews,
     caught,
-    drawn,
-    clearDrawn: () => setDrawn(null),
+    perched,
     gameEvent,
     bossTicks,
     typed,
