@@ -19,6 +19,7 @@ import { lanternFor, levelFor, newlyLit } from "@/lib/companion/level";
 import { aiConfig } from "@/lib/ai/config";
 import { inLine, queueStats } from "@/lib/ai/queue";
 import { seasons } from "@/lib/lesson/seasons";
+import { budgetFor } from "@/lib/perf/device";
 import { SPECIES } from "@/lib/moth/catalog";
 import { newlyDrawn, freshMoment } from "@/lib/moth/discover";
 import { act, FIREFLIES, firefliesForTeaching, forgedKeepsakes, openBoss, openChallenge, ORDER_ID, planChallenges, targetsOf, view, whatIfId, withClears } from "@/lib/game/engine";
@@ -635,6 +636,29 @@ test("R7 tiered blueprint: a stuck kid gets the idea's smaller question, a flyin
   // natural (tilt 0) must NOT drag the deeper question in — the ladder only tilts when the read says so
   const even = directBeat({ lesson: seasons, style: hs, before: zero, progress: applyProgress(zero, [{ id: "tilt", quality: "clear" }]), intent: "explaining", judged: [{ id: "tilt", quality: "clear" }], gloamSaid: [], seed: 0.42, tilt: 0 });
   assert.ok(!even.direction.includes(seasons.concepts[0].spar!), "a natural turn should not force the spar question");
+});
+test("device tiers: the world scales to every machine, and never just switches off", () => {
+  const caps = (c: Partial<import("@/lib/perf/device").Caps>) => ({ webgl: true, cores: 8, memory: 8, reducedMotion: false, ...c });
+  // no WebGL at all: tier "none" (the UI uses its painted/DOM fallback), nothing animated
+  const none = budgetFor(caps({ webgl: false }));
+  assert.equal(none.tier, "none");
+  assert.equal(none.particles, 0);
+  // a cheap Chromebook (2 cores): still gets a world, just thinner — low tier, no heavy bloom
+  const low = budgetFor(caps({ cores: 2, memory: 2 }));
+  assert.equal(low.tier, "low");
+  assert.equal(low.bloom, false);
+  assert.ok(low.particles > 0, "a weak device still gets SOME life, never a dead scene");
+  // a strong machine: the full insane world
+  const high = budgetFor(caps({ cores: 12, memory: 16 }));
+  assert.equal(high.tier, "high");
+  assert.ok(high.bloom && high.particles === 1 && high.animated >= low.animated);
+  // reduced motion: painted but near-still, nothing swarming
+  const calm = budgetFor(caps({ cores: 12, memory: 16, reducedMotion: true }));
+  assert.equal(calm.animated, 0);
+  assert.equal(calm.bloom, false);
+  assert.ok(calm.particles <= 0.15);
+  // deterministic
+  assert.deepEqual(budgetFor(caps({ cores: 6, memory: 8 })), budgetFor(caps({ cores: 6, memory: 8 })));
 });
 test("moths: nothing is drawn without a real accomplishment, and it's deterministic", () => {
   assert.deepEqual(newlyDrawn(freshMoment(), 0), [], "an empty moment draws no moths");
