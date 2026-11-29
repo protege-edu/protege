@@ -361,6 +361,21 @@ body {
   }
 }
 
+/* a moth at rest: a slow, soft wing-flutter (the global reduced-motion / calm rules switch it off) */
+@keyframes moth-flutter {
+  0%,
+  100% {
+    transform: scaleX(1) translateY(0);
+  }
+  50% {
+    transform: scaleX(0.93) translateY(-1px);
+  }
+}
+.moth-flutter {
+  animation: moth-flutter 2.6s ease-in-out infinite;
+  transform-origin: center 60%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

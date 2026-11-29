@@ -27,6 +27,18 @@ function stream(seed: string): () => number {
 
 const LANTERN = "#f4c66a"; // the warm kiss on the glow — a highlight, never the understanding meter
 
+/**
+ * The morph as a CSS filter, for the realistic painted base images: a seeded hue shift (plus a little saturation
+ * and brightness) turns one real moth into endless believable colour-variants, the same way the SVG morph recolours
+ * the code-drawn one. Kept moderate so it still reads as a real moth.
+ */
+export function morphFilter(seed: number): string {
+  const hue = seed % 360;
+  const sat = 0.8 + ((seed >>> 3) % 9) / 22;
+  const bri = 0.9 + ((seed >>> 7) % 6) / 28;
+  return `hue-rotate(${hue}deg) saturate(${sat.toFixed(2)}) brightness(${bri.toFixed(2)})`;
+}
+
 export interface MothLook {
   /** the morph: spins this moth's unique colourway. omit for a neutral base look. */
   seed?: number;
