@@ -34,6 +34,9 @@ const ConceptLines = z.object({
     gotIt: z.string().min(3).max(300),
   }),
   questions: z.array(z.string().min(5).max(200)).min(2).max(4),
+  // the adaptive ladder (R7): a smaller rung for a struggling kid, a deeper one for a flying kid
+  scaffold: z.string().min(5).max(200),
+  spar: z.string().min(5).max(200),
   giveaways: z.array(z.string().min(2).max(40)).min(2).max(8),
   // (the model can list more than asked: the clean-up below keeps the best 20)
   evidence: z.array(z.string().min(2).max(30)).min(3).max(40),
@@ -139,7 +142,7 @@ export async function draftBlueprint(opts: { source: string; grade: number; titl
     while (ids.has(id)) id = `${id}-${i}`;
     ids.add(id);
     const prompt = conceptPrompt({ style, lessonTitle: outline.title, name: c.name, truth: c.truth, misconception: c.misconception, otherIdeas: outline.concepts.filter((o) => o !== c).map((o) => o.name) });
-    const vetLines = (l: z.infer<typeof ConceptLines>) => unsafe([...Object.values(l.beliefs), ...l.questions]);
+    const vetLines = (l: z.infer<typeof ConceptLines>) => unsafe([...Object.values(l.beliefs), ...l.questions, l.scaffold, l.spar]);
     let lines = await ask("concept", ConceptLines, prompt, 3, vetLines);
     // Gloam starts with the wrong idea and ends with the true one. Check it, and redo it if it's backwards.
     const checkStages = () => ask("belief_check", BeliefCheck, beliefCheckPrompt({ truth: c.truth, misconception: c.misconception, ...lines.beliefs }), 2).catch(() => null);
@@ -171,6 +174,8 @@ export async function draftBlueprint(opts: { source: string; grade: number; titl
       misconception: c.misconception,
       beliefs: [lines.beliefs.wrong, lines.beliefs.doubting, lines.beliefs.almost, lines.beliefs.gotIt],
       questions: lines.questions,
+      scaffold: lines.scaffold,
+      spar: lines.spar,
       // Answer words are matched exactly, so a long phrase protects nothing: keep the short ones
       giveaways: lower(lines.giveaways).filter((g) => g.split(/\s+/).length <= 4),
       evidence: lower([...lines.evidence, ...nameWords]).filter((w) => !STOP.has(w)),
@@ -287,6 +292,11 @@ export async function draftBlueprint(opts: { source: string; grade: number; titl
     }
     const stillLeaking = new Set(checkConcept(c, bp).filter((p) => p.field.startsWith("questions.")).map((p) => Number(p.field.split(".")[1])));
     c.questions = c.questions.filter((_, i) => !stillLeaking.has(i));
+    // the adaptive ladder (R7): a scaffold/spar that leaks the answer or isn't school-safe is simply dropped
+    // (Gloam falls back to its ordinary questions for that idea); the teacher can add one back on review.
+    const bad = new Set(checkConcept(c, bp).map((p) => p.field));
+    if (bad.has("scaffold")) c.scaffold = undefined;
+    if (bad.has("spar")) c.spar = undefined;
   }
   return bp;
 }

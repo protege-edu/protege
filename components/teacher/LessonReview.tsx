@@ -377,6 +377,25 @@ export function LessonReview({ id }: { id: string }) {
                 </Button>
               )}
 
+              <div className="mt-4 grid gap-x-8 md:grid-cols-2">
+                <Field
+                  label="A smaller question, if a student is stuck"
+                  value={c.scaffold ?? ""}
+                  onChange={(v) => edit((b) => void (b.concepts[ci].scaffold = v))}
+                  readOnly={readOnly}
+                  rows={1}
+                  voice
+                />
+                <Field
+                  label="A tougher question, if a student's got it"
+                  value={c.spar ?? ""}
+                  onChange={(v) => edit((b) => void (b.concepts[ci].spar = v))}
+                  readOnly={readOnly}
+                  rows={1}
+                  voice
+                />
+              </div>
+
               <details className="mt-6">
                 <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-ink-dim">Advanced: how Gloam recognises this idea</summary>
                 <div className="mt-2 grid gap-x-8 md:grid-cols-2">

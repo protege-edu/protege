@@ -75,6 +75,11 @@ For ONE idea in the lesson "${opts.lessonTitle}", return JSON:
    [0] and [1] are neutral (they do NOT mention the answer at all), [2] is more specific. Never answer them.
    Gloam asks them while it STILL believes the wrong idea. A question must never contain the answer,
    and never say or hint that Gloam's idea is wrong (so never "why is it NOT ...?").
+- scaffold: ONE much smaller, concrete question in Gloam's voice for a student who is STRUGGLING with this idea:
+   the smallest honest first step, no jargon, about ONE tiny concrete piece (often a yes/or question). Still must
+   NOT contain or hint the answer, and never say Gloam's idea is wrong.
+- spar: ONE deeper question in Gloam's voice for a student who clearly GETS this idea: push them to explain WHY,
+   or handle a tricky edge case. Harder, not easier. Still must NOT contain or hint the answer.
 - giveaways: 3 to 6 key phrases of 1 to 4 words each (lowercase) that only someone who already KNOWS the true idea would say,
    like the key result, the key number, or the rule itself. Never a full sentence. NOT everyday topic words Gloam needs just to talk
    about this idea, and nothing from the idea's name or the wrong idea.

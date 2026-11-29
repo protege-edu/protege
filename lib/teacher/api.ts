@@ -38,6 +38,9 @@ export const BlueprintInput = z.object({
         misconception: z.string().max(400),
         beliefs: z.tuple([z.string().max(300), z.string().max(300), z.string().max(300), z.string().max(300)]),
         questions: z.array(z.string().max(220)).max(6),
+        // the adaptive ladder (R7): a smaller question and a deeper one (optional; older lessons don't have them)
+        scaffold: z.string().max(220).optional(),
+        spar: z.string().max(220).optional(),
         giveaways: z.array(z.string().max(40)).max(12),
         evidence: z.array(z.string().max(30)).max(24),
         recap: z.string().max(500),
