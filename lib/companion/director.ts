@@ -75,19 +75,22 @@ export function directBeat(opts: DirectInput): Beat {
    * A hand-written line with Gloam's next question in it. If every question has been asked lately,
    * the AI asks about the same idea in brand new words instead (the line is only the fallback).
    */
-  const asking = (emotion: Emotion, lines: string[]): Beat => {
-    const text = line(lines);
-    const hasQuestion = !!asked.text && text.includes(asked.text);
+  const asking = (emotion: Emotion, lines: string[], q: Asked = asked): Beat => {
+    const text = line(lines, q);
+    const hasQuestion = !!q.text && text.includes(q.text);
     if (!hasQuestion) return said(emotion, text);
-    if (!asked.stale || !asked.about) return said(emotion, text, asked.about);
-    const c = byId(asked.about);
+    if (!q.stale || !q.about) return said(emotion, text, q.about);
+    const c = byId(q.about);
     return perform(
       emotion,
       `React to what they said in a few words, then ask ONE new question about "${c.name}", from an angle you haven't tried. You still believe: "${c.beliefs[u[c.id]]}". Don't hint at the answer, and don't repeat any question you already asked.`,
       text,
-      asked.about,
+      q.about,
     );
   };
+  // SPAR (tilt +1, a kid clearly flying): push for the why, or the idea's own deeper question. Never easier.
+  const sparPush = (c: Concept) =>
+    tilt > 0 ? ` They clearly get this, so push harder${c.spar ? `: ask them "${c.spar}"` : " — ask for the WHY in their own words, or a quick edge case"}, and don't make it easier.` : "";
 
   // The finale: the last candle just lit
   if (finished && !wasFinished) {
@@ -122,8 +125,13 @@ export function directBeat(opts: DirectInput): Beat {
     if (intent === "stuck") return asking("curious", style.lines.stuck);
     if (intent === "skip") return asking("curious", style.lines.skip);
     // they tried to explain but it didn't quite land: never imply they were wrong — credit the try, ask for the why.
-    // SCAFFOLD (tilt -1, a kid who keeps missing this idea): Gloam owns being extra lost and offers a SMALLER question.
-    if (intent === "explaining") return asking("curious", tilt < 0 ? style.lines.smaller : style.lines.encourage);
+    // SCAFFOLD (tilt -1, a kid who keeps missing this idea): Gloam owns being extra lost and offers a SMALLER,
+    // more concrete question — the idea's own `scaffold` if it has one (older lessons just reuse the next question).
+    if (intent === "explaining") {
+      const sc = tilt < 0 && asked.about ? byId(asked.about).scaffold : undefined;
+      const q: Asked = sc ? { text: bare(sc), about: asked.about, stale: false } : asked;
+      return asking("curious", tilt < 0 ? style.lines.smaller : style.lines.encourage, q);
+    }
     return asking("curious", opts.gentle ? style.lines.stuck : style.lines.nudge);
   }
 
@@ -135,7 +143,7 @@ export function directBeat(opts: DirectInput): Beat {
     if (level === 1) {
       return perform(
         "sheepish",
-        `The student just cracked your old idea about "${c.name}" (you were sure "${c.beliefs[0]}", now you're wondering "${c.beliefs[1]}"). Show it genuinely landed — you're a bit thrown, a bit impressed, in your style — then, curious, ask them WHY it works. Don't hint at the answer.${tilt > 0 ? " They're clearly sharp — after they answer, stay a beat skeptical and don't over-explain." : ""}`,
+        `The student just cracked your old idea about "${c.name}" (you were sure "${c.beliefs[0]}", now you're wondering "${c.beliefs[1]}"). Show it genuinely landed — you're a bit thrown, a bit impressed, in your style — then, curious, ask them WHY it works. Don't hint at the answer.${sparPush(c)}`,
         `${c.beliefs[1]} ${style.lines.followUps.why}`,
         c.id,
       );
@@ -144,7 +152,7 @@ export function directBeat(opts: DirectInput): Beat {
     const q = bare(questionFor(c, level, gloamSaid, seed).text);
     return perform(
       "excited",
-      `It's really clicking about "${c.name}" — you can almost feel the candle catch. Show it clearly helped and that you're right on the edge of getting it now, in your style, then ask the ONE last thing: "${q}". Don't hint at the answer.${tilt > 0 ? " Since they clearly get this, push for the WHY in their own words or a quick edge case; don't make it easier." : ""}`,
+      `It's really clicking about "${c.name}" — you can almost feel the candle catch. Show it clearly helped and that you're right on the edge of getting it now, in your style, then ask the ONE last thing: "${q}". Don't hint at the answer.${sparPush(c)}`,
       line(style.lines.onEdge, { text: q, about: c.id, stale: false }),
       c.id,
     );

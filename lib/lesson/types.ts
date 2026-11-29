@@ -22,6 +22,16 @@ export interface Concept {
   /** Questions Gloam can ask to nudge the student toward this idea */
   questions: string[];
   /**
+   * The adaptive ladder (R7), both optional and backward-compatible:
+   * - `scaffold`: the smallest, most concrete honest question — one tiny piece, no jargon — asked when a kid
+   *   keeps missing this idea (the read's SCAFFOLD tilt). It must never give the answer away (findGiveaway checks it).
+   * - `spar`: a deeper "why" or edge case that demands real reasoning, asked when a kid is clearly flying
+   *   (the read's SPAR tilt). Also giveaway-clean, so it can be asked at any level.
+   * Absent on older lessons: Gloam just falls back to its ordinary questions.
+   */
+  scaffold?: string;
+  spar?: string;
+  /**
    * Words that would give the idea away. If Gloam says one of these before
    * the student has, it's "giving away the answer" and we retry.
    */
