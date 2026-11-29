@@ -83,6 +83,19 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
   const style = getAgeStyle(lesson.ageStyle, lesson.language);
   const start = Date.now();
   const gloamSaid = history.filter((m) => m.from === "gloam").map((m) => m.text);
+  // which of Gloam's past questions the student actually ANSWERED (their next reply used that idea's own words —
+  // so "beep boop" or an off-topic reply does NOT count). Gloam retires only these; it keeps coming back, reworded,
+  // to ideas the student never answered, so an unanswered idea is never skipped.
+  const answered = history
+    .map((m, i) => {
+      if (m.from !== "gloam" || !m.about) return "";
+      const c = lesson.concepts.find((x) => x.id === m.about);
+      const reply = history.slice(i + 1).find((x) => x.from === "student");
+      const engaged = !!c && !!reply && c.evidence.some((w) => reply.text.toLowerCase().includes(w));
+      return engaged ? m.text : "";
+    })
+    .join(" ")
+    .toLowerCase();
   // what Gloam just said, and the idea its question was about (a short answer is judged against it)
   const lastGloam = history.findLast((m) => m.from === "gloam");
   const asked = lastGloam?.about && understanding[lastGloam.about] !== undefined ? lastGloam.about : null;
@@ -207,7 +220,7 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
     hooks.onJudged?.({ understanding: progress.understanding, improved: progress.improved, clicked: progress.clicked, emotion: "excited" });
     return done({ understanding: progress.understanding, improved: progress.improved, clicked: progress.clicked, judged, emotion: "excited", intent, onTopic: true, finished: false, about: null, reply: "", source: "line", held });
   }
-  const beat = directBeat({ lesson, style, before: understanding, progress, intent, judged, gloamSaid, asked, bossPending: input.bossPending, gentle: recentCare, seed: input.seed, tilt: input.tilt });
+  const beat = directBeat({ lesson, style, before: understanding, progress, intent, judged, gloamSaid, asked, answered, bossPending: input.bossPending, gentle: recentCare, seed: input.seed, tilt: input.tilt });
   hooks.onJudged?.({ understanding: progress.understanding, improved: progress.improved, clicked: progress.clicked, emotion: beat.emotion });
   // A real try that didn't land: the student was genuinely EXPLAINING (not chatter/off-topic/stuck/skip), was judged,
   // but no candle moved. Paste and safety lines never reach here (they returned earlier). Gloam slumps gently; never shames.
