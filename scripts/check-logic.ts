@@ -268,7 +268,7 @@ console.log("a long, messy chat (the repeats a play-tester found)");
 // a lesson with only two ideas: the hardest case for not repeating (fewer questions to go around)
 const two = { ...seasons, concepts: seasons.concepts.slice(0, 2) };
 const zeroTwo = startingUnderstanding(two.concepts.map((c) => c.id));
-const questionIn = (lesson: typeof seasons, text: string) => lesson.concepts.flatMap((c) => c.questions).find((q) => text.toLowerCase().includes(q.toLowerCase().slice(0, 30)));
+const questionIn = (lesson: typeof seasons, text: string) => lesson.concepts.flatMap((c) => [...c.questions, c.scaffold, c.spar].filter(Boolean) as string[]).find((q) => text.toLowerCase().includes(q.toLowerCase().slice(0, 30)));
 for (const [name, lesson, start] of [["2 ideas", two, zeroTwo], ["5 ideas", seasons, zero]] as const) {
   test(`30 turns of "ok", "idk", "next", "shut it": no hand-written question repeats within 6 lines (${name})`, () => {
     const history: string[] = [];
@@ -527,6 +527,25 @@ test("the adaptive read tilts a try: scaffold offers a smaller question, natural
   assert.ok(hs.lines.encourage.some((t) => natural.line.startsWith(prefix(t))), `natural should encourage, got: "${natural.line}"`);
   // a scaffold line must never read as wrong/babyish — it owns Gloam being the lost one
   assert.ok(!hs.lines.smaller.some((t) => /stupid|wrong|baby/i.test(t)), "smaller lines must never shame the student");
+});
+test("R7 tiered blueprint: a stuck kid gets the idea's smaller question, a flying kid its deeper one", () => {
+  const hs = getAgeStyle("senior", "en");
+  // every built-in tier must be giveaway-clean: a scaffold/spar may never hand an idea over
+  for (const c of seasons.concepts) {
+    for (const q of [c.scaffold, c.spar]) {
+      if (q) assert.equal(findGiveaway(seasons, zero, q, ""), null, `"${q}" gives an idea away`);
+    }
+  }
+  // SCAFFOLD (tilt -1): the stuck try is met with the idea's own smaller, concrete question
+  const stuck = directBeat({ lesson: seasons, style: hs, before: zero, progress: applyProgress(zero, []), intent: "explaining", judged: [], gloamSaid: [], seed: 0.42, tilt: -1 });
+  const sc = seasons.concepts.find((c) => c.id === stuck.about)?.scaffold;
+  assert.ok(sc && stuck.line.toLowerCase().includes(sc.toLowerCase()), `scaffold should ask the idea's smaller question, got: "${stuck.line}"`);
+  // SPAR (tilt +1): a clear first-try that lands gets the idea's deeper question in Gloam's direction
+  const flew = directBeat({ lesson: seasons, style: hs, before: zero, progress: applyProgress(zero, [{ id: "tilt", quality: "clear" }]), intent: "explaining", judged: [{ id: "tilt", quality: "clear" }], gloamSaid: [], seed: 0.42, tilt: 1 });
+  assert.ok(flew.direction.includes(seasons.concepts[0].spar!), `spar should push the deeper question, got: "${flew.direction}"`);
+  // natural (tilt 0) must NOT drag the deeper question in — the ladder only tilts when the read says so
+  const even = directBeat({ lesson: seasons, style: hs, before: zero, progress: applyProgress(zero, [{ id: "tilt", quality: "clear" }]), intent: "explaining", judged: [{ id: "tilt", quality: "clear" }], gloamSaid: [], seed: 0.42, tilt: 0 });
+  assert.ok(!even.direction.includes(seasons.concepts[0].spar!), "a natural turn should not force the spar question");
 });
 test("a student who answers each question finishes every idea and is never stuck on one", () => {
   const hs = getAgeStyle("senior", "en");
