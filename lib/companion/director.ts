@@ -31,6 +31,9 @@ interface DirectInput {
   gloamSaid: string[];
   /** The idea Gloam's last question was about */
   asked?: string | null;
+  /** lowercased text of the questions the student has actually ANSWERED (so Gloam retires those, but keeps coming
+   *  back — reworded — to ones they never answered; an unanswered idea is never skipped) */
+  answered?: string;
   /** The game layer: the boss fight comes before the finale (the last candle is then a normal "I get it!") */
   bossPending?: boolean;
   /** Just after a safety message: no dry/sarcastic lines for a few turns — use the gentle "no pressure" ones */
@@ -66,7 +69,7 @@ export function directBeat(opts: DirectInput): Beat {
   const finished = lesson.concepts.every((c) => u[c.id] === 3) && !opts.bossPending;
   const wasFinished = lesson.concepts.every((c) => before[c.id] === 3) && !opts.bossPending;
   // "next": a question about something else (the idea they skipped comes back later)
-  const asked = nextQuestion(lesson, u, gloamSaid, seed, intent === "skip" ? opts.asked : null);
+  const asked = nextQuestion(lesson, u, gloamSaid, seed, intent === "skip" ? opts.asked : null, opts.answered ?? "");
   const topic = lesson.topic;
   const line = (lines: string[], q = asked) => pickLine(lines, { topic, question: q.text }, gloamSaid.slice(-RECENT), seed);
   const said = (emotion: Emotion, text: string, about: string | null = null): Beat => ({ emotion, kind: "line", direction: "", line: text, finished, about });
@@ -149,7 +152,7 @@ export function directBeat(opts: DirectInput): Beat {
       );
     }
     // level 2: one good push from lit. Tell the student they're close, so the finish feels earned and near.
-    const nq = questionFor(c, level, gloamSaid, seed);
+    const nq = questionFor(c, level, gloamSaid, seed, opts.answered ?? "");
     const q = bare(nq.text);
     const lastThing = nq.stale
       ? `ask ONE last question about it that you have NOT asked yet, from a fresh angle — never repeat a question you already asked`
@@ -166,7 +169,7 @@ export function directBeat(opts: DirectInput): Beat {
   const wrong = judged.find((j) => j.quality === "wrong");
   if (wrong) {
     const c = byId(wrong.id);
-    const nq = questionFor(c, u[c.id], gloamSaid, seed);
+    const nq = questionFor(c, u[c.id], gloamSaid, seed, opts.answered ?? "");
     const q = bare(nq.text);
     const ask = nq.stale ? `ask a NEW question about it you haven't asked yet, from a fresh angle (never repeat one)` : `ask: "${q}"`;
     return perform(
@@ -207,7 +210,7 @@ const key = (q: string) => bare(q).toLowerCase().slice(0, 30);
  * with two ideas doesn't bounce between the same two questions. `avoid`: the idea the student just skipped.
  * `stale` means every question was asked lately: the director has the AI ask it in new words instead.
  */
-export function nextQuestion(lesson: LessonBlueprint, u: Understanding, gloamSaid: string[], seed = 0, avoid?: string | null): Asked {
+export function nextQuestion(lesson: LessonBlueprint, u: Understanding, gloamSaid: string[], seed = 0, avoid?: string | null, answered = ""): Asked {
   let open = lesson.concepts.filter((c) => u[c.id] < 3);
   if (avoid && open.some((c) => c.id !== avoid)) open = open.filter((c) => c.id !== avoid);
   if (!open.length) return { text: "", about: null, stale: false };
@@ -222,18 +225,18 @@ export function nextQuestion(lesson: LessonBlueprint, u: Understanding, gloamSai
   const rank = (lv: number) => (lv === 0 ? 9 : 3 - lv);
   const levels = [...new Set(open.map((c) => u[c.id]))].sort((a, b) => rank(a) - rank(b));
   for (const level of levels) {
-    const group = open.filter((c) => u[c.id] === level).map((c) => ({ c, q: questionFor(c, level, gloamSaid, seed) }));
+    const group = open.filter((c) => u[c.id] === level).map((c) => ({ c, q: questionFor(c, level, gloamSaid, seed, answered) }));
     const fresh = group.filter((g) => !g.q.stale);
     if (fresh.length) {
       const pick = fresh[Math.floor(seed * fresh.length) % fresh.length];
       return { text: bare(pick.q.text), about: pick.c.id, stale: false };
     }
   }
-  // Every idea's askable questions have all been asked already: don't re-ask ANY of them. Hand the least-understood
-  // idea to the AI as `stale`, so it asks a brand-new question from an angle it hasn't tried.
+  // Every idea's teacher questions have all been asked. Keep pursuing the one the student is least far on (an idea
+  // they never answered is NEVER skipped): hand it to the AI as `stale`, to re-say that idea in new words.
   const stuck = open.filter((c) => u[c.id] === levels[0]);
   const c = stuck[Math.floor(seed * stuck.length) % stuck.length];
-  return { text: bare(questionFor(c, u[c.id], gloamSaid, seed).text), about: c.id, stale: true };
+  return { text: bare(questionFor(c, u[c.id], gloamSaid, seed, answered).text), about: c.id, stale: true };
 }
 
 /**
@@ -241,15 +244,18 @@ export function nextQuestion(lesson: LessonBlueprint, u: Understanding, gloamSai
  * either before it has a clue; the specific ones only once the student has taught it something.
  * Never one from Gloam's last few lines: if they all were, the one asked longest ago (and `stale`).
  */
-function questionFor(c: Concept, level: number, gloamSaid: string[], seed: number): { text: string; stale: boolean } {
+function questionFor(c: Concept, level: number, gloamSaid: string[], seed: number, answered = ""): { text: string; stale: boolean } {
   const allowed = c.questions.slice(0, Math.min(c.questions.length, Math.max(2, level + 1)));
   const ever = gloamSaid.join(" ").toLowerCase();
-  // NEVER re-ask a question Gloam has already asked this session — not once. Only a genuinely unasked one is fresh.
+  // first, a teacher question Gloam hasn't asked yet — asked straight, as written
   const unasked = allowed.filter((q) => !ever.includes(key(q)));
   if (unasked.length) return { text: unasked[Math.floor(seed * unasked.length) % unasked.length], stale: false };
-  // every question Gloam may ask about this idea has already been asked: it's exhausted (`stale`), so the director
-  // routes to the AI to ask a brand-new angle instead of repeating one.
-  return { text: allowed[Math.floor(seed * allowed.length) % allowed.length] ?? "", stale: true };
+  // all the teacher's questions have been ASKED. One the student never actually ANSWERED is still open: come back
+  // to it, but reworded (`stale` → the AI re-says that same idea in new words), so the idea is never skipped and
+  // Gloam never rudely repeats the same sentence. Only a question they really answered is retired for good.
+  const unanswered = answered ? allowed.filter((q) => !answered.includes(key(q))) : allowed;
+  const pool = unanswered.length ? unanswered : allowed;
+  return { text: pool[Math.floor(seed * pool.length) % pool.length] ?? "", stale: true };
 }
 
 /** What Gloam currently believes about everything, used by the performer and the candles. */

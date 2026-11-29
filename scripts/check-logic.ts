@@ -325,6 +325,30 @@ test("nextQuestion never hands back a question Gloam already asked (the looping 
   }
   assert.ok(asked.size >= 8, `expected a good spread of distinct questions, got ${asked.size}`);
 });
+test("an idea the student never answers is pursued forever (reworded), never skipped or counted as taught", () => {
+  // one idea, the student only ever says gibberish — the idea stays level 0 (never taught). Gloam must keep
+  // coming back to it every turn, never give up, never return nothing.
+  const one = { ...seasons, concepts: [seasons.concepts[0]] };
+  const u = startingUnderstanding([one.concepts[0].id]);
+  const said: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const q = nextQuestion(one, u, said, (i * 0.31) % 1, null, ""); // answered = "" : they never actually answered
+    assert.equal(q.about, one.concepts[0].id, `turn ${i}: Gloam must keep pursuing the un-taught idea`);
+    assert.ok(q.text, `turn ${i}: Gloam always has a question — it never skips the idea`);
+    said.push(q.text);
+  }
+  assert.equal(u[one.concepts[0].id], 0, "gibberish never quietly counts the idea as taught");
+});
+test("when every question has been asked, Gloam comes back to the one the student IGNORED, not one they answered", () => {
+  const c = seasons.concepts[0];
+  const [q0, q1] = c.questions;
+  const one = { ...seasons, concepts: [c] };
+  const asked = [q0, q1]; // both have been asked
+  const answered = q0.toLowerCase(); // but the student only actually answered q0; q1 they ignored
+  const res = nextQuestion(one, { [c.id]: 1 }, asked, 0.4, null, answered);
+  assert.ok(res.stale, "all asked → Gloam reworks rather than repeats verbatim");
+  assert.equal(res.text.toLowerCase().slice(0, 30), q1.toLowerCase().slice(0, 30), "it reworks the ignored question, not the answered one");
+});
 test("Gloam explaining the answer itself is caught; only echoing the student passes", () => {
   // Gloam blurts out the answer the student never gave -> caught
   assert.ok(addsUnearnedAnswer(seasons, zero, "oh i see, so it's because the earth is tilted on its axis and leans toward the sun", ""), "Gloam explaining the answer must be flagged");
