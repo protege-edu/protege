@@ -36,6 +36,8 @@
   --color-ember: #c8682a; /* the one spark before Gloam understands anything */
 
   --font-body: var(--font-atkinson), system-ui, sans-serif;
+  /* big titles / display: Fraunces (a characterful variable serif with optical sizing). French accents included. */
+  --font-title: var(--font-fraunces), Georgia, "Times New Roman", serif;
 
   /* Type scale: 14 / 16 / 21 / 28 / 38 / 50 */
   --text-xs: 0.875rem;
@@ -278,6 +280,15 @@ body {
   font-family: var(--font-body);
   font-size: var(--text-sm);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Big titles are Fraunces (the display serif); Gloam's own voice (.voice) keeps its handwriting by specificity,
+   and a .title class can opt any element in. Optical sizing makes it bloom at large sizes. */
+h1,
+h2,
+.title {
+  font-family: var(--font-title);
+  font-optical-sizing: auto;
 }
 
 /* Visible, on-brand keyboard focus everywhere */
