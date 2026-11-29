@@ -28,10 +28,31 @@ const html = `<!doctype html><html><head><meta charset="utf8"><style>
   figcaption { font-size:12px; margin-top:6px; }
   figcaption span { opacity:.5; }
 </style></head><body>
-  <h2>species</h2><div class="grid">${cells}</div>
+  ${realisticSection()}
+  <h2>species (code-drawn fallback)</h2><div class="grid">${cells}</div>
   <h2>endless morphs of ONE species (every catch a new colourway)</h2><div class="grid">${morphs}</div>
   <h2>silhouettes (not yet discovered)</h2><div class="grid">${silhouettes}</div>
 </body></html>`;
+
+// the realistic FLUX moths (if generated) shown raw + under a few endless morph filters
+function morphFilter(seed: number): string {
+  const hue = seed % 360;
+  const sat = 0.8 + (seed % 9) / 22;
+  const bri = 0.9 + (seed % 6) / 28;
+  return `hue-rotate(${hue}deg) saturate(${sat.toFixed(2)}) brightness(${bri.toFixed(2)})`;
+}
+function realisticSection(): string {
+  const dir = path.join(process.cwd(), "public", "art", "moths");
+  if (!fs.existsSync(dir)) return "";
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".webp"));
+  if (!files.length) return "";
+  const uri = (f: string) => `data:image/webp;base64,${fs.readFileSync(path.join(dir, f)).toString("base64")}`;
+  const base = files.map((f) => `<figure><div class="card"><img src="${uri(f)}" height="140"></div><figcaption>${f.replace(".webp", "")}</figcaption></figure>`).join("");
+  const first = uri(files[0]);
+  const morphs = [0, 60, 130, 200, 280, 330].map((seed) => `<figure><div class="card"><img src="${first}" height="140" style="filter:${morphFilter(seed)}"></div><figcaption><span>morph</span></figcaption></figure>`).join("");
+  return `<h2>REALISTIC moths (local FLUX, cut out)</h2><div class="grid">${base}</div>
+    <h2>endless morphs of one realistic moth</h2><div class="grid">${morphs}</div>`;
+}
 
 const out = path.join(process.cwd(), "screenshots");
 fs.mkdirSync(out, { recursive: true });
