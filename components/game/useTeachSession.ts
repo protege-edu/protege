@@ -108,6 +108,8 @@ interface ReplyEvent {
   /** the game layer: the challenge or boss fight now (null: none), who said what, and what comes after the big moment */
   game?: { event?: GameEvent; view: EncounterView | null; said: Said[]; after?: Said[] };
   fireflies?: number;
+  /** moths drawn to the lantern this turn (the reveal): a species + a morph seed each */
+  caught?: { species: string; seed: number }[];
   /** the whole-class boss (if the teacher has one on): how it is now, whether this turn hit it, and fireflies for helping beat it */
   classBoss?: (ClassBossView & { hit: boolean; reward: number }) | null;
   /** the lesson's feats, once it's finished */
@@ -181,6 +183,8 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const [fireflies, setFireflies] = useState(0);
   const [dressed, setDressed] = useState<string[]>([]);
   const [caught, setCaught] = useState<{ n: number; key: number } | null>(null);
+  // moths drawn to the lantern this turn — the "a moth found you" reveal (distinct from the firefly jar above)
+  const [drawn, setDrawn] = useState<{ moths: { species: string; seed: number }[]; key: number } | null>(null);
   // every real step of understanding fires a flare in the world, scaled to how much it moved (0..1), and KINDED:
   // a "crack" (broke a confidently-wrong idea) tears the fog over that candle — categorically different from a nudge
   const [impact, setImpact] = useState<{ strength: number; kind: "crack" | "edge" | "nudge"; concept: number; key: number } | null>(null);
@@ -393,6 +397,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
         setFireflies((n) => n + ev.fireflies!);
         setCaught({ n: ev.fireflies, key: Date.now() });
       }
+      if (ev.caught?.length) setDrawn({ moths: ev.caught, key: Date.now() });
       // the rival storming off, the Muddle's hit: said before Gloam's own line (or instead of it)
       const said = ev.game?.said ?? [];
       const gloamSaysIt = said.some((l) => l.who === "gloam" && l.text === ev.reply);
@@ -706,6 +711,8 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     classBoss,
     classNews,
     caught,
+    drawn,
+    clearDrawn: () => setDrawn(null),
     gameEvent,
     bossTicks,
     typed,

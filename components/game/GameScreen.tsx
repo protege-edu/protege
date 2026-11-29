@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { BossMoments } from "@/components/encounters/BossMoments";
 import { ClassBossMark } from "@/components/encounters/ClassBossMark";
 import { Jar } from "@/components/encounters/Jar";
+import { MothReveal } from "@/components/moth/MothReveal";
 import { Rival } from "@/components/encounters/Rival";
 import { EurekaMoment } from "@/components/scene/EurekaMoment";
 import { getAgeStyle, pickLine } from "@/lib/age-styles";
@@ -266,6 +267,8 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
           {world && <TravelQuip text={s.phase === "teach" ? quip : null} gloam={gloamBox} />}
           {world && <ChapterCard style={style} chapter={s.phase === "teach" ? chapter : null} total={lesson.concepts.length} beat={beat} />}
           <LevelUpCard style={style} level={s.levelUp && !s.moment ? s.levelUp.level : null} line={levelLine} onDone={s.clearLevelUp} />
+          {/* a moth drawn to the lantern this turn: a quick, soft reveal near the top (the board is on /me) */}
+          <AnimatePresence>{s.drawn && <MothReveal key={s.drawn.key} moths={s.drawn.moths} lowercase={style.voice.lowercase} onDone={s.clearDrawn} />}</AnimatePresence>
           {/* the game layer: the rival, in the world beside Gloam */}
           {s.phase === "teach" && <Rival s={s} style={style} gloam={gloamBox} />}
           <EurekaMoment moment={s.moment} style={style} x={focus} onPeak={s.onPeak} onDone={s.onMomentDone} />
