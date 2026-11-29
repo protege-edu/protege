@@ -176,3 +176,30 @@ _PROPS = {
     "kite": "a diamond-shaped patchwork kite with a long ribbon tail, stuck upright in the grass on a stick",
 }
 STASH = {**{f"stash_night_{k}": v + _NIGHT for k, v in _PROPS.items()}, **{f"stash_day_{k}": v + _DAY for k, v in _PROPS.items()}}
+
+
+# ---- Moths (the collectible menagerie) ----
+# Genuinely realistic: a specimen photographed from directly above, wings spread flat and symmetric, on a plain
+# background so art/cutout.py (rembg) lifts it clean. Each species is a distinct real-moth archetype so the
+# silhouettes differ; the game recolours each catch into its own morph in code, so the base stays natural.
+_MOTH_TAIL = (
+    ", a single real moth seen from directly straight above, both wings fully spread open and flat and symmetric, "
+    "detailed realistic wing scales and markings, delicate feathery antennae, full moth centered and fully visible, "
+    "soft even diffuse studio light, extreme macro naturalist photograph, lepidoptery specimen, sharp focus, "
+    "isolated on a plain flat matte charcoal-grey background, no pin, no frame, no border, no shadow, no text, no watermark"
+)
+MOTHS = {
+    "moth_dusklet": "a small common brown moth with mottled tan and umber wings" + _MOTH_TAIL,
+    "moth_ashling": "a pale ash-grey geometer moth with delicate speckled grey and white thin wings" + _MOTH_TAIL,
+    "moth_grevel": "a mottled bark-coloured moth with brown and grey woodgrain camouflage wings" + _MOTH_TAIL,
+    "moth_palewing": "a delicate pale cream moth with faint soft translucent wings" + _MOTH_TAIL,
+    "moth_emberlet": "a tiger moth with warm burnt-orange and black banded hindwings and cream patterned forewings" + _MOTH_TAIL,
+    "moth_doubter": "an emperor moth with a large round eyespot on each wing, soft grey ochre and rose" + _MOTH_TAIL,
+    "moth_quickling": "a streamlined hawk-moth with narrow swept-back olive-green and dusty-pink wings" + _MOTH_TAIL,
+    "moth_latecomer": "a large atlas moth with deep maroon wings, cream triangular windows and curved hooked wingtips" + _MOTH_TAIL,
+    "moth_defector": "a sombre dark charcoal moth with a pale white furred collar and smoky wings" + _MOTH_TAIL,
+    "moth_spotless": "a luna moth with elegant pale sea-green wings, long trailing tails and faint eyespots" + _MOTH_TAIL,
+    "moth_duskwing": "a large dramatic underwing moth with deep brown marbled forewings and a broad wingspan" + _MOTH_TAIL,
+    "moth_nightjar": "a broad cryptic moth with intricate lichen-and-bark camouflage patterning across wide wings" + _MOTH_TAIL,
+    "moth_unproven": "a ghostly translucent white moth, ethereal and faint, pale and almost see-through wings" + _MOTH_TAIL,
+}
