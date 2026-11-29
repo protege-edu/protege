@@ -5,13 +5,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { MOTHS } from "../lib/moth/catalog";
+import { SPECIES } from "../lib/moth/catalog";
 import { mothSvg } from "../lib/moth/art";
 
-const cells = MOTHS.map(
-  (m) => `<figure><div class="card ${m.rarity}">${mothSvg(m.id)}</div><figcaption>${m.name}<br><span>${m.rarity}</span></figcaption></figure>`,
+const cells = SPECIES.map(
+  (m) => `<figure><div class="card ${m.rarity}">${mothSvg(m.id, { seed: 1 })}</div><figcaption>${m.name}<br><span>${m.rarity}</span></figcaption></figure>`,
 ).join("");
-const silhouettes = MOTHS.slice(0, 4)
+// the endless part: one species, many morphs — each catch a different colourway
+const morphs = [11, 222, 3003, 40004, 505, 66, 7777, 808, 9, 1234, 5678, 90210]
+  .map((seed) => `<figure><div class="card">${mothSvg("dusklet", { seed })}</div><figcaption><span>morph ${seed}</span></figcaption></figure>`)
+  .join("");
+const silhouettes = SPECIES.slice(0, 4)
   .map((m) => `<figure><div class="card">${mothSvg(m.id, { silhouette: true })}</div><figcaption>— not found —</figcaption></figure>`)
   .join("");
 
@@ -24,8 +28,9 @@ const html = `<!doctype html><html><head><meta charset="utf8"><style>
   figcaption { font-size:12px; margin-top:6px; }
   figcaption span { opacity:.5; }
 </style></head><body>
-  <h2>moths</h2><div class="grid">${cells}</div>
-  <h2>silhouettes (not yet found)</h2><div class="grid">${silhouettes}</div>
+  <h2>species</h2><div class="grid">${cells}</div>
+  <h2>endless morphs of ONE species (every catch a new colourway)</h2><div class="grid">${morphs}</div>
+  <h2>silhouettes (not yet discovered)</h2><div class="grid">${silhouettes}</div>
 </body></html>`;
 
 const out = path.join(process.cwd(), "screenshots");

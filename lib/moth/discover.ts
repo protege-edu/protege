@@ -1,30 +1,31 @@
-import { MOTHS, MOTH_COUNT } from "./catalog";
+import { SPECIES } from "./catalog";
 
 /**
- * What a single teaching turn/session accomplished, built entirely from signals the game already has
- * (judged quality, candle events, tries, year-long counts) — no new AI call, nothing about the student stored.
- * Every field is a real ACHIEVEMENT, so the moth you draw is decided by what you did, never a random roll.
+ * A single caught moth: a species + a morph seed. The morph seed (unique per catch) recolours/re-patterns the
+ * species so every catch looks different — that's what makes the collection ENDLESS (catch a hundred dusklets,
+ * each its own colourway). Stored as a flat list that only ever grows.
+ */
+export interface Catch {
+  species: string;
+  /** the morph: a 32-bit seed that art.ts turns into this moth's unique colourway/pattern */
+  seed: number;
+}
+
+/**
+ * What a teaching turn/session accomplished — built entirely from signals the game already has (judged quality,
+ * candle events, tries, year counts). No new AI call, nothing about the student stored. Every field is a real
+ * ACHIEVEMENT, so the species you draw is decided by what you did, never a random roll.
  */
 export interface Moment {
-  /** the student just explained something clearly for the very first time ever */
   firstEverClear: boolean;
-  /** a confidently-wrong idea (belief 0) just cracked this turn */
   cracked: boolean;
-  /** an idea was explained clearly on its first scored turn */
   clearFirstTry: boolean;
-  /** a hard idea (several tries) finally clicked this turn */
   hardWon: boolean;
-  /** every candle in this lesson is now lit */
   lessonFinished: boolean;
-  /** the finished lesson had zero wrong answers all the way through */
   flawless: boolean;
-  /** Gloam was just won back from Corvin */
   rivalBeaten: boolean;
-  /** the Muddle was just beaten */
   bossBeaten: boolean;
-  /** ideas taught to steady flame across the whole year (gloams year count) */
   ideasTaughtTotal: number;
-  /** distinct lessons the student has taught in, across the year */
   lessonsTaught: number;
 }
 
@@ -41,49 +42,58 @@ export const freshMoment = (): Moment => ({
   lessonsTaught: 0,
 });
 
-/** id -> is this moth drawn out by this moment? Pure, deterministic: same moment always draws the same moths. */
-const DRAWN: Record<string, (m: Moment) => boolean> = {
-  drab: (m) => m.firstEverClear,
-  doubter: (m) => m.cracked,
-  regular: (m) => m.lessonFinished,
-  quick: (m) => m.clearFirstTry,
-  latecomer: (m) => m.hardWon,
-  defector: (m) => m.rivalBeaten,
-  tenth: (m) => m.ideasTaughtTotal >= 10,
-  spotless: (m) => m.lessonFinished && m.flawless,
-  duskwing: (m) => m.bossBeaten,
-  nightjar: (m) => m.lessonsTaught >= 3,
-  fiftieth: (m) => m.ideasTaughtTotal >= 50,
-  // the hidden one: only once almost every other moth is already on the board (and still a real accomplishment)
-  unproven: () => false,
-};
+/** the common kinds the everyday teaching stream rotates through, so repeated lessons never draw the same moth */
+const WANDERERS = ["dusklet", "ashling", "grevel", "palewing", "emberlet"];
+
+/** a deterministic, always-fresh morph seed from the running catch count (so no two catches share a colourway) */
+function morphSeed(catchCount: number, index: number): number {
+  let h = (2166136261 ^ (catchCount * 131 + index)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^= h >>> 16) >>> 0;
+}
+
+const pick = <T>(xs: T[], seed: number): T => xs[seed % xs.length];
 
 /**
- * Which moths this moment draws out that the student doesn't already have. Pure.
- * The hidden moth appears only when the board is all-but-complete, so it's the last, earned surprise.
+ * Which moths this moment draws in. Pure and deterministic: same (moment, count, discovered) always draws the
+ * same catches. EVENT wins (crack, flawless night, boss...) draw EVERY time they happen — that's the endless
+ * stream, a fresh morph each catch. FIRST-TIME wins (variety, the fabled one) draw only until their species is
+ * discovered, so they stay special. There is never a "nothing left to find" state.
+ *
+ * @param caughtCount how many moths the student has caught so far (seeds the next morphs)
+ * @param discovered  species already caught at least once (gates the first-time-only draws)
  */
-export function newlyDrawn(moment: Moment, owned: Iterable<string>): string[] {
-  const have = new Set(owned);
-  const got: string[] = [];
-  for (const moth of MOTHS) {
-    if (moth.id === "unproven" || have.has(moth.id)) continue;
-    if (DRAWN[moth.id]?.(moment)) got.push(moth.id);
-  }
-  // the hidden moth: when everything else is found, the next real accomplishment coaxes it in
-  if (!have.has("unproven")) {
-    const everythingElse = MOTH_COUNT - 1;
-    const foundAfter = new Set([...have, ...got]);
-    foundAfter.delete("unproven");
-    const didSomething = Object.entries(DRAWN).some(([id, f]) => id !== "unproven" && f(moment));
-    if (foundAfter.size >= everythingElse && didSomething) got.push("unproven");
+export function newlyDrawn(moment: Moment, caughtCount: number, discovered: Iterable<string> = []): Catch[] {
+  const seen = new Set(discovered);
+  const got: Catch[] = [];
+  const draw = (species: string) => {
+    got.push({ species, seed: morphSeed(caughtCount + got.length, got.length) });
+  };
+  // a stable per-call seed to vary which wanderer the common stream picks (so it's not always the same kind)
+  const roll = morphSeed(caughtCount, 97);
+
+  // the steady stream: everyday wins each draw a wanderer (a fresh morph, a rotating kind) — this never dries up
+  if (moment.firstEverClear) draw(pick(WANDERERS, roll));
+  if (moment.lessonFinished) draw(pick(WANDERERS, roll >> 3));
+
+  // the interesting wins — each repeatable, each a fresh morph of its own species every time it happens
+  if (moment.cracked) draw("doubter");
+  if (moment.clearFirstTry) draw("quickling");
+  if (moment.hardWon) draw("latecomer");
+  if (moment.rivalBeaten) draw("defector");
+  if (moment.flawless && moment.lessonFinished) draw("spotless");
+  if (moment.bossBeaten) draw("duskwing");
+
+  // first-time-only landmarks: draw their species once, then they stop (they stay rare/special)
+  if (moment.lessonsTaught >= 3 && !seen.has("nightjar")) draw("nightjar");
+
+  // the fabled one: only once nearly every other species is discovered, and only on a real win this turn
+  if (!seen.has("unproven")) {
+    const others = SPECIES.filter((s) => s.id !== "unproven").map((s) => s.id);
+    const haveAllOthers = others.every((id) => seen.has(id) || got.some((c) => c.species === id));
+    const didSomething = got.length > 0;
+    if (haveAllOthers && didSomething) draw("unproven");
   }
   return got;
 }
-
-/** 0..1 completion, for the board's "17 of 30" and its quiet progress ring. */
-export const completion = (owned: Iterable<string>): number => {
-  const have = new Set(owned);
-  let n = 0;
-  for (const m of MOTHS) if (have.has(m.id)) n++;
-  return n / MOTH_COUNT;
-};
