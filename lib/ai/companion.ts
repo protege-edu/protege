@@ -261,6 +261,8 @@ export async function speak(ctx: {
 
   const beliefs = currentBeliefs(lesson, ctx.understanding);
   const allowed = [...history.filter((m) => m.from === "student").map((m) => m.text), message, ...beliefs, beat.line, beat.direction].join(" ");
+  // only what the STUDENT has actually said — the give-away guard uses this: Gloam may echo their words, never add the answer
+  const studentSaid = [...history.filter((m) => m.from === "student").map((m) => m.text), message].join(" ");
   const usedComparisons = comparisonsIn(gloamSaid);
   const messages: ChatMessage[] = [
     { role: "system", content: gloamSystemPrompt(lesson, style) },
@@ -287,7 +289,7 @@ export async function speak(ctx: {
       if (res.reason === "busy" || res.reason === "refused") return { reply: voice(beat.line, style), source: "busy" };
       continue;
     }
-    const problem = checkReply(res.data.reply, { lesson, style, understanding: ctx.understanding, allowed, gloamSaid, usedComparisons, maxWords });
+    const problem = checkReply(res.data.reply, { lesson, style, understanding: ctx.understanding, allowed, studentSaid, gloamSaid, usedComparisons, maxWords });
     if (problem) {
       messages.push({ role: "assistant", content: JSON.stringify(res.data) }, { role: "user", content: problem });
       continue;
@@ -332,7 +334,7 @@ const wordsIn = (s: string) => s.split(/\s+/).filter(Boolean).length;
 /** Everything a reply must pass before a student sees it. Returns what to fix, or null if it's fine. */
 function checkReply(
   reply: string,
-  ctx: { lesson: LessonBlueprint; style: AgeStyle; understanding: Understanding; allowed: string; gloamSaid: string[]; usedComparisons: string[]; maxWords: number },
+  ctx: { lesson: LessonBlueprint; style: AgeStyle; understanding: Understanding; allowed: string; studentSaid: string; gloamSaid: string[]; usedComparisons: string[]; maxWords: number },
 ): string | null {
   // Gloam's own words go through the same safety filter as the student's
   if (checkSafety(reply, ctx.style) !== "ok") return "Keep it school-appropriate and kind. Rewrite it.";
@@ -344,6 +346,11 @@ function checkReply(
 
   const leak = findGiveaway(ctx.lesson, ctx.understanding, reply, ctx.allowed);
   if (leak) return `You said "${leak}", but you don't know that yet. The student has to teach you. Rewrite it without that.`;
+
+  // the robust guard: Gloam explained the answer itself (answer words the student never said). It must ONLY echo
+  // what the student said and ask for more — never fill in the rest.
+  const added = addsUnearnedAnswer(ctx.lesson, ctx.understanding, reply, ctx.studentSaid);
+  if (added) return `You just explained part of the answer yourself ("${added}") — you must NEVER do that. Say back only what the student actually told you, in your own confused words, admit you still don't get the rest, and ask THEM to explain it. Rewrite it that way.`;
 
   const text = plain(reply);
   const banned = ctx.style.voice.banned.find((b) => text.includes(b.toLowerCase()));
@@ -401,6 +408,43 @@ export function findGiveaway(lesson: LessonBlueprint, understanding: Understandi
       const re = new RegExp(`\\b${word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
       if (re.test(text) && !re.test(allowed)) return word;
     }
+  }
+  return null;
+}
+
+// words that are never "answer content" on their own
+const FILLER = new Set([
+  "about", "actually", "after", "again", "also", "another", "around", "because", "been", "before", "being", "between", "both",
+  "come", "comes", "could", "different", "does", "doing", "done", "down", "each", "even", "every", "from", "gets", "going", "happen",
+  "happens", "have", "here", "into", "just", "keep", "kind", "know", "like", "little", "lots", "made", "make", "makes", "many",
+  "mean", "means", "more", "most", "much", "need", "needs", "once", "only", "other", "over", "part", "parts", "really", "same",
+  "says", "some", "something", "stuff", "than", "that", "their", "them", "then", "there", "these", "they", "thing", "things",
+  "think", "this", "those", "through", "together", "very", "want", "well", "what", "when", "where", "which", "while", "will",
+  "with", "without", "would", "your",
+]);
+
+/** The real answer's distinctive words for an idea: from its truth and its answer words, minus filler. */
+function answerTerms(c: { truth: string; giveaways: string[] }): string[] {
+  const src = `${c.truth} ${c.giveaways.join(" ")}`.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return [...new Set(src.match(/[a-z]{4,}/g) ?? [])].filter((w) => !FILLER.has(w));
+}
+
+/**
+ * The robust give-away guard (truth-based, so it works on generated lessons where the giveaway WORD list is thin):
+ * did Gloam's reply STATE the answer to an idea it hasn't fully learned — answer words the student never said and
+ * that aren't in Gloam's own confused beliefs or its vetted questions? Gloam must only echo the student and ask;
+ * if it adds two or more real answer words of its own, it's explaining the answer. Returns the leaked words, or null.
+ */
+export function addsUnearnedAnswer(lesson: LessonBlueprint, understanding: Understanding, reply: string, studentSaid: string): string | null {
+  const text = plain(reply);
+  const said = plain(studentSaid);
+  for (const c of lesson.concepts) {
+    if ((understanding[c.id] ?? 0) >= 3) continue; // a fully-taught idea: Gloam may recall it
+    // everything Gloam is allowed to say about this idea without "giving it away": its confused beliefs and its
+    // vetted questions (both checked clean at draft time), plus anything the student themselves has already said
+    const safe = plain([c.beliefs[0], c.beliefs[1], ...c.questions, c.scaffold ?? "", c.spar ?? ""].join(" "));
+    const leaked = answerTerms(c).filter((t) => new RegExp(`\\b${t}`).test(text) && !said.includes(t) && !safe.includes(t));
+    if (leaked.length >= 2) return leaked.slice(0, 3).join(", ");
   }
   return null;
 }
