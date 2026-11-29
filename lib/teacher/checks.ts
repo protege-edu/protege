@@ -72,6 +72,13 @@ export function checkConcept(c: Concept, bp: LessonBlueprint, nothing: Record<st
     const leak = findGiveaway(lesson, nothing, q, "");
     if (leak) at(`questions.${i}`, `Question ${i + 1} for "${c.name}" gives away "${leak}".`);
   });
+  // the adaptive ladder (R7): the smaller and deeper questions follow the same rules as any question Gloam asks
+  for (const [field, q, label] of [["scaffold", c.scaffold, "smaller"], ["spar", c.spar, "deeper"]] as const) {
+    if (!q) continue;
+    const leak = findGiveaway(lesson, nothing, q, "");
+    if (leak) at(field, `The ${label} question for "${c.name}" gives away "${leak}".`);
+    if (checkSafety(q, style) !== "ok") at(field, `The ${label} question for "${c.name}" has words that aren't right for school. Please rewrite it.`);
+  }
   // The AI sometimes stops mid-sentence ("2³ means 2 × 2 × "). Students would read that in the recap.
   const cutOff = (t: string) => /[×÷+\-−–=,(:]\s*$|\b(the|a|an|and|of)\s*$/i.test(t.trim());
   if (cutOff(c.recap)) at("recap", `The recap for "${c.name}" looks cut off. Please finish the sentence.`);

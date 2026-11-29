@@ -547,6 +547,15 @@ test("R7 tiered blueprint: a stuck kid gets the idea's smaller question, a flyin
   const even = directBeat({ lesson: seasons, style: hs, before: zero, progress: applyProgress(zero, [{ id: "tilt", quality: "clear" }]), intent: "explaining", judged: [{ id: "tilt", quality: "clear" }], gloamSaid: [], seed: 0.42, tilt: 0 });
   assert.ok(!even.direction.includes(seasons.concepts[0].spar!), "a natural turn should not force the spar question");
 });
+test("R7 review: a scaffold or spar question that leaks the answer is caught before approval", () => {
+  // the built-in tiers pass review clean
+  assert.ok(!checkBlueprint(seasons).some((p) => p.field === "scaffold" || p.field === "spar"), "the built-in tiers must pass review");
+  // a leaking one is flagged on the exact field, so the teacher can fix it
+  const bp = structuredClone(seasons);
+  bp.concepts[0].scaffold = "is earth tilted at 23.5 degrees, yes or no?";
+  const probs = checkBlueprint(bp);
+  assert.ok(probs.some((p) => p.conceptId === "tilt" && p.field === "scaffold"), "a leaking scaffold must be flagged on review");
+});
 test("a student who answers each question finishes every idea and is never stuck on one", () => {
   const hs = getAgeStyle("senior", "en");
   const ids = seasons.concepts.map((c) => c.id);
