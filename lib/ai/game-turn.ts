@@ -220,7 +220,7 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
     improved: out.improved,
     firstTouch: out.about != null && (understanding[out.about] ?? 0) === 0,
   };
-  play = { ...play, read: readAfter(prevRead, outcome), clears: withClears(play.clears, out.judged) };
+  play = { ...play, read: readAfter(prevRead, outcome), clears: withClears(play.clears, out.judged), slipped: play.slipped || out.judged.some((j) => j.quality === "wrong") };
   const forged = forgedKeepsakes(play.clears, out.clicked);
   if (out.held?.length) {
     const id = out.held[0];

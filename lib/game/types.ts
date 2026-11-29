@@ -68,6 +68,8 @@ export interface Play {
    * keepsake — so the keepsake honestly means "I once explained this well enough that Gloam got it".
    */
   clears?: string[];
+  /** a wrong answer slipped through this session (so the lesson wasn't flawless) — gates the rare "spotless" moth */
+  slipped?: boolean;
 }
 
 /** What the student did inside a challenge (free text is "explain") */
