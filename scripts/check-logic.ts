@@ -19,6 +19,8 @@ import { lanternFor, levelFor, newlyLit } from "@/lib/companion/level";
 import { aiConfig } from "@/lib/ai/config";
 import { inLine, queueStats } from "@/lib/ai/queue";
 import { seasons } from "@/lib/lesson/seasons";
+import { MOTHS, MOTH_COUNT } from "@/lib/moth/catalog";
+import { newlyDrawn, freshMoment, completion } from "@/lib/moth/discover";
 import { act, FIREFLIES, firefliesForTeaching, forgedKeepsakes, openBoss, openChallenge, ORDER_ID, planChallenges, targetsOf, view, whatIfId, withClears } from "@/lib/game/engine";
 import { gameLines } from "@/lib/age-styles/game-lines";
 import { eventLines, openingLines } from "@/lib/game/say";
@@ -565,6 +567,42 @@ test("R7 tiered blueprint: a stuck kid gets the idea's smaller question, a flyin
   // natural (tilt 0) must NOT drag the deeper question in — the ladder only tilts when the read says so
   const even = directBeat({ lesson: seasons, style: hs, before: zero, progress: applyProgress(zero, [{ id: "tilt", quality: "clear" }]), intent: "explaining", judged: [{ id: "tilt", quality: "clear" }], gloamSaid: [], seed: 0.42, tilt: 0 });
   assert.ok(!even.direction.includes(seasons.concepts[0].spar!), "a natural turn should not force the spar question");
+});
+test("moths: nothing is drawn without a real accomplishment, and it's deterministic", () => {
+  assert.deepEqual(newlyDrawn(freshMoment(), []), [], "an empty moment draws no moths");
+  const m = { ...freshMoment(), cracked: true };
+  assert.deepEqual(newlyDrawn(m, []), ["doubter"], "cracking a wrong idea draws the doubter");
+  assert.deepEqual(newlyDrawn(m, []), newlyDrawn(m, []), "same moment always draws the same moths (no random roll)");
+  assert.deepEqual(newlyDrawn(m, ["doubter"]), [], "a moth you already have is never drawn again");
+});
+test("moths: each catalogue moth can actually be earned (no dead silhouette)", () => {
+  // every non-hidden moth must be reachable by SOME moment, or the board has a gap that never fills
+  const reachable = (id: string): boolean => {
+    const tries = [
+      { firstEverClear: true }, { cracked: true }, { lessonFinished: true }, { clearFirstTry: true },
+      { hardWon: true }, { rivalBeaten: true }, { ideasTaughtTotal: 50 }, { lessonFinished: true, flawless: true },
+      { bossBeaten: true }, { lessonsTaught: 3 },
+    ];
+    return tries.some((t) => newlyDrawn({ ...freshMoment(), ...t }, []).includes(id));
+  };
+  for (const moth of MOTHS) {
+    if (moth.rarity === "hidden") continue;
+    assert.ok(reachable(moth.id), `"${moth.id}" can never be earned`);
+  }
+});
+test("moths: the hidden one only appears once the board is all but complete", () => {
+  const others = MOTHS.filter((m) => m.rarity !== "hidden").map((m) => m.id);
+  // a huge accomplishment early draws its normal moths but NEVER the hidden one
+  assert.ok(!newlyDrawn({ ...freshMoment(), bossBeaten: true }, []).includes("unproven"), "hidden stays hidden early");
+  // with every other moth owned, the next real accomplishment coaxes the hidden one in
+  assert.ok(newlyDrawn({ ...freshMoment(), lessonFinished: true }, others).includes("unproven"), "hidden appears when all others are found");
+  // but still only on a real accomplishment, never from an empty moment
+  assert.ok(!newlyDrawn(freshMoment(), others).includes("unproven"), "even then it needs a real moment");
+});
+test("moths: completion counts toward the full catalogue", () => {
+  assert.equal(completion([]), 0);
+  assert.equal(completion(MOTHS.map((m) => m.id)), 1);
+  assert.ok(Math.abs(completion(["drab"]) - 1 / MOTH_COUNT) < 1e-9);
 });
 test("R7 review: a scaffold or spar question that leaks the answer is caught before approval", () => {
   // the built-in tiers pass review clean
