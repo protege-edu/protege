@@ -39,7 +39,7 @@ interface Scene {
 }
 
 export function home() {
-  if (calm) document.documentElement.classList.add("calm");
+  // (the calm class is set pre-paint by boot.js now; `calm` below still gates the actual motion)
   const stage = createStage($("#stage"));
   const bubble = $("#bubble");
   const say = $("#say");

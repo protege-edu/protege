@@ -52,7 +52,7 @@ function contents() {
   heads.forEach((h) => io.observe(h));
 }
 
-document.documentElement.classList.add("js");
+// (the js/calm class is set pre-paint by boot.js now, so first paint already matches the final layout)
 contents();
 footer();
 if (document.body.dataset.page === "home") void import("./home").then((m) => m.home());

@@ -95,6 +95,7 @@ function page({
 <link rel="alternate" hreflang="en" href="${href(en)}">
 <link rel="alternate" hreflang="fr" href="${href(fr)}">
 <link rel="icon" href="${up}img/mark.svg" type="image/svg+xml">
+<script src="${up}js/boot.js"></script>
 <link rel="preload" href="${up}fonts/recursive.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${up}fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}style.css">
@@ -239,6 +240,10 @@ async function main() {
     legalComments: "linked",
     logLevel: "warning",
   });
+  // a tiny render-blocking classic script (loaded in <head> before the stylesheet) that puts the js/calm class on
+  // <html> BEFORE first paint, so the first frame already matches the final layout (no "no-js then js" flip, and
+  // reduced motion is respected from frame one). Same-origin external script: allowed by the site CSP (script-src 'self').
+  fs.writeFileSync(path.join(out, "js", "boot.js"), "document.documentElement.className+=matchMedia('(prefers-reduced-motion:reduce)').matches?' js calm':' js'\n");
   // English at the root, French in fr/ (the school board pack is in English, for both)
   for (const lang of ["en", "fr"] as Lang[]) {
     home(lang);
