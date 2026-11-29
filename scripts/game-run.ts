@@ -56,7 +56,7 @@ async function main() {
     else if (open.kind === "boss") message = SAY[open.rounds[open.round].conceptId];
     else message = SAY[open.conceptId];
 
-    const out = await playTurn({ lesson, understanding, history, message, play, action, gameOn: true });
+    const out = await playTurn({ lesson, understanding, history, message, play, action, gameOn: true, sessionId: "game-run" });
     if (out.source === "offline") {
       problems.push("Claude couldn't be reached");
       break;

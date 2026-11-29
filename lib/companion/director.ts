@@ -36,6 +36,9 @@ interface DirectInput {
   /** Just after a safety message: no dry/sarcastic lines for a few turns — use the gentle "no pressure" ones */
   gentle?: boolean;
   seed?: number;
+  /** The silent adaptive read (R6): -1 scaffold (Gloam more lost, a smaller honest question), 0 natural,
+   *  +1 spar (demand the why / an edge case). The student NEVER sees a label. Default 0 = today's behaviour. */
+  tilt?: -1 | 0 | 1;
 }
 
 /** A question for the student, and the idea it's about. `stale`: every question was asked recently */
@@ -56,6 +59,8 @@ const RECENT = 6;
 export function directBeat(opts: DirectInput): Beat {
   const { lesson, style, before, progress, intent, judged, gloamSaid } = opts;
   const seed = opts.seed ?? Math.random();
+  // the adaptive read: -1 scaffold / 0 natural / +1 spar. Default 0 keeps every existing call (and test) identical.
+  const tilt = opts.tilt ?? 0;
   const u = progress.understanding;
   const byId = (id: string) => lesson.concepts.find((c) => c.id === id)!;
   const finished = lesson.concepts.every((c) => u[c.id] === 3) && !opts.bossPending;
@@ -116,8 +121,9 @@ export function directBeat(opts: DirectInput): Beat {
     if (intent === "asking_for_answer") return asking("sheepish", style.lines.askedForAnswer);
     if (intent === "stuck") return asking("curious", style.lines.stuck);
     if (intent === "skip") return asking("curious", style.lines.skip);
-    // they tried to explain but it didn't quite land: never imply they were wrong — credit the try, ask for the why
-    if (intent === "explaining") return asking("curious", style.lines.encourage);
+    // they tried to explain but it didn't quite land: never imply they were wrong — credit the try, ask for the why.
+    // SCAFFOLD (tilt -1, a kid who keeps missing this idea): Gloam owns being extra lost and offers a SMALLER question.
+    if (intent === "explaining") return asking("curious", tilt < 0 ? style.lines.smaller : style.lines.encourage);
     return asking("curious", opts.gentle ? style.lines.stuck : style.lines.nudge);
   }
 
@@ -129,7 +135,7 @@ export function directBeat(opts: DirectInput): Beat {
     if (level === 1) {
       return perform(
         "sheepish",
-        `The student just cracked your old idea about "${c.name}" (you were sure "${c.beliefs[0]}", now you're wondering "${c.beliefs[1]}"). Show it genuinely landed — you're a bit thrown, a bit impressed, in your style — then, curious, ask them WHY it works. Don't hint at the answer.`,
+        `The student just cracked your old idea about "${c.name}" (you were sure "${c.beliefs[0]}", now you're wondering "${c.beliefs[1]}"). Show it genuinely landed — you're a bit thrown, a bit impressed, in your style — then, curious, ask them WHY it works. Don't hint at the answer.${tilt > 0 ? " They're clearly sharp — after they answer, stay a beat skeptical and don't over-explain." : ""}`,
         `${c.beliefs[1]} ${style.lines.followUps.why}`,
         c.id,
       );
@@ -138,7 +144,7 @@ export function directBeat(opts: DirectInput): Beat {
     const q = bare(questionFor(c, level, gloamSaid, seed).text);
     return perform(
       "excited",
-      `It's really clicking about "${c.name}" — you can almost feel the candle catch. Show it clearly helped and that you're right on the edge of getting it now, in your style, then ask the ONE last thing: "${q}". Don't hint at the answer.`,
+      `It's really clicking about "${c.name}" — you can almost feel the candle catch. Show it clearly helped and that you're right on the edge of getting it now, in your style, then ask the ONE last thing: "${q}". Don't hint at the answer.${tilt > 0 ? " Since they clearly get this, push for the WHY in their own words or a quick edge case; don't make it easier." : ""}`,
       line(style.lines.onEdge, { text: q, about: c.id, stale: false }),
       c.id,
     );

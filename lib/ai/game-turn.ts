@@ -3,6 +3,8 @@ import { gameLines } from "@/lib/age-styles/game-lines";
 import { directBeat, nextQuestion } from "@/lib/companion/director";
 import { quickIntent } from "@/lib/companion/intent";
 import type { Understanding } from "@/lib/companion/progress";
+import { freshRead, readAfter, seedFrom, tiltOf, type TurnOutcome } from "@/lib/companion/read";
+import type { Quality } from "@/lib/ai/schemas";
 import { act, firefliesForTeaching, newPlay, openBoss, openChallenge, targetsOf, view, type GameEvent } from "@/lib/game/engine";
 import { eventLines, openingLines, type Said } from "@/lib/game/say";
 import type { Action, ChallengeKind, EncounterView, Play } from "@/lib/game/types";
@@ -18,6 +20,10 @@ export interface GameTurnInput extends TurnInput {
   gameOn: boolean;
   /** what the rival remembers about this student from earlier lessons (null: never met) */
   rival?: RivalMemory | null;
+  /** this session's id, for the deterministic per-turn seed (R6) */
+  sessionId: string;
+  /** Gloam's year-long light for this student (nudges the adaptive read gentle/sharp); 0 if new */
+  priorLight?: number;
 }
 
 export interface RivalMemory {
@@ -50,8 +56,14 @@ export interface GameTurnOutput extends TurnOutput {
  */
 export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: JudgedEvent) => void } = {}): Promise<GameTurnOutput> {
   const { lesson, understanding, history, message } = input;
+  // the silent adaptive read (R6): a deterministic per-turn seed, plus the tilt (scaffold / natural / spar) from
+  // the prior read folded with the year-long light. Computed once, up here, so the game-off path gets it too.
+  const turnIndex = history.filter((m) => m.from === "student").length;
+  const seed = seedFrom(input.sessionId, turnIndex);
+  const prevRead = input.play?.read ?? freshRead();
+  const tilt = tiltOf(prevRead, input.priorLight ?? 0);
   if (!input.gameOn) {
-    const out = await runTurn(input, hooks);
+    const out = await runTurn({ ...input, seed, tilt }, hooks);
     return { ...out, play: input.play, fireflies: firefliesForTeaching(out.judged, out.improved, out.clicked) };
   }
   const start = Date.now();
@@ -194,11 +206,20 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
 
   // ---------- an ordinary turn, but a candle about to light needs its challenge first ----------
   const hold = (clicked: string[]) => clicked.filter((id) => play.plan[id] && !play.done[id]).slice(0, 1);
-  const out = await runTurn({ ...input, hold, bossPending: bossPending() }, hooks);
+  const out = await runTurn({ ...input, hold, bossPending: bossPending(), seed, tilt }, hooks);
   const fireflies = firefliesForTeaching(out.judged, out.improved, out.clicked);
+  // fold this teaching turn into the silent read, so next turn's tilt knows how the kid is doing
+  const outcome: TurnOutcome = {
+    about: out.about,
+    tried: out.intent === "explaining",
+    quality: bestQuality(out.judged),
+    improved: out.improved,
+    firstTouch: out.about != null && (understanding[out.about] ?? 0) === 0,
+  };
+  play = { ...play, read: readAfter(prevRead, outcome) };
   if (out.held?.length) {
     const id = out.held[0];
-    play = { ...play, open: openChallenge(lesson, play.plan[id], id) };
+    play = { ...play, open: openChallenge(lesson, play.plan[id], id, seed) };
     const o = openingLines(play.open!, g, fill(out.understanding));
     const said = tidySaid(o.said);
     return {
@@ -231,6 +252,12 @@ export function transcriptOf(out: GameTurnOutput): { who: Said["who"]; text: str
     ...(out.followUp ? [{ who: "gloam" as const, text: out.followUp.text, emotion: "curious", about: out.followUp.about }] : []),
     ...(out.game?.after ?? []),
   ];
+}
+
+/** The best (highest) quality judged this turn, or null if nothing was judged. */
+function bestQuality(judged: { quality: Quality }[]): Quality | null {
+  const rank: Record<Quality, number> = { wrong: 0, vague: 1, partial: 2, clear: 3 };
+  return judged.reduce<Quality | null>((b, j) => (b === null || rank[j.quality] > rank[b] ? j.quality : b), null);
 }
 
 /** The reply field is Gloam's first line (the others are in game.said) */

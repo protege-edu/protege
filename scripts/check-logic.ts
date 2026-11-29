@@ -337,6 +337,7 @@ test("every age style has 'skip' and 'next idea' lines with Gloam's question in 
       assert.ok(st.lines.nextIdea.length >= 3 && st.lines.nextIdea.every((l) => l.includes("{question}")), `${id} ${lang} nextIdea`);
       assert.ok(st.lines.onEdge.length >= 3 && st.lines.onEdge.every((l) => l.includes("{question}")), `${id} ${lang} onEdge`);
       assert.ok(st.lines.encourage.length >= 3 && st.lines.encourage.every((l) => l.includes("{question}")), `${id} ${lang} encourage`);
+      assert.ok(st.lines.smaller.length >= 2 && st.lines.smaller.every((l) => l.includes("{question}")), `${id} ${lang} smaller`);
       for (const bank of ["unkind", "personalInfo", "jailbreak"] as const) {
         assert.ok(st.lines[bank].length >= 2 && st.lines[bank].every((l) => l.includes("{question}")), `${id} ${lang} ${bank} needs {question}`);
       }
@@ -514,6 +515,18 @@ test("a real explanation that didn't quite land is encouraged, never dismissed a
   assert.ok(hs.lines.encourage.some((t) => b.line.startsWith(prefix(t))), `expected an encouraging line, got: "${b.line}"`);
   assert.ok(!hs.lines.nudge.some((t) => b.line.startsWith(prefix(t))), "a genuine try must not get the dry 'you said nothing' nudge");
   assert.ok(questionIn(seasons, b.line), "and it still asks a question");
+});
+test("the adaptive read tilts a try: scaffold offers a smaller question, natural encourages", () => {
+  const hs = getAgeStyle("senior", "en");
+  const prefix = (t: string) => t.split("{question}")[0];
+  const base = { lesson: seasons, style: hs, before: zero, progress: applyProgress(zero, []), intent: "explaining" as const, judged: [], gloamSaid: [], seed: 0.42 };
+  const scaffold = directBeat({ ...base, tilt: -1 });
+  assert.ok(hs.lines.smaller.some((t) => scaffold.line.startsWith(prefix(t))), `scaffold should offer a smaller question, got: "${scaffold.line}"`);
+  assert.ok(questionIn(seasons, scaffold.line), "the smaller line still asks a question");
+  const natural = directBeat({ ...base, tilt: 0 });
+  assert.ok(hs.lines.encourage.some((t) => natural.line.startsWith(prefix(t))), `natural should encourage, got: "${natural.line}"`);
+  // a scaffold line must never read as wrong/babyish — it owns Gloam being the lost one
+  assert.ok(!hs.lines.smaller.some((t) => /stupid|wrong|baby/i.test(t)), "smaller lines must never shame the student");
 });
 test("a student who answers each question finishes every idea and is never stuck on one", () => {
   const hs = getAgeStyle("senior", "en");

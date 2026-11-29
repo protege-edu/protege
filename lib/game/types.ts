@@ -60,6 +60,8 @@ export interface Play {
   done: Record<string, ChallengeOutcome>;
   open: Encounter | null;
   boss: "won" | null;
+  /** the silent adaptive read (lib/companion/read.ts): never shown, no meter effect; absent on old sessions */
+  read?: import("@/lib/companion/read").Read;
 }
 
 /** What the student did inside a challenge (free text is "explain") */
