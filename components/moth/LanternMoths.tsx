@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { GloamBox } from "@/components/game/Stage";
 import { speciesById } from "@/lib/moth/catalog";
+import { deviceBudget } from "@/lib/perf/device";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import { MothArt } from "./MothArt";
 
@@ -18,7 +19,10 @@ import { MothArt } from "./MothArt";
 export function LanternMoths({ moths, gloam, lowercase }: { moths: { species: string; seed: number }[]; gloam: GloamBox | null; lowercase: boolean }) {
   const calm = useCalmMotion();
   const [label, setLabel] = useState<string | null>(null);
+  // how many moths may flutter at once on THIS device (the rest perch still) — so a cheap Chromebook stays smooth
+  const [animated, setAnimated] = useState(8);
   const seen = useRef(0);
+  useEffect(() => setAnimated(deviceBudget().animated), []);
   useEffect(() => {
     if (moths.length > seen.current) {
       seen.current = moths.length;
@@ -69,7 +73,7 @@ export function LanternMoths({ moths, gloam, lowercase }: { moths: { species: st
             }
             transition={calm ? { duration: 0.2, delay } : { duration: 2.6, delay, ease: [0.33, 0, 0.3, 1], times: [0, 0.4, 0.78, 1] }}
           >
-            <MothArt species={m.species} seed={m.seed} size={size} flutter />
+            <MothArt species={m.species} seed={m.seed} size={size} flutter={i >= moths.length - animated} />
           </motion.div>
         );
       })}
