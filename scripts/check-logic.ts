@@ -19,8 +19,8 @@ import { lanternFor, levelFor, newlyLit } from "@/lib/companion/level";
 import { aiConfig } from "@/lib/ai/config";
 import { inLine, queueStats } from "@/lib/ai/queue";
 import { seasons } from "@/lib/lesson/seasons";
-import { MOTHS, MOTH_COUNT } from "@/lib/moth/catalog";
-import { newlyDrawn, freshMoment, completion } from "@/lib/moth/discover";
+import { SPECIES } from "@/lib/moth/catalog";
+import { newlyDrawn, freshMoment } from "@/lib/moth/discover";
 import { act, FIREFLIES, firefliesForTeaching, forgedKeepsakes, openBoss, openChallenge, ORDER_ID, planChallenges, targetsOf, view, whatIfId, withClears } from "@/lib/game/engine";
 import { gameLines } from "@/lib/age-styles/game-lines";
 import { eventLines, openingLines } from "@/lib/game/say";
@@ -569,40 +569,59 @@ test("R7 tiered blueprint: a stuck kid gets the idea's smaller question, a flyin
   assert.ok(!even.direction.includes(seasons.concepts[0].spar!), "a natural turn should not force the spar question");
 });
 test("moths: nothing is drawn without a real accomplishment, and it's deterministic", () => {
-  assert.deepEqual(newlyDrawn(freshMoment(), []), [], "an empty moment draws no moths");
+  assert.deepEqual(newlyDrawn(freshMoment(), 0), [], "an empty moment draws no moths");
   const m = { ...freshMoment(), cracked: true };
-  assert.deepEqual(newlyDrawn(m, []), ["doubter"], "cracking a wrong idea draws the doubter");
-  assert.deepEqual(newlyDrawn(m, []), newlyDrawn(m, []), "same moment always draws the same moths (no random roll)");
-  assert.deepEqual(newlyDrawn(m, ["doubter"]), [], "a moth you already have is never drawn again");
+  assert.deepEqual(newlyDrawn(m, 0).map((c) => c.species), ["doubter"], "cracking a wrong idea draws a doubter");
+  assert.deepEqual(newlyDrawn(m, 5), newlyDrawn(m, 5), "same (moment, count) always draws the same catch (no random roll)");
 });
-test("moths: each catalogue moth can actually be earned (no dead silhouette)", () => {
-  // every non-hidden moth must be reachable by SOME moment, or the board has a gap that never fills
+test("moths: the collection NEVER runs out — the same win keeps drawing fresh, distinct morphs forever", () => {
+  // finishing a lesson over and over must ALWAYS draw a moth, and every one a different morph (the itch never dies)
+  const seeds = new Set<number>();
+  let count = 0;
+  for (let i = 0; i < 300; i++) {
+    const drawn = newlyDrawn({ ...freshMoment(), lessonFinished: true }, count);
+    assert.equal(drawn.length, 1, `lesson ${i}: a win must always draw a moth`);
+    assert.ok(!seeds.has(drawn[0].seed), `lesson ${i}: every catch is a fresh morph, never a repeat`);
+    seeds.add(drawn[0].seed);
+    count += drawn.length;
+  }
+  assert.equal(seeds.size, 300, "300 wins, 300 distinct moths — endless");
+});
+test("moths: the everyday stream rotates kinds, so it isn't the same moth every lesson", () => {
+  const kinds = new Set<string>();
+  let count = 0;
+  for (let i = 0; i < 40; i++) {
+    const drawn = newlyDrawn({ ...freshMoment(), lessonFinished: true }, count);
+    drawn.forEach((c) => kinds.add(c.species));
+    count += drawn.length;
+  }
+  assert.ok(kinds.size >= 3, `the common stream should vary its kinds, saw ${[...kinds].join(", ")}`);
+});
+test("moths: every species can actually be earned (no dead silhouette)", () => {
   const reachable = (id: string): boolean => {
     const tries = [
       { firstEverClear: true }, { cracked: true }, { lessonFinished: true }, { clearFirstTry: true },
-      { hardWon: true }, { rivalBeaten: true }, { ideasTaughtTotal: 50 }, { lessonFinished: true, flawless: true },
-      { bossBeaten: true }, { lessonsTaught: 3 },
+      { hardWon: true }, { rivalBeaten: true }, { lessonFinished: true, flawless: true }, { bossBeaten: true },
+      { lessonsTaught: 3 },
     ];
-    return tries.some((t) => newlyDrawn({ ...freshMoment(), ...t }, []).includes(id));
+    // the common stream reaches the wanderers across many counts; the rest by their own win
+    for (let count = 0; count < 60; count++) {
+      for (const t of tries) if (newlyDrawn({ ...freshMoment(), ...t }, count).some((c) => c.species === id)) return true;
+    }
+    return false;
   };
-  for (const moth of MOTHS) {
-    if (moth.rarity === "hidden") continue;
-    assert.ok(reachable(moth.id), `"${moth.id}" can never be earned`);
+  for (const s of SPECIES) {
+    if (s.id === "unproven") continue;
+    assert.ok(reachable(s.id), `"${s.id}" can never be earned`);
   }
 });
-test("moths: the hidden one only appears once the board is all but complete", () => {
-  const others = MOTHS.filter((m) => m.rarity !== "hidden").map((m) => m.id);
-  // a huge accomplishment early draws its normal moths but NEVER the hidden one
-  assert.ok(!newlyDrawn({ ...freshMoment(), bossBeaten: true }, []).includes("unproven"), "hidden stays hidden early");
-  // with every other moth owned, the next real accomplishment coaxes the hidden one in
-  assert.ok(newlyDrawn({ ...freshMoment(), lessonFinished: true }, others).includes("unproven"), "hidden appears when all others are found");
-  // but still only on a real accomplishment, never from an empty moment
-  assert.ok(!newlyDrawn(freshMoment(), others).includes("unproven"), "even then it needs a real moment");
-});
-test("moths: completion counts toward the full catalogue", () => {
-  assert.equal(completion([]), 0);
-  assert.equal(completion(MOTHS.map((m) => m.id)), 1);
-  assert.ok(Math.abs(completion(["drab"]) - 1 / MOTH_COUNT) < 1e-9);
+test("moths: the fabled one only appears once nearly every other kind is discovered", () => {
+  const others = SPECIES.filter((s) => s.id !== "unproven").map((s) => s.id);
+  assert.ok(!newlyDrawn({ ...freshMoment(), bossBeaten: true }, 0).some((c) => c.species === "unproven"), "fabled stays hidden early");
+  assert.ok(newlyDrawn({ ...freshMoment(), lessonFinished: true }, 20, others).some((c) => c.species === "unproven"), "fabled appears when all others are discovered");
+  assert.ok(!newlyDrawn(freshMoment(), 20, others).some((c) => c.species === "unproven"), "even then it needs a real win");
+  // and only once: after it's discovered it never draws again
+  assert.ok(!newlyDrawn({ ...freshMoment(), lessonFinished: true }, 20, [...others, "unproven"]).some((c) => c.species === "unproven"), "fabled is a one-time landmark");
 });
 test("R7 review: a scaffold or spar question that leaks the answer is caught before approval", () => {
   // the built-in tiers pass review clean
