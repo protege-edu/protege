@@ -35,10 +35,11 @@ export interface TurnOutcome {
 
 /** Pure reducer: same (prev, outcome) always gives the same read. */
 export function readAfter(prev: Read, o: TurnOutcome): Read {
-  // moving to a new idea resets the miss count (you're not "stuck" on something you just started)
   const sameIdea = o.about !== null && prev.on === o.about;
   const landed = o.about !== null && o.improved.includes(o.about);
-  const missStreak = !sameIdea ? 0 : landed ? 0 : o.tried ? prev.missStreak + 1 : prev.missStreak;
+  // reset the count when the idea CHANGES, then count THIS turn — so the very first miss on an idea still counts
+  const base = sameIdea ? prev.missStreak : 0;
+  const missStreak = landed ? 0 : o.tried ? base + 1 : base;
   const clearStreak = o.firstTouch && o.quality === "clear" ? prev.clearStreak + 1 : o.quality === "wrong" ? 0 : prev.clearStreak;
   return { missStreak, clearStreak, on: o.about ?? prev.on };
 }
