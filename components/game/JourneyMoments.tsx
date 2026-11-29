@@ -43,8 +43,10 @@ export function TravelQuip({ text, gloam, ceiling = 70 }: { text: string | null;
  * A new chapter: Gloam reached the next shrine. The chapter number writes itself in,
  * then the story beat underneath, then it all drifts away. Choreographed, not a popup.
  */
-export function ChapterCard({ style, chapter, total, beat }: { style: AgeStyle; chapter: number | null; total: number; beat: string }) {
+export function ChapterCard({ style, chapter, total, beat, episode }: { style: AgeStyle; chapter: number | null; total: number; beat: string; episode?: { title: string; tease: string } }) {
   const calm = useCalmMotion();
+  const lower = style.voice.lowercase;
+  const tease = episode ? (lower ? episode.tease : episode.tease.charAt(0).toUpperCase() + episode.tease.slice(1)) : beat;
   return (
     <AnimatePresence>
       {chapter !== null && (
@@ -57,31 +59,47 @@ export function ChapterCard({ style, chapter, total, beat }: { style: AgeStyle; 
           animate={{ opacity: 1 }}
           exit={calm ? undefined : { opacity: 0, transition: { duration: 1.2 } }}
         >
+          {/* the gamey "CHAPTER N" eyebrow over a story episode title */}
+          {episode && (
+            <motion.p
+              className="text-xs font-bold uppercase tracking-[0.34em] text-ink-dim [text-shadow:0_1px_10px_rgb(var(--t-glow)/0.9)]"
+              initial={calm ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8 }}
+            >
+              {style.copy.chapter(chapter)}
+              <span className="sr-only"> of {total}</span>
+            </motion.p>
+          )}
           <motion.p
-            className="voice text-xl text-ink [text-shadow:0_2px_18px_rgb(var(--t-glow)/0.9)] md:text-2xl"
-            style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800 }}
-            initial={calm ? false : { opacity: 0, letterSpacing: "0.3em", filter: "blur(6px)" }}
-            animate={{ opacity: 1, letterSpacing: "0em", filter: "blur(0px)" }}
+            className={
+              episode
+                ? "title mt-1 text-3xl font-black text-ink [text-shadow:0_2px_22px_rgb(var(--t-glow)/0.95)] md:text-5xl"
+                : "voice text-xl text-ink [text-shadow:0_2px_18px_rgb(var(--t-glow)/0.9)] md:text-2xl"
+            }
+            style={episode ? undefined : { ["--casual" as string]: 1, ["--voice-weight" as string]: 800 }}
+            initial={calm ? false : { opacity: 0, letterSpacing: "0.3em", filter: "blur(6px)", scale: 0.96 }}
+            animate={{ opacity: 1, letterSpacing: "0em", filter: "blur(0px)", scale: 1 }}
             transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
           >
-            {style.copy.chapter(chapter).toLowerCase()}
-            <span className="sr-only"> of {total}</span>
+            {episode ? episode.title : style.copy.chapter(chapter).toLowerCase()}
+            {!episode && <span className="sr-only"> of {total}</span>}
           </motion.p>
           <motion.span
             aria-hidden="true"
             className="mt-3 block h-px bg-[var(--t-ink-dim)]"
             initial={calm ? false : { width: 0 }}
-            animate={{ width: 120 }}
+            animate={{ width: episode ? 160 : 120 }}
             transition={{ delay: 0.5, duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           />
           <motion.p
-            className="voice mt-3 max-w-[38ch] text-md text-ink-dim [text-shadow:0_1px_12px_rgb(var(--t-glow)/0.95)]"
+            className="voice mt-3 max-w-[40ch] text-md text-ink-dim [text-shadow:0_1px_12px_rgb(var(--t-glow)/0.95)]"
             style={{ ["--casual" as string]: 0.6, ["--slant" as string]: -8, ["--voice-weight" as string]: 500 }}
             initial={calm ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9, duration: 1 }}
           >
-            {beat}
+            {tease}
           </motion.p>
         </motion.div>
       )}

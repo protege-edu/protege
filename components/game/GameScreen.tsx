@@ -265,7 +265,7 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
             />}
           <StoryCaption text={s.phase === "teach" && !world ? caption : null} />
           {world && <TravelQuip text={s.phase === "teach" ? quip : null} gloam={gloamBox} />}
-          {world && <ChapterCard style={style} chapter={s.phase === "teach" ? chapter : null} total={lesson.concepts.length} beat={beat} />}
+          {world && <ChapterCard style={style} chapter={s.phase === "teach" ? chapter : null} total={lesson.concepts.length} beat={beat} episode={chapter ? lesson.concepts[chapter - 1]?.chapter : undefined} />}
           <LevelUpCard style={style} level={s.levelUp && !s.moment ? s.levelUp.level : null} line={levelLine} onDone={s.clearLevelUp} />
           {/* the moths this lesson's teaching has drawn in: they fly up and perch at Gloam's lantern, and stay */}
           {s.phase === "teach" && <LanternMoths moths={s.perched} gloam={gloamBox} lowercase={style.voice.lowercase} />}

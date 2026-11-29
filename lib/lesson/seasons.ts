@@ -39,6 +39,7 @@ export const seasons: LessonBlueprint = {
       ],
       scaffold: "tiny one, forget the rest: is earth straight up and down, or a little crooked?",
       spar: "if earth always points the same way as it circles the sun, how does one country get both summer and winter?",
+      chapter: { title: "A Crooked World", tease: "gloam is certain the world stands up perfectly straight. it's about to wobble." },
       giveaways: ["tilt", "23.5", "23 degrees", "lean"],
       evidence: ["tilt", "lean", "axis", "23", "angled", "crooked", "tipped", "tip", "point"],
       recap:
@@ -72,6 +73,7 @@ export const seasons: LessonBlueprint = {
       ],
       scaffold: "forget seasons for a sec: is the sun higher in the sky at noon, or at 6pm?",
       spar: "two spots get the exact same sun for the same hours. why would the one with the sun higher overhead still end up hotter?",
+      chapter: { title: "The Slant", tease: "same sun at noon and at dusk. one of them is lying." },
       giveaways: ["direct light", "directly", "slanted", "spread out", "spreads out", "concentrated", "energy per"],
       evidence: ["direct", "straight", "angle", "slant", "spread", "concentrat", "focus", "high in the sky", "overhead", "flashlight", "area", "intens", "low in the sky"],
       recap:
@@ -105,6 +107,7 @@ export const seasons: LessonBlueprint = {
       ],
       scaffold: "small thing: in summer, does it get dark earlier or later than in winter?",
       spar: "if the sun sat at the exact same height both days, but one had way more daylight, which ground ends up warmer, and why?",
+      chapter: { title: "The Long Dark", tease: "the dark keeps arriving earlier. gloam has taken this personally." },
       giveaways: ["longer days", "days are longer", "more hours of", "shorter days", "days are shorter"],
       evidence: ["longer", "shorter", "hours", "day length", "daylight", "night", "dark", "same length", "length", "12 hours", "twelve hours"],
       recap:
@@ -138,6 +141,7 @@ export const seasons: LessonBlueprint = {
       ],
       scaffold: "tiny one: australia gets summer in december, while we're freezing. does that fit your campfire theory?",
       spar: "your friend still swears summer just means earth got closer to the sun. what's the one fact that kills that idea?",
+      chapter: { title: "The Campfire Lie", tease: "gloam's proudest theory. also its most completely wrong one." },
       giveaways: [
         "january",
         "almost a circle",
@@ -188,6 +192,7 @@ export const seasons: LessonBlueprint = {
       ],
       scaffold: "tiny one: when it's summer here, is it summer everywhere on earth at once?",
       spar: "how can one side of earth get summer while the far side gets winter, at the very same moment?",
+      chapter: { title: "Two Winters", tease: "it's summer somewhere right now. gloam refuses to accept this." },
       giveaways: ["opposite season", "seasons are opposite", "southern hemisphere", "other half"],
       evidence: ["hemisphere", "opposite", "australia", "south", "north", "other half", "other side", "bottom half", "top half", "equator", "everywhere", "same time", "whole planet", "whole world", "everyone"],
       recap:

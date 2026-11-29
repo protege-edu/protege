@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { chatJSON } from "./client";
 import { checkSafety } from "./safety";
-import { almostPrompt, beliefCheckPrompt, conceptPrompt, factCheckPrompt, fixQuestionPrompt, outlinePrompt, questionCheckPrompt, storyPrompt, challengesPrompt } from "./prompts/blueprint";
+import { almostPrompt, beliefCheckPrompt, conceptPrompt, factCheckPrompt, fixQuestionPrompt, outlinePrompt, questionCheckPrompt, storyPrompt, challengesPrompt, chaptersPrompt } from "./prompts/blueprint";
 import { getAgeStyle, styleForGrade } from "@/lib/age-styles";
 import { detectLanguage } from "@/lib/lesson/language";
 import type { Concept, LessonBlueprint } from "@/lib/lesson/types";
@@ -65,6 +65,11 @@ const Challenges = z.object({
     }),
   ),
   sequence: z.object({ idea: z.string(), cards: z.array(z.string().min(2).max(90)).min(3).max(6), why: z.string().min(5).max(400) }).nullable(),
+});
+
+// the Long Night chapters: a story title + tease per idea (one call for the whole lesson)
+const Chapters = z.object({
+  chapters: z.array(z.object({ name: z.string(), title: z.string().min(2).max(70), tease: z.string().min(3).max(220) })),
 });
 
 const QuestionCheck = (n: number) => z.object({ checks: z.array(z.object({ revealsAnswer: z.boolean() })).length(n) });
@@ -214,6 +219,25 @@ export async function draftBlueprint(opts: { source: string; grade: number; titl
     if (ch.sequence && owner) sequence = { conceptId: owner.id, cards: ch.sequence.cards.slice(0, 5), why: ch.sequence.why };
   } catch {
     // (no challenges this time: the teacher can still approve the lesson, and Gloam's other challenges work)
+  }
+
+  // The Long Night chapters: a story-framed episode title + tease per idea, so the lesson plays like a serial.
+  // Optional: without them the chapter splash just shows the number and the story beat.
+  onProgress?.("Naming the chapters");
+  try {
+    const ch = await ask(
+      "chapters",
+      Chapters,
+      chaptersPrompt({ style, lessonTitle: outline.title, ideas: concepts.map((c) => c.name) }),
+      2,
+      (x) => unsafe(x.chapters.flatMap((c) => [c.title, c.tease])),
+    );
+    for (const [i, c] of concepts.entries()) {
+      const mine = ch.chapters.find((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) ?? ch.chapters[i];
+      if (mine) c.chapter = { title: mine.title, tease: mine.tease };
+    }
+  } catch {
+    // (no chapters this time: the splash falls back to the number + the story beat)
   }
 
   // "Answer words" are checked across the whole lesson, so one can't be a word Gloam needs just to talk:
