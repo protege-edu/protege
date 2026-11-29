@@ -21,6 +21,6 @@ export function toClientLesson(lesson: LessonBlueprint): ClientLesson {
     title: lesson.title,
     opener: lesson.opener,
     storyBeats: lesson.storyBeats,
-    concepts: lesson.concepts.map(({ id, name, beliefs }) => ({ id, name, beliefs })),
+    concepts: lesson.concepts.map(({ id, name, beliefs, chapter }) => ({ id, name, beliefs, ...(chapter ? { chapter } : {}) })),
   };
 }

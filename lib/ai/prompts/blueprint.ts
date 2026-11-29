@@ -156,6 +156,30 @@ ${opts.ideas.map((c, i) => `${i + 1}. ${c.name}\n   TRUE: ${c.truth}\n   WRONG: 
   ];
 }
 
+/**
+ * The Long Night chapters: a story-framed episode title + tease per idea, so a lesson plays like a serial, not a
+ * worksheet. The title must be evocative and intriguing, NEVER the curriculum name or the answer.
+ */
+export function chaptersPrompt(opts: { style: AgeStyle; lessonTitle: string; ideas: string[] }) {
+  const { style } = opts;
+  return [
+    {
+      role: "system" as const,
+      content: `You title the chapters of a story. A student is teaching Gloam the lesson "${opts.lessonTitle}" one idea at a time, and each idea is a chapter of a moody serial where Gloam is a confused little creature slowly seeing the truth.
+${style.voice.persona}
+
+For each idea, in the SAME order, return JSON { "chapters": [ { "name", "title", "tease" } ] }:
+- name: the idea's name, exactly as given
+- title: a short, evocative CHAPTER TITLE of 2 to 4 words — intriguing and a little dramatic, like an episode name ("A Crooked World", "The Long Dark"). NEVER the plain topic name, NEVER the answer or a fact.
+- tease: ONE short line in Gloam's voice teasing this chapter, playful and dramatic, giving nothing away.
+
+The ideas, in order:
+${opts.ideas.map((n, i) => `${i + 1}. ${n}`).join("\n")}${writeIn(style.language)}`,
+    },
+    { role: "user" as const, content: "Title the chapters." },
+  ];
+}
+
 /** Rewrite only Gloam's "almost" line: it already has the TRUE idea, it just can't say why yet */
 export function almostPrompt(opts: { style: AgeStyle; truth: string; misconception: string; gotIt: string }) {
   const { style } = opts;

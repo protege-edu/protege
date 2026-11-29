@@ -32,6 +32,12 @@ export interface Concept {
   scaffold?: string;
   spar?: string;
   /**
+   * The Long Night chapter this idea is: a story-framed title + a one-line tease, so a lesson plays as a serial
+   * ("A Crooked World" / "gloam is certain the world stands up straight") instead of "chapter 2 of 5". Shown on
+   * the chapter splash as the student reaches each shrine. Optional — older lessons just show the number + beat.
+   */
+  chapter?: { title: string; tease: string };
+  /**
    * Words that would give the idea away. If Gloam says one of these before
    * the student has, it's "giving away the answer" and we retry.
    */
@@ -73,7 +79,7 @@ export interface RecapItem {
 }
 
 /** What the browser gets: no answers, so nobody can peek in dev tools */
-export type ClientConcept = Pick<Concept, "id" | "name" | "beliefs">;
+export type ClientConcept = Pick<Concept, "id" | "name" | "beliefs" | "chapter">;
 export interface ClientLesson {
   id: string;
   ageStyle: AgeStyleId;

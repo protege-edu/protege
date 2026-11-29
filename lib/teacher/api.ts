@@ -41,6 +41,8 @@ export const BlueprintInput = z.object({
         // the adaptive ladder (R7): a smaller question and a deeper one (optional; older lessons don't have them)
         scaffold: z.string().max(220).optional(),
         spar: z.string().max(220).optional(),
+        // the Long Night chapter: a story-framed episode title + tease (optional)
+        chapter: z.object({ title: z.string().max(70), tease: z.string().max(220) }).optional(),
         giveaways: z.array(z.string().max(40)).max(12),
         evidence: z.array(z.string().max(30)).max(24),
         recap: z.string().max(500),

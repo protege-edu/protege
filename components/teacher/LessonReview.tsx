@@ -396,6 +396,26 @@ export function LessonReview({ id }: { id: string }) {
                 />
               </div>
 
+              {c.chapter && (
+                <div className="mt-4 grid gap-x-8 md:grid-cols-2">
+                  <Field
+                    label="Chapter title (the story name students see)"
+                    value={c.chapter.title}
+                    onChange={(v) => edit((b) => void (b.concepts[ci].chapter!.title = v))}
+                    readOnly={readOnly}
+                    rows={1}
+                  />
+                  <Field
+                    label="Chapter tease (one dramatic line)"
+                    value={c.chapter.tease}
+                    onChange={(v) => edit((b) => void (b.concepts[ci].chapter!.tease = v))}
+                    readOnly={readOnly}
+                    rows={1}
+                    voice
+                  />
+                </div>
+              )}
+
               <details className="mt-6">
                 <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-ink-dim">Advanced: how Gloam recognises this idea</summary>
                 <div className="mt-2 grid gap-x-8 md:grid-cols-2">
