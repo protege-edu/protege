@@ -94,6 +94,8 @@ export async function POST(request: Request) {
             action: parsed.data.action,
             gameOn: game,
             rival,
+            sessionId: session.id,
+            priorLight: session.gloam.light,
           },
           { onJudged: (e) => send({ type: "judged", ...e }) },
           ),

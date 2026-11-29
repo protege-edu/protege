@@ -27,6 +27,10 @@ export interface TurnInput {
   hold?: (clicked: string[]) => string[];
   /** The game layer: the boss fight comes before the finale */
   bossPending?: boolean;
+  /** deterministic 0..1 for the director's question choice (lib/companion/read.ts seedFrom); omitted in tests = random */
+  seed?: number;
+  /** the adaptive read's tilt: -1 scaffold / 0 natural / +1 spar; omitted = 0 (natural) */
+  tilt?: -1 | 0 | 1;
 }
 
 /** Sent as soon as the judge is done, before Gloam has finished talking */
@@ -203,7 +207,7 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
     hooks.onJudged?.({ understanding: progress.understanding, improved: progress.improved, clicked: progress.clicked, emotion: "excited" });
     return done({ understanding: progress.understanding, improved: progress.improved, clicked: progress.clicked, judged, emotion: "excited", intent, onTopic: true, finished: false, about: null, reply: "", source: "line", held });
   }
-  const beat = directBeat({ lesson, style, before: understanding, progress, intent, judged, gloamSaid, asked, bossPending: input.bossPending, gentle: recentCare });
+  const beat = directBeat({ lesson, style, before: understanding, progress, intent, judged, gloamSaid, asked, bossPending: input.bossPending, gentle: recentCare, seed: input.seed, tilt: input.tilt });
   hooks.onJudged?.({ understanding: progress.understanding, improved: progress.improved, clicked: progress.clicked, emotion: beat.emotion });
   // A real try that didn't land: the student was genuinely EXPLAINING (not chatter/off-topic/stuck/skip), was judged,
   // but no candle moved. Paste and safety lines never reach here (they returned earlier). Gloam slumps gently; never shames.

@@ -213,6 +213,9 @@ const storybookLines = (simple: boolean): AgeStyle["lines"] => ({
     ? ["Yay! Now help me with this one! {question}", "I got it! Next puzzle: {question}", "My lantern is brighter! But I still wonder: {question}"]
     : ["one down! but now i'm confused about this: {question}", "ok i'm basically a genius now. next problem: {question}", "that was AMAZING. but wait: {question}"],
   stuck: ["That's okay! I'm stuck too. {question}", "Let's try an easier one. {question}"],
+  smaller: simple
+    ? ["That's a big one! Let's try smaller. {question}", "Just a tiny bit! {question}"]
+    : ["ok that's a big one. let's go smaller. {question}", "just one tiny piece: {question}"],
   askedForAnswer: ["I don't know it! That's why I need you. {question}", "If I knew, my lantern would glow! {question}"],
   offTopic: ["Ha! Back to {topic}? {question}", "That sounds fun! But I'm still stuck on {topic}. {question}"],
   insulted: ["Hey, that's not nice! But I still need your help. {question}", "Ouch! I forgive you. {question}"],

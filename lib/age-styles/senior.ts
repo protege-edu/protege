@@ -69,6 +69,13 @@ export const senior: AgeStyle = {
       "you're not wrong. you're just not done. {question}",
       "closer. now the bit that actually explains it: {question}",
     ],
+    smaller: [
+      "ok that one's big. my fault — let's shrink it. {question}",
+      "i asked too much at once. smaller version: {question}",
+      "let's do one tiny piece. just this: {question}",
+      "i'm the lost one here, so let's go slow and small. {question}",
+      "forget the whole thing for a sec. just: {question}",
+    ],
     nudge: [
       "cool. riveting. anyway: {question}",
       "that's a vibe, not an explanation. {question}",

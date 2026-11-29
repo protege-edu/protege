@@ -60,6 +60,13 @@ export const frSenior: FrenchStyle = {
       "t'as pas tort. t'as juste pas fini. {question}",
       "plus proche. maintenant le bout qui explique vraiment : {question}",
     ],
+    smaller: [
+      "ok, celle-là est grosse. ma faute — on la rapetisse. {question}",
+      "j'en ai demandé trop d'un coup. version plus petite : {question}",
+      "on fait juste un tout petit bout. juste ça : {question}",
+      "c'est moi qui suis perdu, alors on y va doucement et petit. {question}",
+      "oublie le tout pour une seconde. juste : {question}",
+    ],
     nudge: [
       "cool. passionnant. bref : {question}",
       "je prends ça comme un encouragement. {question}",
@@ -379,6 +386,9 @@ export function frStorybook(big: boolean): FrenchStyle {
         ? ["Youpi! Aide-moi avec celle-là maintenant! {question}", "J'ai compris! Prochaine énigme : {question}", "Ma lanterne brille plus! Mais je me demande encore : {question}"]
         : ["une de faite! mais là je suis mêlé avec ça : {question}", "ok je suis un génie maintenant. prochain problème : {question}", "c'était INCROYABLE. mais attends : {question}"],
       stuck: ["C'est correct! Moi aussi, je bloque. {question}", "Essayons une plus facile. {question}"],
+      smaller: big
+        ? ["C'est gros! On essaie plus petit. {question}", "Juste un petit bout! {question}"]
+        : ["ok celle-là est grosse. plus petit : {question}", "juste un tout petit bout : {question}"],
       askedForAnswer: ["Je le sais pas! C'est pour ça que j'ai besoin de toi. {question}", "Si je savais, ma lanterne brillerait! {question}"],
       offTopic: ["Ha! On revient à {topic}? {question}", "Ça a l'air amusant! Mais je bloque encore sur {topic}. {question}"],
       insulted: ["Hé, c'est pas gentil! Mais j'ai encore besoin de ton aide. {question}", "Aïe! Je te pardonne. {question}"],
