@@ -1,0 +1,1 @@
+ALTER TABLE `gloams` ADD `keepsakes` text DEFAULT '[]' NOT NULL;

@@ -3,6 +3,7 @@
 import { gameUi } from "@/lib/age-styles/game-ui";
 import { Props, StashDrawer } from "./Stash";
 import { MothBoard } from "./MothBoard";
+import { KeepsakeCord } from "./KeepsakeCord";
 import { useRem, useWordsTop } from "@/lib/useWordsTop";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -201,6 +202,8 @@ export function StudentHome({ home }: { home: Home }) {
               <p className="mt-1 max-w-[44ch] text-sm text-ink-dim">{t.noTricks}</p>
             )}
           </section>
+
+          <KeepsakeCord keepsakes={home.keepsakes} lowercase={style.voice.lowercase} />
 
           <div className="mt-6 flex flex-wrap gap-2">
             <InkButton variant="quiet" onClick={() => setJournal(true)}>
