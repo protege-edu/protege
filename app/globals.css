@@ -89,8 +89,33 @@
 
 /* ---------- Age style themes ---------- */
 
+/* The document default = the night valley (the dominant student surface; matches the themeColor #0d1613), so the
+   un-themed <body> paints dark on the very first frame instead of flashing the light storybook palette then
+   popping to dark. Every screen's own data-age-style / data-theme wrapper still overrides downstream (teacher
+   stays light). Values copied from the senior theme below. */
+:root {
+  color-scheme: dark;
+  --t-bg: #0d1613;
+  --t-panel: #121e1a;
+  --t-panel-2: #182824;
+  --t-line: #2c4844;
+  --t-ink: #d3ddd6;
+  --t-ink-dim: #9fb2a8;
+  --t-accent: #e07a62;
+  --t-accent-ink: #1c0b06;
+  --t-accent-hover: #ee9078;
+  --t-accent-deep: #9e4430;
+  --t-chip: #172723;
+  --t-focus: #8ec5dc;
+  --t-moon: #8ec5dc;
+  --t-warn: #f2a37a;
+  --t-scrim: 5 10 8;
+  --t-glow: 0 0 0;
+  --t-voice-font: var(--font-recursive), system-ui, sans-serif;
+  --t-brand-font: var(--font-recursive), system-ui, sans-serif;
+}
+
 /* Storybook (little, junior, middle): bright paper, Shantell Sans voice. Not polished yet. */
-:root,
 [data-age-style="little"],
 [data-age-style="junior"],
 [data-age-style="middle"] {
@@ -243,6 +268,8 @@
 html,
 body {
   height: 100%;
+  /* a literal night-valley fill so there's zero window of browser-default white before the tokens resolve */
+  background: #0d1613;
 }
 
 body {

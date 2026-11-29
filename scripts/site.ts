@@ -95,6 +95,8 @@ function page({
 <link rel="alternate" hreflang="en" href="${href(en)}">
 <link rel="alternate" hreflang="fr" href="${href(fr)}">
 <link rel="icon" href="${up}img/mark.svg" type="image/svg+xml">
+<link rel="preload" href="${up}fonts/recursive.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${up}fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}style.css">
 <script type="module" src="${up}js/main.js"></script>
 </head>

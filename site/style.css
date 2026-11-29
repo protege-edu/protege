@@ -21,6 +21,25 @@
   font-weight: 300 1000;
   font-display: swap;
 }
+/* Metric-matched fallbacks so the first paint (before the woff2 arrive) already occupies the real fonts'
+   dimensions — the swap then causes ZERO reflow instead of the ~1s jump. Values match what next/font computes
+   for these families in the app, so the website and app look identical from the first frame. */
+@font-face {
+  font-family: "Atkinson Fallback";
+  src: local("Arial");
+  size-adjust: 102%;
+  ascent-override: 90%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Recursive Fallback";
+  src: local("Arial");
+  size-adjust: 114.4%;
+  ascent-override: 83.04%;
+  descent-override: 21.85%;
+  line-gap-override: 0%;
+}
 
 :root {
   --night: #0d1613;
@@ -38,8 +57,8 @@
   --ink: #16302a;
   --ink-dim: #4a6058;
   --line: #bfccc4;
-  --voice: "Recursive", system-ui, sans-serif;
-  --read: "Atkinson", system-ui, sans-serif;
+  --voice: "Recursive", "Recursive Fallback", system-ui, sans-serif;
+  --read: "Atkinson", "Atkinson Fallback", system-ui, sans-serif;
 }
 
 * {
