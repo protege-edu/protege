@@ -149,10 +149,14 @@ export function directBeat(opts: DirectInput): Beat {
       );
     }
     // level 2: one good push from lit. Tell the student they're close, so the finish feels earned and near.
-    const q = bare(questionFor(c, level, gloamSaid, seed).text);
+    const nq = questionFor(c, level, gloamSaid, seed);
+    const q = bare(nq.text);
+    const lastThing = nq.stale
+      ? `ask ONE last question about it that you have NOT asked yet, from a fresh angle — never repeat a question you already asked`
+      : `ask the ONE last thing: "${q}"`;
     return perform(
       "excited",
-      `It's really clicking about "${c.name}" — you can almost feel the candle catch. Show it clearly helped and that you're right on the edge of getting it now, in your style, then ask the ONE last thing: "${q}". Don't hint at the answer.${sparPush(c)}`,
+      `It's really clicking about "${c.name}" — you can almost feel the candle catch. Show it clearly helped and that you're right on the edge of getting it now, in your style, then ${lastThing}. Don't hint at the answer.${sparPush(c)}`,
       line(style.lines.onEdge, { text: q, about: c.id, stale: false }),
       c.id,
     );
@@ -162,22 +166,24 @@ export function directBeat(opts: DirectInput): Beat {
   const wrong = judged.find((j) => j.quality === "wrong");
   if (wrong) {
     const c = byId(wrong.id);
-    const q = bare(questionFor(c, u[c.id], gloamSaid, seed).text);
+    const nq = questionFor(c, u[c.id], gloamSaid, seed);
+    const q = bare(nq.text);
+    const ask = nq.stale ? `ask a NEW question about it you haven't asked yet, from a fresh angle (never repeat one)` : `ask: "${q}"`;
     return perform(
       "skeptical",
       before[c.id] === 0
-        ? `What the student said agrees with your OWN wrong idea ("${c.beliefs[0]}"). Be smug about it for a second, then get a nagging doubt and ask: "${q}". Do NOT tell them they're wrong.`
-        : `What they said doesn't fit what you've been learning, and it confuses you. Don't say they're wrong. Puzzle over it, then ask: "${q}"`,
+        ? `What the student said agrees with your OWN wrong idea ("${c.beliefs[0]}"). Be smug about it for a second, then get a nagging doubt and ${ask}. Do NOT tell them they're wrong, and do NOT hint at the real answer.`
+        : `What they said doesn't fit what you've been learning, and it confuses you. Don't say they're wrong. Puzzle over it, then ${ask}. Don't hint at the answer.`,
       `${style.lines.followUps.hm} ${q}`,
       c.id,
     );
   }
 
-  // Mentioned the idea but didn't explain why
+  // Mentioned the idea but didn't explain why: echo only, never fill in the answer
   const c = byId(judged[0].id);
   return perform(
     "curious",
-    `The student mentioned "${c.name}" but didn't explain HOW or WHY. You still believe: "${c.beliefs[u[c.id]]}". React to what they said, then ask them to explain how it actually works.`,
+    `The student mentioned "${c.name}" but was vague — they didn't actually explain HOW or WHY. Say back ONLY the little they gave you, in your own confused words, admit you still don't get the rest, and ask THEM to explain how it actually works. Do NOT explain it yourself, list it, or fill in any part of the answer — you don't know it, they have to teach you.`,
     style.lines.followUps.how,
     c.id,
   );
@@ -223,16 +229,8 @@ export function nextQuestion(lesson: LessonBlueprint, u: Understanding, gloamSai
       return { text: bare(pick.q.text), about: pick.c.id, stale: false };
     }
   }
-  // Every gentle question was asked lately: a more specific one beats asking the same thing again
-  // (none of them give the answer away: drafting checks that)
-  const recent = gloamSaid.slice(-RECENT).join(" ").toLowerCase();
-  for (const level of levels) {
-    const unused = open.filter((c) => u[c.id] === level).flatMap((c) => c.questions.filter((q) => !recent.includes(key(q))).map((q) => ({ c, q })));
-    if (unused.length) {
-      const pick = unused[Math.floor(seed * unused.length) % unused.length];
-      return { text: bare(pick.q), about: pick.c.id, stale: false };
-    }
-  }
+  // Every idea's askable questions have all been asked already: don't re-ask ANY of them. Hand the least-understood
+  // idea to the AI as `stale`, so it asks a brand-new question from an angle it hasn't tried.
   const stuck = open.filter((c) => u[c.id] === levels[0]);
   const c = stuck[Math.floor(seed * stuck.length) % stuck.length];
   return { text: bare(questionFor(c, u[c.id], gloamSaid, seed).text), about: c.id, stale: true };
@@ -245,17 +243,13 @@ export function nextQuestion(lesson: LessonBlueprint, u: Understanding, gloamSai
  */
 function questionFor(c: Concept, level: number, gloamSaid: string[], seed: number): { text: string; stale: boolean } {
   const allowed = c.questions.slice(0, Math.min(c.questions.length, Math.max(2, level + 1)));
-  const recent = gloamSaid.slice(-RECENT).join(" ").toLowerCase();
   const ever = gloamSaid.join(" ").toLowerCase();
-  const fresh = allowed.filter((q) => !recent.includes(key(q)));
-  if (fresh.length) {
-    const unasked = fresh.filter((q) => !ever.includes(key(q)));
-    const pool = unasked.length ? unasked : fresh;
-    return { text: pool[Math.floor(seed * pool.length) % pool.length], stale: false };
-  }
-  // the one Gloam asked longest ago
-  const lastAsked = (q: string) => gloamSaid.findLastIndex((s) => s.toLowerCase().includes(key(q)));
-  return { text: [...allowed].sort((a, b) => lastAsked(a) - lastAsked(b))[0], stale: true };
+  // NEVER re-ask a question Gloam has already asked this session — not once. Only a genuinely unasked one is fresh.
+  const unasked = allowed.filter((q) => !ever.includes(key(q)));
+  if (unasked.length) return { text: unasked[Math.floor(seed * unasked.length) % unasked.length], stale: false };
+  // every question Gloam may ask about this idea has already been asked: it's exhausted (`stale`), so the director
+  // routes to the AI to ask a brand-new angle instead of repeating one.
+  return { text: allowed[Math.floor(seed * allowed.length) % allowed.length] ?? "", stale: true };
 }
 
 /** What Gloam currently believes about everything, used by the performer and the candles. */

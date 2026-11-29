@@ -3,7 +3,7 @@
  *   npm run test:logic
  */
 import assert from "node:assert/strict";
-import { findGiveaway, tidy, voice } from "@/lib/ai/companion";
+import { addsUnearnedAnswer, findGiveaway, tidy, voice } from "@/lib/ai/companion";
 import { AGE_STYLES, getAgeStyle, pickLine } from "@/lib/age-styles";
 import { detectLanguage } from "@/lib/lesson/language";
 import { looksCopied, quickIntent } from "@/lib/companion/intent";
@@ -11,7 +11,7 @@ import { pickBestVoice, type VoiceLike } from "@/lib/speech";
 import { signedInGoesToMyGloam } from "@/lib/student/join";
 import { daysUntil, dueLabel, dueStatus } from "@/lib/lesson/deadline";
 import { checkSafety } from "@/lib/ai/safety";
-import { directBeat } from "@/lib/companion/director";
+import { directBeat, nextQuestion } from "@/lib/companion/director";
 import { candidateConcepts, gradeCheck } from "@/lib/companion/grade";
 import { applyProgress, brightness, startingUnderstanding } from "@/lib/companion/progress";
 import { BORED, GloamBrain, TRICKS } from "@/lib/gloam-rig/brain";
@@ -291,20 +291,64 @@ const two = { ...seasons, concepts: seasons.concepts.slice(0, 2) };
 const zeroTwo = startingUnderstanding(two.concepts.map((c) => c.id));
 const questionIn = (lesson: typeof seasons, text: string) => lesson.concepts.flatMap((c) => [...c.questions, c.scaffold, c.spar].filter(Boolean) as string[]).find((q) => text.toLowerCase().includes(q.toLowerCase().slice(0, 30)));
 for (const [name, lesson, start] of [["2 ideas", two, zeroTwo], ["5 ideas", seasons, zero]] as const) {
-  test(`30 turns of "ok", "idk", "next", "shut it": no hand-written question repeats within 6 lines (${name})`, () => {
+  test(`30 turns of "ok", "idk", "next", "shut it": a hand-written question is NEVER re-asked, ever (${name})`, () => {
     const history: string[] = [];
     const intents = ["chatting", "stuck", "skip", "chatting", "off_topic", "asking_for_answer"] as const;
     let asked: string | null = null;
     for (let i = 0; i < 30; i++) {
       const b = directBeat({ lesson, style: hs, before: start, progress: applyProgress(start, []), intent: intents[i % intents.length], judged: [], gloamSaid: history, asked, seed: (i * 0.37) % 1 });
       const q = questionIn(lesson, b.line);
-      // a hand-written line never repeats a recent question: when they've all been asked, the AI asks in new words
-      if (b.kind === "line" && q) assert.ok(!history.slice(-6).some((h) => h.toLowerCase().includes(q.toLowerCase().slice(0, 30))), `turn ${i}: "${q}" again`);
+      // a hand-written line never re-asks a question it already asked THIS SESSION — not once; when they're all
+      // used, the beat turns into a perform (the AI asks a brand-new angle), never a repeat
+      if (b.kind === "line" && q) assert.ok(!history.some((h) => h.toLowerCase().includes(q.toLowerCase().slice(0, 30))), `turn ${i}: re-asked "${q}"`);
       history.push(b.line);
       asked = b.about;
     }
   });
 }
+test("nextQuestion never hands back a question Gloam already asked (the looping bug)", () => {
+  // the hardest case: a student who keeps answering just vaguely, so ideas crawl and Gloam keeps needing a question
+  let u = zero;
+  const said: string[] = [];
+  const asked = new Set<string>();
+  for (let i = 0; i < 50; i++) {
+    const q = nextQuestion(seasons, u, said, (i * 0.41) % 1);
+    if (!q.text) break;
+    const k = q.text.toLowerCase().slice(0, 30);
+    if (!q.stale) {
+      assert.ok(!asked.has(k), `turn ${i}: re-asked "${q.text}"`);
+      asked.add(k);
+    }
+    said.push(q.text); // Gloam asks it
+    // every few turns an idea creeps up a level (a vague-but-persistent student), unlocking its deeper questions
+    if (i % 7 === 6) { const c = seasons.concepts[i % seasons.concepts.length]; if (u[c.id] < 2) u = { ...u, [c.id]: (u[c.id] + 1) as 0 | 1 | 2 | 3 }; }
+  }
+  assert.ok(asked.size >= 8, `expected a good spread of distinct questions, got ${asked.size}`);
+});
+test("Gloam explaining the answer itself is caught; only echoing the student passes", () => {
+  // Gloam blurts out the answer the student never gave -> caught
+  assert.ok(addsUnearnedAnswer(seasons, zero, "oh i see, so it's because the earth is tilted on its axis and leans toward the sun", ""), "Gloam explaining the answer must be flagged");
+  // Gloam only echoing what the student said and asking for more -> fine
+  assert.equal(addsUnearnedAnswer(seasons, zero, "wait, you said it gets hotter? huh. why would that happen though?", "it gets hotter in summer"), null, "echoing the student and asking must pass");
+  // a fully-taught idea CAN be recalled (the student earned it)
+  assert.equal(addsUnearnedAnswer(seasons, { ...zero, tilt: 3 }, "right, earth is tilted and leans toward the sun, i finally get it", "earth is tilted and it leans toward the sun"), null, "a taught idea can be recalled");
+});
+test("the DECA bug: Gloam listing a process answer is caught even when the lesson lists NO giveaway words", () => {
+  // exactly the play-test leak: a generated lesson whose giveaway list is empty, so findGiveaway alone misses it
+  const levels = {
+    id: "levels", name: "the levels",
+    truth: "a DECA competition runs from the chapter round up to districts, then state or provincial, then internationals",
+    misconception: "it is just one single event",
+    beliefs: ["so it's obviously just one big contest", "oh... wait, maybe there's more than one round?", "there are rounds that build up", "it climbs from chapter all the way to internationals"] as [string, string, string, string],
+    questions: ["how does the whole thing even start?", "what happens after the first round?"],
+    giveaways: [] as string[], evidence: ["round", "level"], recap: "it builds up through levels",
+  };
+  const deca = { ...seasons, concepts: [levels] };
+  assert.equal(findGiveaway(deca, { levels: 0 }, "chapter first, then district or regional, then state or provincial, then internationals", ""), null, "findGiveaway alone misses it (no giveaway words) — which is why the backstop exists");
+  assert.ok(addsUnearnedAnswer(deca, { levels: 0 }, "right, so it goes chapter first, then district or regional, then state or provincial, then internationals", ""), "the backstop catches Gloam listing the answer");
+  // the student themselves saying it is fine (they're teaching)
+  assert.equal(addsUnearnedAnswer(deca, { levels: 0 }, "huh, so it starts at the chapter then goes to district? why in that order?", "it starts at chapter level then district then state then internationals"), null, "echoing the student's own explanation passes");
+});
 test("at the start, every idea has at least 2 questions to ask (not just one)", () => {
   const seen = new Set<string>();
   const history: string[] = [];
