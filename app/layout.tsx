@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next, Recursive, Shantell_Sans } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Fraunces, Recursive, Shantell_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { ACCESS_BOOT } from "@/lib/access/boot";
 import { OLD_BROWSER_CHECK } from "@/lib/browser/old";
@@ -26,6 +26,14 @@ const atkinson = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
 });
 
+// Big titles and display text: a characterful variable serif with optical sizing, gorgeous large on the dark
+// theme. latin-ext so French accents (é è ê ç à â î ô û ë ï ü œ…) render in the real face, not a fallback.
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz", "SOFT"],
+});
+
 // "Easier reading" in Ways to play (OFL licence). Not preloaded: it's only downloaded by students who pick it.
 const dyslexic = localFont({
   variable: "--font-dyslexic",
@@ -48,7 +56,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${shantell.variable} ${recursive.variable} ${atkinson.variable} ${dyslexic.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${shantell.variable} ${recursive.variable} ${atkinson.variable} ${fraunces.variable} ${dyslexic.variable}`} suppressHydrationWarning>
       <head>
         {/* the student's bigger text, contrast and reading settings, before the first paint (lib/access) */}
         <script dangerouslySetInnerHTML={{ __html: ACCESS_BOOT }} />
