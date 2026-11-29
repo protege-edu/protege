@@ -10,6 +10,8 @@ import { featsOf, getSession, recordTurn, rememberLastConcept, rememberRival, ri
 import { recordConcern, recordFlag } from "@/lib/teacher/alerts";
 import { hitsFromTurn } from "@/lib/game/class-boss";
 import { catchMoths } from "@/lib/moth/store";
+import { forgeKeepsakes, keepsakeSeed } from "@/lib/keepsake/store";
+import type { WonHow } from "@/lib/keepsake/art";
 import { claimClassBossReward, hitClassBoss } from "@/lib/student/class-boss";
 import { classPaused, maySeeStudent } from "@/lib/student/auth";
 import { lessonRecap } from "@/lib/lesson";
@@ -147,6 +149,17 @@ export async function POST(request: Request) {
             rivalBeaten: out.resolved?.kind === "rival" && out.resolved.outcome === "won",
             bossBeaten: out.resolved?.kind === "boss" && out.resolved.outcome === "won",
           });
+          // the Long Night keepsakes: an idea just mastered CLEARLY (out.forged) forges a permanent brass charm
+          if (out.forged?.length) {
+            const won: WonHow = out.resolved?.kind === "boss" ? "boss" : out.resolved?.kind === "rival" ? "rival" : (out.resolved?.tries ?? 0) >= 2 ? "hard" : "clear";
+            await forgeKeepsakes(
+              session.studentId,
+              out.forged.flatMap((id) => {
+                const c = lesson.concepts.find((x) => x.id === id);
+                return c ? [{ concept: c.name, seed: keepsakeSeed(id), won }] : [];
+              }),
+            );
+          }
           send({
             type: "reply",
             reply: out.reply,

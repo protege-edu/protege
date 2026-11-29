@@ -211,6 +211,9 @@ export const gloams = sqliteTable("gloams", {
   /** JSON: the moths this student has drawn in by teaching — a species + a morph seed per catch (lib/moth). Grows
    *  forever (never a fixed set), and is NEVER shown on any shared/class surface: private, no comparison, no ranking. */
   moths: text("moths", { mode: "json" }).$type<import("@/lib/moth/discover").Catch[]>().notNull().default([]),
+  /** JSON: the Long Night keepsakes — one brass charm per idea explained CLEARLY, forged year-long on Gloam's
+   *  lantern cord (lib/keepsake). Earned by understanding, never persistence. Private, never on a shared surface. */
+  keepsakes: text("keepsakes", { mode: "json" }).$type<import("@/lib/keepsake/store").Keepsake[]>().notNull().default([]),
   /** JSON: what the rival remembers about this student across lessons (game facts only: never anything personal) */
   rival: text("rival", { mode: "json" }).$type<{ met: number; beaten: number; lastTopic: string }>(),
   /** the NAME of the last concept this student fully taught Gloam (a lesson idea, never anything personal): Gloam
