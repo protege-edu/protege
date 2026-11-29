@@ -5,7 +5,7 @@ import { quickIntent } from "@/lib/companion/intent";
 import type { Understanding } from "@/lib/companion/progress";
 import { freshRead, readAfter, seedFrom, tiltOf, type TurnOutcome } from "@/lib/companion/read";
 import type { Quality } from "@/lib/ai/schemas";
-import { act, firefliesForTeaching, newPlay, openBoss, openChallenge, targetsOf, view, type GameEvent } from "@/lib/game/engine";
+import { act, firefliesForTeaching, forgedKeepsakes, newPlay, openBoss, openChallenge, targetsOf, view, withClears, type GameEvent } from "@/lib/game/engine";
 import { eventLines, openingLines, type Said } from "@/lib/game/say";
 import type { Action, ChallengeKind, EncounterView, Play } from "@/lib/game/types";
 import { judgeTargets, runTurn, speak, voice, type JudgedEvent, type TurnInput, type TurnOutput } from "./companion";
@@ -35,6 +35,8 @@ export interface RivalMemory {
 export interface GameTurnOutput extends TurnOutput {
   play: Play | null;
   fireflies: number;
+  /** ideas that just earned a permanent keepsake this turn (reached steady flame AND were explained clearly) */
+  forged?: string[];
   /** what the game did this turn: the encounter as the browser may see it, and who said what */
   game?: {
     event?: GameEvent;
@@ -118,7 +120,8 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
 
     // won a challenge: the candle lights, with Gloam's own "I get it!" (and the boss next, if it was the last one)
     if (res.event === "won" && res.light) {
-      play = { ...play, done: { ...play.done, [res.light]: "won" } };
+      play = { ...play, done: { ...play.done, [res.light]: "won" }, clears: withClears(play.clears, judged) };
+      const forged = forgedKeepsakes(play.clears, [res.light]);
       const after: Understanding = { ...understanding, [res.light]: 3 };
       const boss = allLit(after) && bossPending();
       const beat = directBeat({
@@ -153,6 +156,7 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
         ...(beat.followUp && !boss ? { followUp: { text: voice(beat.followUp.line, style), about: beat.followUp.about } } : {}),
         play,
         fireflies: res.fireflies,
+        ...(forged.length ? { forged } : {}),
         // (the rival storms off before Gloam's big line)
         game: { event: res.event, view: play.open ? view(play.open) : null, said: tidySaid(lines.said.filter((s) => s.who !== "gloam")), ...(afterSaid ? { after: afterSaid } : {}) },
         resolved: { kind: enc.kind as ChallengeKind, conceptId, outcome: "won", tries: enc.tries },
@@ -216,7 +220,8 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
     improved: out.improved,
     firstTouch: out.about != null && (understanding[out.about] ?? 0) === 0,
   };
-  play = { ...play, read: readAfter(prevRead, outcome) };
+  play = { ...play, read: readAfter(prevRead, outcome), clears: withClears(play.clears, out.judged) };
+  const forged = forgedKeepsakes(play.clears, out.clicked);
   if (out.held?.length) {
     const id = out.held[0];
     play = { ...play, open: openChallenge(lesson, play.plan[id], id, seed) };
@@ -227,6 +232,7 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
       ...firstGloam(said, o.emotion),
       play,
       fireflies,
+      ...(forged.length ? { forged } : {}),
       game: { view: view(play.open!), said },
       ...(play.open!.kind === "rival" ? { rival: { ...memory, met: memory.met + 1 } } : {}),
     };
@@ -234,9 +240,9 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
   // the last candle lit by ordinary teaching (its challenge was skipped): the boss comes next
   if (allLit(out.understanding) && bossPending() && out.clicked.length) {
     play = { ...play, open: openBoss(lesson) };
-    return { ...out, play, fireflies, game: { view: view(play.open!), said: [], after: tidySaid(openingLines(play.open!, g, fill(out.understanding)).said) } };
+    return { ...out, play, fireflies, ...(forged.length ? { forged } : {}), game: { view: view(play.open!), said: [], after: tidySaid(openingLines(play.open!, g, fill(out.understanding)).said) } };
   }
-  return { ...out, play, fireflies };
+  return { ...out, play, fireflies, ...(forged.length ? { forged } : {}) };
 }
 
 /**

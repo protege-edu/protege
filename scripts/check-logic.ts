@@ -19,7 +19,7 @@ import { lanternFor, levelFor, newlyLit } from "@/lib/companion/level";
 import { aiConfig } from "@/lib/ai/config";
 import { inLine, queueStats } from "@/lib/ai/queue";
 import { seasons } from "@/lib/lesson/seasons";
-import { act, FIREFLIES, firefliesForTeaching, openBoss, openChallenge, ORDER_ID, planChallenges, targetsOf, view, whatIfId } from "@/lib/game/engine";
+import { act, FIREFLIES, firefliesForTeaching, forgedKeepsakes, openBoss, openChallenge, ORDER_ID, planChallenges, targetsOf, view, whatIfId, withClears } from "@/lib/game/engine";
 import { gameLines } from "@/lib/age-styles/game-lines";
 import { eventLines, openingLines } from "@/lib/game/say";
 import { gameUi } from "@/lib/age-styles/game-ui";
@@ -124,6 +124,25 @@ test("clear from zero jumps to 2, the next clear clicks", () => {
   const b = applyProgress(a.understanding, [{ id: "tilt", quality: "clear" }]);
   assert.equal(b.understanding.tilt, 3);
   assert.deepEqual(b.clicked, ["tilt"]);
+});
+test("a keepsake is forged only by real understanding, never by persistence alone", () => {
+  // three partials light the candle (so every kid finishes) but forge NO keepsake — no clear ever landed
+  let u = zero;
+  let clears: string[] | undefined;
+  let lit: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    const r = applyProgress(u, [{ id: "tilt", quality: "partial" }]);
+    clears = withClears(clears, [{ id: "tilt", quality: "partial" }]);
+    u = r.understanding;
+    lit = r.clicked;
+  }
+  assert.equal(u.tilt, 3, "the candle still reaches steady flame on persistence (no bad run)");
+  assert.deepEqual(forgedKeepsakes(clears, lit), [], "but persistence alone forges no keepsake");
+  // a clear somewhere along the way DOES forge it when the candle lights
+  const a = applyProgress(zero, [{ id: "angle", quality: "clear" }]); // -> 2, and it was clear
+  const clears2 = withClears(undefined, [{ id: "angle", quality: "clear" }]);
+  const b = applyProgress(a.understanding, [{ id: "angle", quality: "partial" }]); // -> 3 lit
+  assert.deepEqual(forgedKeepsakes(clears2, b.clicked), ["angle"], "an idea explained clearly forges its keepsake when it lights");
 });
 test("a clear explanation then any correct one lights a candle (effort pays off)", () => {
   const a = applyProgress(zero, [{ id: "tilt", quality: "clear" }]); // 0 -> 2 (almost)
