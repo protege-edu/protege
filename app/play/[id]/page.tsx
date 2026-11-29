@@ -15,7 +15,8 @@ import { getApprovedLesson, playedBy } from "@/lib/teacher/lessons";
  */
 export default function Page({ params }: PageProps<"/play/[id]">) {
   return (
-    <Suspense>
+    // a themed full-viewport fill while the lesson streams, so the route never flashes the bare body through
+    <Suspense fallback={<div data-age-style="senior" className="h-dvh bg-bg" />}>
       <Lesson params={params} />
     </Suspense>
   );
