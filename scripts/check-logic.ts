@@ -81,6 +81,29 @@ test("a one-word answer like 'tilt' is never ignored", () => {
   assert.equal(gradeCheck("tilt", { matches: "NEITHER", gaveReason: false }), "vague");
 });
 
+console.log("adaptive read");
+test("the silent learner read: two misses tilt to scaffold, two first-try whys tilt to spar", async () => {
+  const { freshRead, readAfter, tiltOf, seedFrom } = await import("@/lib/companion/read");
+  // two on-topic tries that don't land on the same idea -> scaffold
+  let r = freshRead();
+  r = readAfter(r, { about: "a", tried: true, quality: "vague", improved: [], firstTouch: true });
+  r = readAfter(r, { about: "a", tried: true, quality: "wrong", improved: [], firstTouch: false });
+  assert.equal(r.missStreak, 2);
+  assert.equal(tiltOf(r, 10), -1);
+  // landing on the idea resets the miss streak (you're not stuck any more)
+  r = readAfter(r, { about: "a", tried: true, quality: "partial", improved: ["a"], firstTouch: false });
+  assert.equal(r.missStreak, 0);
+  // two first-try clears -> spar; a plain kid stays natural
+  let s = freshRead();
+  s = readAfter(s, { about: "x", tried: true, quality: "clear", improved: ["x"], firstTouch: true });
+  s = readAfter(s, { about: "y", tried: true, quality: "clear", improved: ["y"], firstTouch: true });
+  assert.equal(tiltOf(s, 10), 1);
+  assert.equal(tiltOf(freshRead(), 10), 0);
+  // deterministic seed: two equal kids get the same ladder; a new turn differs
+  assert.equal(seedFrom("sess-1", 3), seedFrom("sess-1", 3));
+  assert.notEqual(seedFrom("sess-1", 3), seedFrom("sess-1", 4));
+});
+
 console.log("progress");
 test("the crack: a confidently-wrong idea starting to doubt feels categorically different from a nudge", () => {
   const start = { a: 0, b: 1, c: 2 } as Record<string, 0 | 1 | 2 | 3>;
