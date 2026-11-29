@@ -35,7 +35,14 @@ const html = `<!doctype html><html><head><meta charset="utf8"><style>
   .cap { font-size:12px; font-weight:700; color:#cbd4c9; margin-top:4px; }
   .capd { font-size:12px; color:#8a978c; margin-top:4px; }
   .badge { position:absolute; right:5px; top:5px; background:#243029; color:#9fb0a2; font-size:11px; font-weight:700; border-radius:999px; padding:1px 6px; }
+  .reveal { display:flex; align-items:center; gap:12px; border:1px solid #27372e; background:#131f1a; border-radius:999px; padding:8px 20px 8px 10px; box-shadow:0 8px 24px rgb(0 0 0/.4); cursor:pointer; }
+  .rorb { width:48px; height:48px; display:grid; place-items:center; border-radius:999px; }
+  .rorb.rare { box-shadow:0 0 18px 2px rgb(244 198 106/.45); background:rgb(244 198 106/.08); }
+  .rtext { text-align:left; display:flex; flex-direction:column; }
+  .rlead { font-size:12px; color:#8a978c; }
+  .rname { font-size:14px; font-weight:700; color:#cbd4c9; }
 </style></head><body>
+  ${revealSection()}
   ${boardSection()}
   ${realisticSection()}
   <h2>species (code-drawn fallback)</h2><div class="grid">${cells}</div>
@@ -61,6 +68,19 @@ function realisticSection(): string {
   const morphs = [0, 60, 130, 200, 280, 330].map((seed) => `<figure><div class="card"><img src="${first}" height="140" style="filter:${morphFilter(seed)}"></div><figcaption><span>morph</span></figcaption></figure>`).join("");
   return `<h2>REALISTIC moths (local FLUX, cut out)</h2><div class="grid">${base}</div>
     <h2>endless morphs of one realistic moth</h2><div class="grid">${morphs}</div>`;
+}
+
+// the "a moth came to the light" reveal toast (common + rare-with-glow)
+function revealSection(): string {
+  const dir = path.join(process.cwd(), "public", "art", "moths");
+  if (!fs.existsSync(dir)) return "";
+  const img = (id: string, seed: number) => `<img src="data:image/webp;base64,${fs.readFileSync(path.join(dir, `${id}.webp`)).toString("base64")}" style="max-height:44px;max-width:48px;filter:${morphFilter(seed)}">`;
+  const pill = (id: string, lead: string, name: string, glow: boolean) =>
+    `<button class="reveal"><span class="rorb ${glow ? "rare" : ""}">${img(id, 123)}</span><span class="rtext"><span class="rlead">${lead}</span><span class="rname">${name}</span></span></button>`;
+  return `<h2>the reveal (mid-lesson toast)</h2><div style="display:flex;gap:16px;flex-wrap:wrap;padding:10px 0">
+    ${pill("dusklet", "a moth came to the light", "the dusklet", false)}
+    ${pill("spotless", "something rare came to the light", "the spotless", true)}
+  </div>`;
 }
 
 // a faithful mock of the /me board: some species caught (realistic + morph), the rest dark silhouettes
