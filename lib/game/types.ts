@@ -62,6 +62,12 @@ export interface Play {
   boss: "won" | null;
   /** the silent adaptive read (lib/companion/read.ts): never shown, no meter effect; absent on old sessions */
   read?: import("@/lib/companion/read").Read;
+  /**
+   * Ideas the student explained CLEARLY at least once this session (quality "clear"). A candle can still reach
+   * steady flame on persistence alone (so every kid finishes), but only an idea in here forges a permanent
+   * keepsake — so the keepsake honestly means "I once explained this well enough that Gloam got it".
+   */
+  clears?: string[];
 }
 
 /** What the student did inside a challenge (free text is "explain") */

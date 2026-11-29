@@ -215,3 +215,18 @@ export function firefliesForTeaching(judged: { id: string; quality: Quality }[],
   for (const j of judged) if (improved.includes(j.id)) n += j.quality === "clear" ? FIREFLIES.clear : j.quality === "partial" ? FIREFLIES.partial : 0;
   return n + clicked.length * FIREFLIES.eureka;
 }
+
+/** Add this turn's clear explanations to the session's clear-set (lib/game/types Play.clears). */
+export function withClears(clears: string[] | undefined, judged: { id: string; quality: Quality }[]): string[] {
+  return [...new Set([...(clears ?? []), ...judged.filter((j) => j.quality === "clear").map((j) => j.id)])];
+}
+
+/**
+ * Which ideas that just reached steady flame (clicked) were truly MASTERED — explained clearly at least once,
+ * not only persisted to level 3. Only these forge a permanent keepsake, so the keepsake means understanding,
+ * never mere persistence. A candle still lights for everyone (so every kid finishes); the charm is the honest part.
+ */
+export function forgedKeepsakes(clears: string[] | undefined, clicked: string[]): string[] {
+  const set = new Set(clears ?? []);
+  return clicked.filter((id) => set.has(id));
+}
