@@ -1,0 +1,85 @@
+// The Codex's voice — all sound effects synthesized in code (WebAudio), so there are no licences and no files to load.
+// One lazily-created AudioContext, resumed on the first user gesture. Respects a global mute.
+
+let ctx: AudioContext | null = null;
+let muted = false;
+
+function ac(): AudioContext | null {
+  if (muted) return null;
+  if (typeof window === "undefined") return null;
+  if (!ctx) {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+  }
+  if (ctx.state === "suspended") void ctx.resume();
+  return ctx;
+}
+
+export function setMuted(m: boolean) {
+  muted = m;
+}
+
+function tone(freq: number, start: number, dur: number, gain: number, type: OscillatorType = "sine") {
+  const c = ac();
+  if (!c) return;
+  const t0 = c.currentTime + start;
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(c.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+
+function noise(start: number, dur: number, gain: number, cutoff: number, sweepTo?: number) {
+  const c = ac();
+  if (!c) return;
+  const t0 = c.currentTime + start;
+  const n = Math.floor(c.sampleRate * dur);
+  const buf = c.createBuffer(1, n, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const f = c.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.setValueAtTime(cutoff, t0);
+  if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t0 + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(c.destination);
+  src.start(t0);
+  src.stop(t0 + dur + 0.02);
+}
+
+/** a soft paper rustle */
+export function pageTurn() {
+  noise(0, 0.5, 0.06, 1400, 500);
+}
+
+/** the scratch of a nib striking out a lie */
+export function strike() {
+  noise(0, 0.22, 0.09, 2600, 900);
+}
+
+/** the low whoosh of the lantern catching as the page rewrites */
+export function flare() {
+  noise(0, 0.9, 0.09, 220, 90);
+  tone(110, 0, 0.9, 0.05, "sine");
+}
+
+/** the warm, understated chord when the truth is written (lantern-gold, not a slot-machine jingle) */
+export function resolve() {
+  // a quiet rising fifth + octave, like an idea landing
+  tone(392.0, 0.0, 1.1, 0.07, "triangle"); // G4
+  tone(587.33, 0.12, 1.0, 0.06, "triangle"); // D5
+  tone(783.99, 0.26, 1.2, 0.05, "sine"); // G5
+  noise(0.0, 0.6, 0.03, 3000, 6000); // a shimmer of dust
+}

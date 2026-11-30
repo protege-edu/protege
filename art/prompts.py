@@ -234,3 +234,29 @@ MOTHS = {
     "moth_nightjar": "a broad cryptic moth with intricate lichen-and-bark camouflage patterning across wide wings" + _MOTH_TAIL,
     "moth_unproven": "a ghostly translucent white moth, ethereal and faint, pale and almost see-through wings" + _MOTH_TAIL,
 }
+
+# THE CODEX: full-page plates of an ancient living book you rewrite by teaching. Full-bleed (NO cutout).
+_CODEX = (
+    ", a full-page illustration from an ancient illuminated magical tome, hand-painted oil and gouache storybook plate, "
+    "Studio Ghibli meets medieval illuminated manuscript, warm lantern glow, deep teal pine-green and antique gold palette, "
+    "ornate painterly, cinematic, atmospheric, highly detailed, no text, no words, no letters, no labels, no diagram, no watermark"
+)
+CODEX = {
+    # the true page (what a cured concept resolves into) and the lie page (the corrupted start) for "seasons"
+    "codex_seasons_true": (
+        "planet Earth gently tilted on its axis floating in deep starry space, soft golden sunlight falling at a slant across "
+        "one hemisphere, serene and wondrous, the quiet turning of the seasons" + _CODEX
+    ),
+    "codex_seasons_lie": (
+        "a tiny Earth pulled dangerously close to an enormous swollen blazing sun, scorching red light, ominous black ink "
+        "corruption and cracks creeping across the scene, a wrong and unsettling vision that feels false" + _CODEX
+    ),
+    "codex_parchment": (
+        "a full frame of aged parchment vellum page, old handmade paper with subtle stains, fibers and worn darkened edges, "
+        "warm candlelight across it, completely blank, high detail, no text, no words, no illustration"
+    ),
+    "codex_cover": (
+        "an ancient leather-bound magical tome lying closed in deep darkness, ornate embossed gold filigree and a single "
+        "glowing lantern emblem on the cover, dramatic warm lantern light, mysterious and sacred" + _CODEX
+    ),
+}

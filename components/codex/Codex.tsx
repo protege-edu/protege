@@ -1,0 +1,165 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { GloamSprite } from "@/components/world/GloamSprite";
+import { CodexStage, type CodexStageHandle } from "./CodexStage";
+import * as sfx from "./sound";
+
+/**
+ * THE CODEX — the first page. Gloam believes a lie a liar (the Professor) scrawled into the book; it defends the
+ * lie and only a real explanation of the truth rewrites the page. When you land it, the illustration rewrites
+ * itself in a GPU cinematic, the lie is struck out, the true page is written, and Gloam turns on its source.
+ * This is the vertical slice: one page, one lie, hand-authored — to prove the rewrite moment feels like magic.
+ */
+
+const ART = {
+  lie: "/art/senior/codex/seasons_lie.webp",
+  truth: "/art/senior/codex/seasons_true.webp",
+  parchment: "/art/senior/codex/parchment.webp",
+};
+
+const LIE_TEXT = "And so the world grows warm in summer because the Earth draws CLOSER to the Sun.";
+const TRUE_TEXT = "And so the world grows warm because the Earth is tilted — in summer your half leans toward the Sun, and its light falls more directly.";
+
+// does the explanation actually carry the real idea? (the slice's stand-in for the real Zod judge)
+const KEYS = ["tilt", "tilted", "tips", "tipped", "axis", "lean", "leans", "leaning", "angle", "angled", "direct", "directly"];
+const landsTheTruth = (s: string) => {
+  const t = s.toLowerCase();
+  return s.trim().length > 14 && KEYS.some((k) => t.includes(k));
+};
+
+const OPENING = "seasons? easy. we get CLOSER to the sun in summer. the Professor told me — small guy, big hat. he has never once been wrong.";
+const PUSHBACK = [
+  "you said that like it's a magic word. the Professor said CLOSER is warmer. tell me WHY closer is wrong, or he stays right.",
+  "hm. keep going. if it were just closeness, the whole planet would be hot at once — so why is it summer up here and winter down there at the SAME time? the Professor never mentioned that.",
+];
+const NUDGE = "...okay. i'm listening. think about the two halves of the earth at the same moment — what's different about how the sunlight hits them?";
+const CRACK = "...oh. OH. it's the TILT. we LEAN toward it. ...the Professor lied to me. i trusted a guy in a big hat. say it one more time so i know it's real.";
+
+type Phase = "lie" | "rewriting" | "true";
+
+export function Codex() {
+  const stage = useRef<CodexStageHandle>(null);
+  const [phase, setPhase] = useState<Phase>("lie");
+  const [gloamLine, setGloamLine] = useState(OPENING);
+  const [input, setInput] = useState("");
+  const [attempts, setAttempts] = useState(0);
+  const [emotion, setEmotion] = useState<"smug" | "thinking" | "eureka">("smug");
+
+  const submit = async () => {
+    const said = input.trim();
+    if (!said || phase !== "lie") return;
+    setInput("");
+
+    if (landsTheTruth(said)) {
+      setPhase("rewriting");
+      setEmotion("thinking");
+      setGloamLine("...wait.");
+      sfx.strike();
+      sfx.flare();
+      await stage.current?.rewrite();
+      sfx.resolve();
+      setEmotion("eureka");
+      setGloamLine(CRACK);
+      setPhase("true");
+      return;
+    }
+
+    // the lie holds — Gloam defends, escalating, then softens with a hint (never the answer)
+    const n = attempts + 1;
+    setAttempts(n);
+    sfx.pageTurn();
+    setEmotion("thinking");
+    setGloamLine(n >= 3 ? NUDGE : PUSHBACK[Math.min(n - 1, PUSHBACK.length - 1)]);
+  };
+
+  return (
+    <div className="relative flex h-dvh w-full flex-col items-center justify-center gap-5 overflow-hidden bg-[#0b100f] px-4 py-5">
+      {/* the room: a pool of lantern light in the dark */}
+      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(62% 58% at 50% 40%, rgb(42 33 17 / 0.55), transparent 72%)" }} />
+
+      {/* the open book, an illuminated plate above its hand-written line */}
+      <div
+        className="relative w-full max-w-2xl rounded-[16px] border border-[#6b5836]/40 p-4 shadow-[0_30px_80px_rgb(0_0_0/0.65)] sm:p-6"
+        style={{ backgroundImage: `url(${ART.parchment})`, backgroundSize: "cover", backgroundPosition: "center" }}
+      >
+        {/* the illustration plate (GPU) */}
+        <div className="relative mx-auto aspect-[16/9] max-h-[40vh] w-full overflow-hidden rounded-[8px] ring-1 ring-[#4a3c22]/60 shadow-[inset_0_0_40px_rgb(20_12_4/0.5)]">
+          <CodexStage ref={stage} lie={ART.lie} truth={ART.truth} />
+          {phase === "true" && (
+            <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at 50% 42%, rgb(244 198 106 / 0.16), transparent 62%)" }} />
+          )}
+        </div>
+
+        {/* the page's hand */}
+        <div className="relative mt-4 min-h-[5.5rem] px-1 sm:mt-5">
+          <AnimatePresence mode="wait">
+            {phase === "true" ? (
+              <motion.div key="true" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+                <p className="title text-base italic leading-relaxed text-[#6b5836]/80 line-through decoration-[#7a1f26] decoration-2">{LIE_TEXT}</p>
+                <motion.p className="title mt-2 text-lg italic leading-relaxed text-[#8a6a1e] sm:text-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.8 }}>
+                  {TRUE_TEXT}
+                </motion.p>
+              </motion.div>
+            ) : (
+              <motion.p
+                key="lie"
+                className="title text-lg italic leading-relaxed text-[#5a3b1d] sm:text-xl"
+                animate={phase === "rewriting" ? { opacity: [1, 0.4, 1], x: [0, -2, 2, 0] } : {}}
+                transition={{ duration: 0.3, repeat: phase === "rewriting" ? Infinity : 0 }}
+              >
+                {LIE_TEXT}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Gloam speaks, and you answer — grouped so they never collide */}
+      <div className="relative z-10 flex w-full max-w-2xl items-end gap-3">
+        <div className="shrink-0 drop-shadow-[0_10px_16px_rgb(0_0_0/0.6)]">
+          <GloamSprite height={104} walking={false} />
+        </div>
+        <div className="flex-1">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={gloamLine}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mb-2 rounded-2xl rounded-bl-sm border border-line bg-panel/95 px-4 py-2.5 shadow-xl"
+            >
+              <p className={`text-sm leading-snug ${emotion === "eureka" ? "text-lantern" : "text-ink"}`}>{gloamLine}</p>
+            </motion.div>
+          </AnimatePresence>
+
+          {phase !== "true" ? (
+            <div className="flex items-center gap-2 rounded-full border border-[#6b5836]/50 bg-[#120f0a]/85 p-1.5 pl-5 backdrop-blur">
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && submit()}
+                disabled={phase === "rewriting"}
+                placeholder="Explain why the seasons really change…"
+                aria-label="Explain the truth to rewrite the page"
+                className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-dim/60 focus:outline-none"
+              />
+              <button
+                onClick={submit}
+                disabled={phase === "rewriting" || !input.trim()}
+                className="rounded-full bg-lantern px-5 py-2 text-sm font-bold text-[#201604] transition hover:brightness-105 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+              >
+                Teach
+              </button>
+            </div>
+          ) : (
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }} className="pl-2 text-sm text-ink-dim">
+              The page is yours now. One lie down — and that liar will be back.
+            </motion.p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

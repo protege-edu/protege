@@ -1,0 +1,33 @@
+// throwaway: play-test THE CODEX rewrite. npx tsx scripts/codex.ts
+import path from "node:path";
+import { chromium } from "playwright";
+
+async function main() {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  p.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`[${m.type()}]`, m.text()); });
+  p.on("pageerror", (e) => console.log("[pageerror]", e.message));
+  const shoot = (n: string) => p.screenshot({ path: path.join(process.cwd(), "screenshots", n) });
+
+  await p.goto("http://localhost:3000/codex", { waitUntil: "networkidle", timeout: 60000 });
+  await p.waitForTimeout(2500); // let Pixi warm up
+  await shoot("codex-lie.png");
+
+  // a weak try — Gloam should defend
+  await p.getByRole("textbox").fill("it's hot");
+  await p.getByRole("button", { name: "Teach" }).click();
+  await p.waitForTimeout(900);
+  await shoot("codex-pushback.png");
+
+  // the real explanation — the page should rewrite
+  await p.getByRole("textbox").fill("the earth is tilted on its axis, so in summer our half leans toward the sun and the light hits more directly");
+  await p.getByRole("button", { name: "Teach" }).click();
+  await p.waitForTimeout(900);
+  await shoot("codex-rewrite.png"); // mid cinematic
+  await p.waitForTimeout(2200);
+  await shoot("codex-true.png"); // rewritten page
+
+  await b.close();
+  console.log("wrote codex-lie / pushback / rewrite / true");
+}
+void main();
