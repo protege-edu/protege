@@ -1,0 +1,203 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { deviceBudget } from "@/lib/perf/device";
+
+function glowCanvas(size = 256, color = "255,255,255", soft = 0.0) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  if (!g) return c;
+  const grd = g.createRadialGradient(size / 2, size / 2, size * soft, size / 2, size / 2, size / 2);
+  grd.addColorStop(0, `rgba(${color},1)`);
+  grd.addColorStop(0.55, `rgba(${color},0.6)`);
+  grd.addColorStop(1, `rgba(${color},0)`);
+  g.fillStyle = grd;
+  g.fillRect(0, 0, size, size);
+  return c;
+}
+
+const DARK = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-dark.webp`);
+const LIT = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-lit.webp`);
+
+/**
+ * The Haven — you carve a sanctuary of light out of a dark painted valley. Click to plant a lantern: a warm pool
+ * reveals the LIT painted valley beneath the dark, a lantern stands in it, and fireflies drift up. Each lantern
+ * costs fireflies (earned by teaching). The premium look is the painted valley + the dark→lit reveal through a
+ * soft light-mask; the strategy is where you spend your light. Budget-aware. onPlace()/canPlace gate spending.
+ */
+export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const live = useRef({ canPlace, onPlace });
+  live.current = { canPlace, onPlace };
+
+  useEffect(() => {
+    let destroyed = false;
+    let cleanup = () => {};
+    const el = host.current;
+    if (!el) return;
+
+    (async () => {
+      const PIXI = await import("pixi.js");
+      await import("pixi.js/unsafe-eval");
+      const { AdvancedBloomFilter } = await import("pixi-filters");
+      const gsap = (await import("gsap")).default;
+      if (destroyed) return;
+
+      const budget = deviceBudget();
+      const app = new PIXI.Application();
+      await app.init({ resizeTo: el, backgroundAlpha: 1, background: 0x05080a, antialias: false, resolution: Math.min(window.devicePixelRatio || 1, budget.resolution), autoDensity: true, preference: "webgl", powerPreference: "high-performance" });
+      if (destroyed) return app.destroy(true);
+      el.appendChild(app.canvas);
+      app.canvas.style.position = "absolute";
+      app.canvas.style.inset = "0";
+
+      const tex = (c: HTMLCanvasElement) => PIXI.Texture.from(c);
+      const revealTex = tex(glowCanvas(256, "255,255,255", 0.15));
+      const warmTex = tex(glowCanvas(256, "255,206,122"));
+
+      const [darkTex, litTex, lanternTex] = await Promise.all([
+        Promise.all(DARK.map((s) => PIXI.Assets.load(s))),
+        Promise.all(LIT.map((s) => PIXI.Assets.load(s))),
+        PIXI.Assets.load("/art/senior/haven/lantern.webp").catch(() => null),
+      ]);
+      if (destroyed) return app.destroy(true);
+
+      const fitSprite = (s: InstanceType<typeof PIXI.Sprite>) => {
+        const sc = Math.max(app.screen.width / s.texture.width, app.screen.height / s.texture.height);
+        s.scale.set(sc);
+        s.position.set(app.screen.width / 2, app.screen.height / 2);
+      };
+
+      const darkWorld = new PIXI.Container();
+      const litWorld = new PIXI.Container();
+      app.stage.addChild(darkWorld);
+      app.stage.addChild(litWorld);
+      const darkSprites = darkTex.map((t) => {
+        const s = new PIXI.Sprite(t);
+        s.anchor.set(0.5);
+        darkWorld.addChild(s);
+        return s;
+      });
+      const litSprites = litTex.map((t) => {
+        const s = new PIXI.Sprite(t);
+        s.anchor.set(0.5);
+        litWorld.addChild(s);
+        return s;
+      });
+
+      // the light-mask: soft pools accumulated into a render-texture so the reveal is SOFT. (A container of sprites
+      // used directly as a mask is rectangular — this keeps the glow's alpha.)
+      const maskRT = PIXI.RenderTexture.create({ width: Math.max(2, app.screen.width), height: Math.max(2, app.screen.height) });
+      const maskSprite = new PIXI.Sprite(maskRT);
+      litWorld.mask = maskSprite;
+      const poolContainer = new PIXI.Container();
+
+      const warmLayer = new PIXI.Container();
+      warmLayer.filters = [new AdvancedBloomFilter({ threshold: 0.4, bloomScale: 0.9, blur: 8, quality: 4 })];
+      app.stage.addChild(warmLayer);
+      const lanternLayer = new PIXI.Container();
+      app.stage.addChild(lanternLayer);
+      const flyLayer = new PIXI.Container();
+      flyLayer.filters = [new AdvancedBloomFilter({ threshold: 0.4, bloomScale: 1.1, blur: 6, quality: 4 })];
+      app.stage.addChild(flyLayer);
+
+      const flies: { s: InstanceType<typeof PIXI.Sprite>; vx: number; vy: number; life: number; max: number }[] = [];
+
+      const fit = () => {
+        [...darkSprites, ...litSprites].forEach(fitSprite);
+        maskRT.resize(Math.max(2, app.screen.width), Math.max(2, app.screen.height));
+      };
+      fit();
+      const onResize = () => fit();
+      window.addEventListener("resize", onResize);
+
+      const plantLantern = (x: number, y: number) => {
+        // reveal pool (grows into the mask)
+        const pool = new PIXI.Sprite(revealTex);
+        pool.anchor.set(0.5);
+        pool.position.set(x, y);
+        pool.scale.set(0.1);
+        poolContainer.addChild(pool);
+        gsap.to(pool.scale, { x: 1.4, y: 1.4, duration: 1.1, ease: "power2.out" });
+
+        // warm glow
+        const glow = new PIXI.Sprite(warmTex);
+        glow.anchor.set(0.5);
+        glow.position.set(x, y);
+        glow.scale.set(0.1);
+        glow.alpha = 0;
+        glow.blendMode = "add";
+        warmLayer.addChild(glow);
+        gsap.to(glow, { alpha: 0.7, duration: 0.8 });
+        gsap.to(glow.scale, { x: 1.1, y: 1.1, duration: 1.0, ease: "power2.out" });
+
+        // the painted lantern (anchored at its base)
+        if (lanternTex) {
+          const lant = new PIXI.Sprite(lanternTex);
+          lant.anchor.set(0.5, 1);
+          lant.position.set(x, y + 10);
+          const h = 150;
+          lant.scale.set(h / lant.texture.height);
+          lant.alpha = 0;
+          lant.y += 14;
+          lanternLayer.addChild(lant);
+          gsap.to(lant, { alpha: 1, y: y + 10, duration: 0.5, ease: "power2.out" });
+        }
+
+        // a puff of fireflies
+        for (let i = 0; i < 10; i++) {
+          const s = new PIXI.Sprite(warmTex);
+          s.anchor.set(0.5);
+          s.scale.set(0.02 + Math.random() * 0.03);
+          s.position.set(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30);
+          s.tint = 0xf4e089;
+          flyLayer.addChild(s);
+          flies.push({ s, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 40, life: 0, max: 1.5 + Math.random() * 1.5 });
+        }
+      };
+
+      // start with one lantern so the haven isn't pure black
+      plantLantern(app.screen.width * 0.5, app.screen.height * 0.62);
+
+      app.stage.eventMode = "static";
+      app.stage.hitArea = app.screen;
+      app.stage.on("pointertap", (e: { global: { x: number; y: number } }) => {
+        if (!live.current.canPlace()) return;
+        plantLantern(e.global.x, e.global.y);
+        live.current.onPlace();
+      });
+
+      const tick = (tk: { deltaMS: number }) => {
+        const dt = tk.deltaMS / 1000;
+        // redraw the soft light-mask from the growing pools
+        app.renderer.render({ container: poolContainer, target: maskRT, clear: true });
+        for (let i = flies.length - 1; i >= 0; i--) {
+          const f = flies[i];
+          f.life += dt;
+          f.s.position.x += f.vx * dt;
+          f.s.position.y += f.vy * dt;
+          f.s.alpha = Math.sin(Math.min(1, f.life / f.max) * Math.PI);
+          if (f.life >= f.max) {
+            f.s.destroy();
+            flies.splice(i, 1);
+          }
+        }
+      };
+      app.ticker.add(tick);
+
+      cleanup = () => {
+        window.removeEventListener("resize", onResize);
+        app.ticker.remove(tick);
+        app.destroy(true, { children: true });
+      };
+    })();
+
+    return () => {
+      destroyed = true;
+      cleanup();
+    };
+  }, []);
+
+  return <div ref={host} className="absolute inset-0" />;
+}
