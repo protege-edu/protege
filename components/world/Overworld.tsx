@@ -209,7 +209,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
           if (d.kind === "gloam") {
             return (
               <div key="gloam" className="pointer-events-none absolute" style={{ left: d.x, top: d.y, transform: "translate(-50%, -100%)", zIndex: Math.round(d.y) }}>
-                <div className="drop-shadow-[0_10px_10px_rgb(0_0_0/0.5)]" style={{ animation: bob ? "gloam-bob 0.4s ease-in-out infinite" : undefined }}>
+                <div className="drop-shadow-[0_10px_10px_rgb(0_0_0/0.5)]" style={{ animation: reduced.current ? undefined : bob ? "gloam-bob 0.4s ease-in-out infinite" : "gloam-idle 3.4s ease-in-out infinite" }}>
                   <GloamSprite height={150} walking={bob} />
                 </div>
               </div>
@@ -217,7 +217,11 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
           }
           if (d.kind === "scenery") {
             const s = d.data as (typeof SCENERY)[number];
-            return <img key={hit(d)} src={`/art/senior/props/${s.bush ? "bush" : "tree"}.webp`} alt="" aria-hidden draggable={false} className="pointer-events-none absolute w-auto drop-shadow-[0_8px_8px_rgb(0_0_0/0.4)]" style={{ left: d.x, top: d.y, height: s.h, transform: `translate(-50%, -100%) scaleX(${s.flip ? -1 : 1})`, zIndex: Math.round(d.y) }} onError={(e) => (e.currentTarget.style.display = "none")} />;
+            return (
+              <div key={hit(d)} className="pointer-events-none absolute" style={{ left: d.x, top: d.y, transform: `translate(-50%, -100%) scaleX(${s.flip ? -1 : 1})`, zIndex: Math.round(d.y) }}>
+                <img src={`/art/senior/props/${s.bush ? "bush" : "tree"}.webp`} alt="" aria-hidden draggable={false} className={`w-auto drop-shadow-[0_8px_8px_rgb(0_0_0/0.4)] ${s.bush ? "" : "world-sway"}`} style={{ height: s.h, transformOrigin: "bottom center", animationDelay: `${(Math.round(d.x) % 9) * 0.5}s` }} onError={(e) => (e.currentTarget.style.display = "none")} />
+              </div>
+            );
           }
           const o = d.data as WObj;
           const active = near?.id === o.id;
@@ -278,6 +282,9 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
 
       <style>{`
         @keyframes gloam-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+        @keyframes gloam-idle { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-3px) scale(1.015)} }
+        @keyframes world-sway { 0%,100%{transform:rotate(-1.8deg)} 50%{transform:rotate(1.8deg)} }
+        .world-sway { animation: world-sway 5s ease-in-out infinite; }
         @keyframes world-fly { 0%{transform:translate(0,0);opacity:.3} 25%{opacity:.9} 50%{transform:translate(12px,-16px);opacity:.6} 75%{opacity:.9} 100%{transform:translate(0,0);opacity:.3} }
         .world-fly { animation-name: world-fly; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
         @keyframes world-foe { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-8px) scale(1.03)} }
@@ -292,7 +299,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
         .world-fog2 { animation: world-fog2 32s ease-in-out infinite alternate; }
         @keyframes world-burst { 0%{transform:rotate(var(--a)) translateX(0);opacity:0} 25%{opacity:1} 100%{transform:rotate(var(--a)) translateX(var(--d));opacity:0} }
         .world-burst { animation: world-burst 0.95s ease-out forwards; }
-        @media (prefers-reduced-motion: reduce) { .world-fly, .world-mote, .world-lantern, .world-foe, .world-fog, .world-fog2, .world-burst { animation: none !important } }
+        @media (prefers-reduced-motion: reduce) { .world-fly, .world-mote, .world-lantern, .world-foe, .world-fog, .world-fog2, .world-burst, .world-sway { animation: none !important } }
       `}</style>
     </div>
   );
