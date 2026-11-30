@@ -261,6 +261,15 @@ CODEX = {
     ),
 }
 
+# THE HAVEN: painted cut-out building pieces you place to grow your sanctuary of light. Transparent cutout.
+HAVEN = {
+    "haven_lantern": (
+        "a single tall ornate wrought-iron lantern on a slender wooden post, a warm glowing candle flame inside, "
+        "standing alone, hand-painted gouache and oil, Spiritfarer and Studio Ghibli style, cozy warm light in a moody "
+        "night, isolated on a plain flat dark teal background, no ground, no scene, no text, no watermark"
+    ),
+}
+
 # THE MIND: the premium painted backdrop you see when you go inside Gloam's head (the belief-constellation floats on it).
 MIND = {
     "nebula": (
