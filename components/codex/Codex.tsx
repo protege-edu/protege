@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { GloamSprite } from "@/components/world/GloamSprite";
 import { CodexStage, type CodexStageHandle } from "./CodexStage";
 import { CodexWorld } from "./CodexWorld";
+import { GildedButton } from "./GildedButton";
 import * as sfx from "./sound";
 
 /**
@@ -84,35 +85,36 @@ export function Codex() {
       {/* the room: a pool of lantern light in the dark */}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(62% 58% at 50% 40%, rgb(42 33 17 / 0.55), transparent 72%)" }} />
 
-      {/* the closed tome — you open it to begin */}
+      {/* the closed tome — a full-bleed splash you open to begin (opaque, so nothing shows behind it) */}
       <AnimatePresence>
         {!opened && (
-          <motion.div
-            key="cover"
-            className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#07090a]/70 px-6 backdrop-blur-sm"
-            exit={{ opacity: 0, scale: 1.14, transition: { duration: 0.9, ease: "easeIn" } }}
-          >
+          <motion.div key="cover" className="absolute inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#070908]" exit={{ opacity: 0, transition: { duration: 0.8, ease: "easeIn" } }}>
             <motion.img
               src={ART.cover}
-              alt="An ancient closed tome, a lantern emblem glowing on its cover"
-              className="max-h-[68vh] w-auto rounded-xl shadow-[0_30px_90px_rgb(0_0_0/0.8)]"
-              initial={{ scale: 0.96, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: "easeOut" }}
+              alt="An ancient tome lit by a hanging lantern"
+              className="absolute inset-0 h-full w-full object-cover"
+              initial={{ scale: 1.12, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 1.3, ease: "easeOut" }}
             />
-            <motion.button
-              onClick={() => {
-                sfx.flare();
-                sfx.resolve();
-                setOpened(true);
-              }}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 }}
-              className="mt-7 rounded-full bg-lantern px-7 py-3 font-bold text-[#201604] shadow-[0_6px_30px_rgb(244_198_106/0.4)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-            >
-              Open the Codex
-            </motion.button>
+            <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 95% at 50% 38%, transparent 26%, rgb(5 8 7 / 0.9) 100%)" }} />
+            <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(34% 26% at 50% 52%, rgb(4 7 6 / 0.66), transparent 72%)" }} />
+            <div className="relative z-10 flex flex-col items-center gap-7 text-center">
+              <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.9 }} className="title text-4xl font-bold text-[#f0d99a] drop-shadow-[0_2px_18px_rgb(0_0_0/0.9)] sm:text-5xl">
+                The Codex
+              </motion.h1>
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }}>
+                <GildedButton
+                  onClick={() => {
+                    sfx.flare();
+                    sfx.resolve();
+                    setOpened(true);
+                  }}
+                >
+                  Open the Codex
+                </GildedButton>
+              </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -218,27 +220,21 @@ export function Codex() {
                 aria-label="Explain the truth to rewrite the page"
                 className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-dim/60 focus:outline-none"
               />
-              <button
-                onClick={submit}
-                disabled={phase === "rewriting" || !input.trim()}
-                className="rounded-full bg-lantern px-5 py-2 text-sm font-bold text-[#201604] transition hover:brightness-105 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-              >
+              <GildedButton onClick={submit} disabled={phase === "rewriting" || !input.trim()} className="!px-5 !py-2">
                 Teach
-              </button>
+              </GildedButton>
             </div>
           ) : !ventured ? (
-            <motion.button
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8 }}
-              onClick={() => {
-                sfx.pageTurn();
-                setInWorld(true);
-              }}
-              className="rounded-full bg-lantern px-6 py-2.5 text-sm font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
-            >
-              Step into the page →
-            </motion.button>
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
+              <GildedButton
+                onClick={() => {
+                  sfx.pageTurn();
+                  setInWorld(true);
+                }}
+              >
+                Step into the page →
+              </GildedButton>
+            </motion.div>
           ) : (
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="pl-2 text-sm text-ink-dim">
               One lie down — and that liar will be back. The next page waits.
