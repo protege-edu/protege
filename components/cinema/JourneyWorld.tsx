@@ -256,6 +256,19 @@ export function JourneyWorld(props: JourneyProps) {
         return { s, x: Math.random(), y: 0.4 + Math.random() * 0.55, phase: Math.random() * 10, speed: 0.4 + Math.random() * 0.8, order: i / FLY_COUNT };
       });
 
+      // ---- moonlit dust: a cooler, subtler layer than the fireflies, drifting up through the light ----
+      const motes = new PIXI.Container();
+      const MOTE_COUNT = Math.max(0, Math.round(60 * budget.particles));
+      const mote = Array.from({ length: MOTE_COUNT }, () => {
+        const s = new PIXI.Sprite(glowTex);
+        s.anchor.set(0.5);
+        s.tint = 0xbcd4e6; // pale moonlit dust (cool) — never gold, never the firefly green
+        s.blendMode = "add";
+        s.alpha = 0;
+        motes.addChild(s);
+        return { s, x: Math.random(), y: Math.random(), drift: 0.2 + Math.random() * 0.6, phase: Math.random() * 10, size: 4 + Math.random() * 7 };
+      });
+
       const grain = new PIXI.TilingSprite({ texture: grainTex, width: 10, height: 10 });
       grain.alpha = 0.06;
       const vignette = new PIXI.Sprite(vignetteTex);
@@ -265,7 +278,7 @@ export function JourneyWorld(props: JourneyProps) {
       if (!lite) litWorld.filters = [bloom];
       litWorld.filterArea = app.screen;
 
-      app.stage.addChild(darkWorld, fogBack, litWorld, bossDark, shrineLayer, actor.container, haze, waveRing, muddle, fogTear, bossBody, eyeGlow, eyes, burst, fogFront, flies, vignette, grain, mask, muddleFade);
+      app.stage.addChild(darkWorld, fogBack, litWorld, bossDark, shrineLayer, actor.container, haze, waveRing, muddle, fogTear, bossBody, eyeGlow, eyes, burst, fogFront, motes, flies, vignette, grain, mask, muddleFade);
 
       // ---- layout ----
       const W = world.width;
@@ -719,6 +732,21 @@ export function JourneyWorld(props: JourneyProps) {
           const blink = still ? 0.7 : 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.3 * p.speed + p.phase));
           p.s.alpha += ((on ? blink : 0) - p.s.alpha) * Math.min(1, dt * 2);
           p.s.width = p.s.height = 20 + p.speed * 10;
+        }
+        // ---- dust motes drift slowly up through the light, cooler and dimmer than the fireflies ----
+        for (const m of mote) {
+          if (!still) {
+            m.y -= dt * 0.012 * m.drift;
+            if (m.y < -0.05) {
+              m.y = 1.05;
+              m.x = Math.random();
+            }
+            const sway = Math.sin(t * 0.3 * m.drift + m.phase) * 0.02;
+            m.s.position.set((m.x + sway) * vw, m.y * vh);
+          }
+          const twinkle = still ? 0.1 : 0.08 + 0.1 * Math.max(0, Math.sin(t * 0.8 * m.drift + m.phase));
+          m.s.alpha += ((light > 0.08 ? twinkle : 0) - m.s.alpha) * Math.min(1, dt * 1.5);
+          m.s.width = m.s.height = m.size;
         }
         if (!still) grain.tilePosition.set(Math.random() * 200, Math.random() * 200);
       });
