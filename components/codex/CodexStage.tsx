@@ -119,7 +119,8 @@ export const CodexStage = forwardRef<CodexStageHandle, { lie: string; truth: str
         const W = app.screen.width;
         const H = app.screen.height;
         for (const s of [trueSprite, lieSprite]) {
-          const sc = Math.max(W / s.texture.width, H / s.texture.height);
+          // overscale past cover so the plate's own painted border is cropped away (our gold frame is the only frame)
+          const sc = Math.max(W / s.texture.width, H / s.texture.height) * 1.13;
           s.scale.set(sc);
           s.position.set(W / 2, H / 2);
         }
