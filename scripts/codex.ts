@@ -30,7 +30,17 @@ async function main() {
   await p.waitForTimeout(2200);
   await shoot("codex-true.png"); // rewritten page
 
+  // the venture: drop into the world, snuff the last shadow, the book returns
+  await p.getByRole("button", { name: "Step into the page →" }).click();
+  await p.waitForTimeout(1500);
+  await shoot("codex-world.png"); // inside the scene
+  await p.getByRole("button", { name: "Snuff out the last shadow of the lie" }).click({ force: true });
+  await p.waitForTimeout(900);
+  await shoot("codex-won.png"); // the burst + win
+  await p.waitForTimeout(2600);
+  await shoot("codex-return.png"); // the book risen back
+
   await b.close();
-  console.log("wrote codex-lie / pushback / rewrite / true");
+  console.log("wrote codex: cover / lie / pushback / rewrite / true / world / won / return");
 }
 void main();
