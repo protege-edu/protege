@@ -210,10 +210,11 @@ WORLD_PROPS = {
 # A TOP-DOWN map to roam (W3/W4): painted from straight above, to walk any direction across. Full-bleed (NO cutout).
 WORLD_MAP = {
     "overmap": (
-        "a top-down overhead view of a lush night meadow for a cozy RPG world map, seen from directly above, "
-        "a winding pale grey cobblestone stone path of grouted flagstones curving across the whole scene, "
-        "scattered clearings, patches of dark pine forest, a small moonlit pond, mossy rocks and "
-        "wildflowers, soft tufts of grass, gentle rolling terrain, hand-painted gouache and oil brushwork, "
+        "a top-down overhead view of a large night wilderness for a cozy RPG world map, seen from directly above, "
+        "a winding pale grey cobblestone stone path of grouted flagstones snaking all the way across the scene, "
+        "on the left an open moonlit grassy meadow with wildflowers and a glassy pond, "
+        "on the right a dense dark pine forest with a small clearing and a winding stream, "
+        "scattered mossy boulders, log bridges, tufts of grass, gentle rolling terrain, hand-painted gouache and oil brushwork, "
         "Stardew Valley and Spiritfarer indie game map art, moody deep blue-green moonlight with warm firefly glow, "
         "seamless rich detail across the whole frame, no text, no watermark, no characters, no UI"
     ),
