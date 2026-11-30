@@ -10,7 +10,10 @@ async function main() {
   const shoot = (n: string) => p.screenshot({ path: path.join(process.cwd(), "screenshots", n) });
 
   await p.goto("http://localhost:3000/codex", { waitUntil: "networkidle", timeout: 60000 });
-  await p.waitForTimeout(2500); // let Pixi warm up
+  await p.waitForTimeout(1800);
+  await shoot("codex-cover.png"); // the closed tome
+  await p.getByRole("button", { name: "Open the Codex" }).click();
+  await p.waitForTimeout(1600); // let Pixi warm up + the cover lift away
   await shoot("codex-lie.png");
 
   // a weak try — Gloam should defend
