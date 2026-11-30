@@ -81,14 +81,19 @@ export function Codex() {
   };
 
   return (
-    <div className="relative flex h-dvh w-full flex-col items-center justify-center gap-5 overflow-hidden bg-[#0b100f] px-4 py-5">
+    <div className="relative flex h-dvh w-full flex-col items-center justify-center gap-5 overflow-hidden bg-[#0b100f] px-4 py-5" style={{ perspective: "1800px" }}>
       {/* the room: a pool of lantern light in the dark */}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(62% 58% at 50% 40%, rgb(42 33 17 / 0.55), transparent 72%)" }} />
 
       {/* the closed tome — a full-bleed splash you open to begin (opaque, so nothing shows behind it) */}
       <AnimatePresence>
         {!opened && (
-          <motion.div key="cover" className="absolute inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#070908]" exit={{ opacity: 0, transition: { duration: 0.8, ease: "easeIn" } }}>
+          <motion.div
+            key="cover"
+            className="absolute inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#070908]"
+            style={{ transformOrigin: "left center", transformStyle: "preserve-3d" }}
+            exit={{ rotateY: -112, opacity: 0, transition: { duration: 1, ease: "easeIn" } }}
+          >
             <motion.img
               src={ART.cover}
               alt="An ancient tome lit by a hanging lantern"
@@ -106,6 +111,7 @@ export function Codex() {
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }}>
                 <GildedButton
                   onClick={() => {
+                    sfx.pageTurn();
                     sfx.flare();
                     sfx.resolve();
                     setOpened(true);
