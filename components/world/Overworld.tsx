@@ -44,6 +44,9 @@ const SCENERY = Array.from({ length: 34 }, (_, i) => {
 
 const hit = (vec: { x: number; y: number }) => `${vec.x},${vec.y}`;
 
+// fireflies that burst outward when the camera dives into a place
+const BURST = Array.from({ length: 20 }, (_, i) => ({ a: (i * 360) / 20, d: 120 + (i % 4) * 44, s: 4 + (i % 3) * 2 }));
+
 export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [vw, setVw] = useState(1280);
@@ -54,6 +57,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const [entering, setEntering] = useState<WObj | null>(null);
   const [flies, setFlies] = useState<{ x: number; y: number; size: number; dur: number; delay: number }[]>([]);
   const [motes, setMotes] = useState<{ x: number; y: number; size: number; dur: number; delay: number }[]>([]);
+  const [intro, setIntro] = useState(true);
   const keys = useRef<Set<string>>(new Set());
   const target = useRef<{ x: number; y: number } | null>(null);
   const pos = useRef({ x: MAP_W / 2, y: MAP_H / 2 });
@@ -71,7 +75,11 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
     };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    const introT = setTimeout(() => setIntro(false), reduced.current ? 10 : 160);
+    return () => {
+      window.removeEventListener("resize", measure);
+      clearTimeout(introT);
+    };
   }, []);
 
   // the roam loop (2D)
@@ -221,6 +229,14 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
         })}
       </div>
 
+      {/* slow volumetric mist drifting across the valley */}
+      {!reduced.current && (
+        <>
+          <div className="world-fog pointer-events-none absolute" style={{ left: "-20%", top: "12%", width: "60%", height: "48%", background: "radial-gradient(closest-side, rgb(142 197 220 / 0.1), transparent)", filter: "blur(28px)", zIndex: 11 }} />
+          <div className="world-fog2 pointer-events-none absolute" style={{ right: "-16%", top: "40%", width: "54%", height: "46%", background: "radial-gradient(closest-side, rgb(120 160 150 / 0.09), transparent)", filter: "blur(30px)", zIndex: 11 }} />
+        </>
+      )}
+
       {/* night settles on the far edges, so the world feels revealed around you */}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(130% 120% at 50% 46%, transparent 38%, rgb(6 12 11 / 0.72) 100%)", zIndex: 12 }} />
 
@@ -237,8 +253,20 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
         </div>
       )}
 
+      {/* fireflies burst from the place as the camera dives in */}
+      {entering && !reduced.current && (
+        <div className="pointer-events-none absolute" style={{ left: entering.x - camX, top: entering.y - camY - entering.h / 2, zIndex: 46 }}>
+          {BURST.map((p, i) => (
+            <span key={i} className="world-burst absolute rounded-full" style={{ width: p.s, height: p.s, marginLeft: -p.s / 2, marginTop: -p.s / 2, background: "#f4e0a0", boxShadow: `0 0 ${p.s * 3}px ${p.s}px #f4c66a`, ["--a" as string]: `${p.a}deg`, ["--d" as string]: `${p.d}px` }} />
+          ))}
+        </div>
+      )}
+
       {/* the warm flash as the camera dives into a place */}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at center, rgb(244 198 106 / 0.5), transparent 60%)", opacity: entering && !reduced.current ? 1 : 0, transition: "opacity 0.95s ease-in", zIndex: 50 }} />
+
+      {/* arrival: the valley wakes from the dark as Gloam's lantern catches */}
+      <div className="pointer-events-none absolute inset-0" style={{ background: "#070d0c", opacity: intro ? 1 : 0, transition: reduced.current ? "none" : "opacity 1.9s ease-out", zIndex: 60 }} />
 
       {/* accessible description + on-screen hint */}
       <p className="sr-only" aria-live="polite">
@@ -258,7 +286,13 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
         .world-mote { animation-name: world-mote; animation-timing-function: linear; animation-iteration-count: infinite; }
         @keyframes lantern-breathe { 0%,100%{opacity:.82;transform:scale(1)} 50%{opacity:1;transform:scale(1.06)} }
         .world-lantern { animation: lantern-breathe 4s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .world-fly, .world-mote, .world-lantern, .world-foe { animation: none !important } }
+        @keyframes world-fog { 0%{transform:translateX(0)} 100%{transform:translateX(70px)} }
+        @keyframes world-fog2 { 0%{transform:translateX(0)} 100%{transform:translateX(-64px)} }
+        .world-fog { animation: world-fog 26s ease-in-out infinite alternate; }
+        .world-fog2 { animation: world-fog2 32s ease-in-out infinite alternate; }
+        @keyframes world-burst { 0%{transform:rotate(var(--a)) translateX(0);opacity:0} 25%{opacity:1} 100%{transform:rotate(var(--a)) translateX(var(--d));opacity:0} }
+        .world-burst { animation: world-burst 0.95s ease-out forwards; }
+        @media (prefers-reduced-motion: reduce) { .world-fly, .world-mote, .world-lantern, .world-foe, .world-fog, .world-fog2, .world-burst { animation: none !important } }
       `}</style>
     </div>
   );

@@ -12,8 +12,14 @@ async function main() {
     await p.locator('[role="application"]').focus();
   };
 
+  // --- arrival: the valley waking from the dark ---
+  await p.goto("http://localhost:3000/world", { waitUntil: "networkidle", timeout: 60000 });
+  await p.waitForTimeout(550);
+  await shoot("world-arrive.png"); // mid fade-up from black
+  await p.waitForTimeout(1600);
+  await p.locator('[role="application"]').focus();
+
   // --- roam shot: camera-follow + scenery as Gloam walks ---
-  await load();
   await shoot("world-start.png");
   await p.keyboard.down("ArrowRight");
   await p.keyboard.down("ArrowUp");
@@ -29,8 +35,8 @@ async function main() {
   await shoot("world-near.png"); // prompt showing
   await p.locator('[role="application"]').focus();
   await p.keyboard.press("Enter");
-  await p.waitForTimeout(480);
-  await shoot("world-enter.png"); // camera diving in + warm flash
+  await p.waitForTimeout(320);
+  await shoot("world-enter.png"); // camera diving in + warm flash + firefly burst
 
   await b.close();
   console.log("wrote world-start / roam / near / enter");
