@@ -59,16 +59,20 @@ const SCENERY = [
 
 const hit = (vec: { x: number; y: number }) => `${vec.x},${vec.y}`;
 
+// tree trunks are solid too (bushes you can brush through); a small circle at each base
+const TREE_BLOCK = SCENERY.filter((s) => !s.bush).map((s) => ({ x: s.x, y: s.y - 6, r: 20 }));
+
 // where Gloam wakes: an open spot in the meadow, clear of every place
 const START = { x: 820, y: 900 };
 
 // the walkability grid, sampled from overmap-mask.png (grass + path = 1, water/forest/dark = 0)
 type Grid = { w: number; h: number; data: Uint8Array };
-function walkable(grid: Grid | null, x: number, y: number) {
-  if (!grid) return true; // before the mask loads, roam freely
+function solid(grid: Grid | null, x: number, y: number) {
+  if (TREE_BLOCK.some((t) => (x - t.x) ** 2 + (y - t.y) ** 2 < t.r * t.r)) return true;
+  if (!grid) return false; // before the mask loads, only trees block
   const ix = Math.max(0, Math.min(grid.w - 1, Math.floor((x / MAP_W) * grid.w)));
   const iy = Math.max(0, Math.min(grid.h - 1, Math.floor((y / MAP_H) * grid.h)));
-  return grid.data[iy * grid.w + ix] === 1;
+  return grid.data[iy * grid.w + ix] === 0;
 }
 
 // fireflies that burst outward when the camera dives into a place
@@ -183,9 +187,9 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
           const oy = pos.current.y;
           const nx = Math.max(60, Math.min(MAP_W - 60, ox + stepX));
           const ny = Math.max(140, Math.min(MAP_H - 60, oy + stepY));
-          // slide along walls: take each axis only if the ground there is walkable
-          if (walkable(walkGrid.current, nx, oy)) pos.current.x = nx;
-          if (walkable(walkGrid.current, pos.current.x, ny)) pos.current.y = ny;
+          // slide along walls: take each axis only if the ground there isn't solid
+          if (!solid(walkGrid.current, nx, oy)) pos.current.x = nx;
+          if (!solid(walkGrid.current, pos.current.x, ny)) pos.current.y = ny;
           moving = pos.current.x !== ox || pos.current.y !== oy;
           if (target.current && !moving) target.current = null; // walked into a wall: stop trying
           setG({ x: pos.current.x, y: pos.current.y });
