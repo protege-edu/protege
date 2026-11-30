@@ -186,7 +186,7 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
       {/* Gloam — the camera keeps it near the middle */}
       <div className="pointer-events-none absolute" style={{ left: gloamScreenX, top: `${GROUND_Y * 100}%`, zIndex: 5, transform: `translate(-50%, -100%) scaleX(${facing})` }}>
         <div className="relative drop-shadow-[0_12px_12px_rgb(0_0_0/0.5)]" style={{ animation: bob ? "gloam-bob 0.42s ease-in-out infinite" : undefined }}>
-          <GloamSprite height={200} />
+          <GloamSprite height={200} walking={bob} />
         </div>
       </div>
 
