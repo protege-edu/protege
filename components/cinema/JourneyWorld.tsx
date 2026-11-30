@@ -7,6 +7,7 @@ import type { BossState, GloamBox } from "@/components/game/Stage";
 import type { JourneyWorld as World } from "@/lib/age-styles/types";
 import { lanternFor } from "@/lib/companion/level";
 import { BORED, TRICKS } from "@/lib/gloam-rig/brain";
+import { deviceBudget } from "@/lib/perf/device";
 import type { RigSpec } from "@/lib/gloam-rig/spec";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import { fadeInCanvas, fogCanvas, glowCanvas, grainCanvas, lightSpillCanvas, puffCanvas, ringCanvas, vignetteCanvas } from "./textures";
@@ -92,15 +93,17 @@ export function JourneyWorld(props: JourneyProps) {
       const { loadActor } = await import("@/components/gloam/rig/load");
       if (destroyed) return;
 
-      const nav = navigator as Navigator & { deviceMemory?: number };
-      let lite = (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+      // one quality budget for the whole world (lib/perf/device): a strong machine gets more, a cheap Chromebook
+      // fewer, and it never switches off. `lite` keeps meaning "thin it out" for the paths that already used it.
+      const budget = deviceBudget();
+      let lite = budget.tier === "low" || budget.tier === "none";
 
       const app = new PIXI.Application();
       await app.init({
         resizeTo: el,
         backgroundAlpha: 0,
         antialias: false,
-        resolution: Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5),
+        resolution: Math.min(window.devicePixelRatio || 1, budget.resolution),
         autoDensity: true,
         preference: "webgl",
         powerPreference: "high-performance",
@@ -242,7 +245,8 @@ export function JourneyWorld(props: JourneyProps) {
       haze.tint = 0xffb24a;
       haze.blendMode = "add";
       const flies = new PIXI.Container();
-      const FLY_COUNT = lite ? 14 : 36;
+      // fireflies scale with the device: ~42 on a strong machine, far fewer on a weak one, ~none under reduced motion
+      const FLY_COUNT = Math.max(0, Math.round(42 * budget.particles));
       const fly = Array.from({ length: FLY_COUNT }, (_, i) => {
         const s = new PIXI.Sprite(glowTex);
         s.anchor.set(0.5);
