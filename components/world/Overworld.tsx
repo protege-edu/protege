@@ -62,6 +62,15 @@ const hit = (vec: { x: number; y: number }) => `${vec.x},${vec.y}`;
 // where Gloam wakes: an open spot in the meadow, clear of every place
 const START = { x: 820, y: 900 };
 
+// the walkability grid, sampled from overmap-mask.png (grass + path = 1, water/forest/dark = 0)
+type Grid = { w: number; h: number; data: Uint8Array };
+function walkable(grid: Grid | null, x: number, y: number) {
+  if (!grid) return true; // before the mask loads, roam freely
+  const ix = Math.max(0, Math.min(grid.w - 1, Math.floor((x / MAP_W) * grid.w)));
+  const iy = Math.max(0, Math.min(grid.h - 1, Math.floor((y / MAP_H) * grid.h)));
+  return grid.data[iy * grid.w + ix] === 1;
+}
+
 // fireflies that burst outward when the camera dives into a place
 const BURST = Array.from({ length: 20 }, (_, i) => ({ a: (i * 360) / 20, d: 120 + (i % 4) * 44, s: 4 + (i % 3) * 2 }));
 
@@ -82,6 +91,25 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const pos = useRef({ x: START.x, y: START.y });
   const reduced = useRef(false);
   const stepBtn = useRef<HTMLButtonElement>(null);
+  const walkGrid = useRef<Grid | null>(null);
+
+  // load the walkability mask so water, forest and dark places become solid
+  useEffect(() => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = im.width;
+      c.height = im.height;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      ctx.drawImage(im, 0, 0);
+      const px = ctx.getImageData(0, 0, im.width, im.height).data;
+      const data = new Uint8Array(im.width * im.height);
+      for (let i = 0; i < data.length; i++) data[i] = px[i * 4] > 127 ? 1 : 0;
+      walkGrid.current = { w: im.width, h: im.height, data };
+    };
+    im.src = "/art/senior/overmap-mask.png";
+  }, []);
 
   useEffect(() => {
     if (threshold) stepBtn.current?.focus();
@@ -100,8 +128,20 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
     measure();
     window.addEventListener("resize", measure);
     const introT = setTimeout(() => setIntro(false), reduced.current ? 10 : 160);
+    // focus the world so arrows/WASD work immediately, without a click first
+    host.current?.focus({ preventScroll: true });
+    // leaving the tab mid-dive and coming back should zoom us back out, not freeze zoomed-in
+    const onVis = () => {
+      if (!document.hidden) {
+        keys.current.clear();
+        setEntering(null);
+        setThreshold(null);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       window.removeEventListener("resize", measure);
+      document.removeEventListener("visibilitychange", onVis);
       clearTimeout(introT);
     };
   }, []);
@@ -122,25 +162,34 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
         if (keys.current.has("right")) dx += 1;
         if (keys.current.has("up")) dy -= 1;
         if (keys.current.has("down")) dy += 1;
+        let stepX = 0;
+        let stepY = 0;
         if (dx || dy) {
           target.current = null;
           const m = Math.hypot(dx, dy) || 1;
-          pos.current.x += (dx / m) * SPEED * dt;
-          pos.current.y += (dy / m) * SPEED * dt;
-          moving = true;
+          stepX = (dx / m) * SPEED * dt;
+          stepY = (dy / m) * SPEED * dt;
         } else if (target.current) {
           const tx = target.current.x - pos.current.x;
           const ty = target.current.y - pos.current.y;
           const d = Math.hypot(tx, ty);
           if (d > 8) {
-            pos.current.x += (tx / d) * Math.min(d, SPEED * dt);
-            pos.current.y += (ty / d) * Math.min(d, SPEED * dt);
-            moving = true;
+            stepX = (tx / d) * Math.min(d, SPEED * dt);
+            stepY = (ty / d) * Math.min(d, SPEED * dt);
           } else target.current = null;
         }
-        pos.current.x = Math.max(60, Math.min(MAP_W - 60, pos.current.x));
-        pos.current.y = Math.max(140, Math.min(MAP_H - 60, pos.current.y));
-        setG({ x: pos.current.x, y: pos.current.y });
+        if (stepX || stepY) {
+          const ox = pos.current.x;
+          const oy = pos.current.y;
+          const nx = Math.max(60, Math.min(MAP_W - 60, ox + stepX));
+          const ny = Math.max(140, Math.min(MAP_H - 60, oy + stepY));
+          // slide along walls: take each axis only if the ground there is walkable
+          if (walkable(walkGrid.current, nx, oy)) pos.current.x = nx;
+          if (walkable(walkGrid.current, pos.current.x, ny)) pos.current.y = ny;
+          moving = pos.current.x !== ox || pos.current.y !== oy;
+          if (target.current && !moving) target.current = null; // walked into a wall: stop trying
+          setG({ x: pos.current.x, y: pos.current.y });
+        }
       }
       setWalking(moving);
       raf = requestAnimationFrame(step);
