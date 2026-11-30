@@ -24,12 +24,13 @@ interface WObj {
   title: string;
   h: number;
   beat: string; // a hand-written line shown on the threshold (never AI)
+  declare?: string; // a foe's loud wrong belief, slammed on the encounter card (never AI)
 }
 // placed across the wider world: an open meadow on the left, the deep forest on the right
 const OBJECTS: WObj[] = [
   { id: "p1", x: 560, y: 660, kind: "shrine", title: "A Crooked World", h: 150, beat: "Gloam squints at the tilted world. “Okay. Teach me why it leans, and don't skip the good part.”" },
   { id: "chest1", x: 1000, y: 1060, kind: "chest", title: "A chest", h: 120, beat: "Something glimmers under the lid. Gloam leans in, eyes huge. “Is it snacks. Please be snacks.”" },
-  { id: "foe1", x: 1560, y: 740, kind: "foe", title: "A doubt in the dark", h: 150, beat: "A shadow hardens into a shape. It believes something wrong — and it believes it loudly. Set it right." },
+  { id: "foe1", x: 1560, y: 740, kind: "foe", title: "A doubt in the dark", h: 150, beat: "A shadow hardens into a shape. It believes something wrong — and it believes it loudly. Set it right.", declare: "“It gets warmer in summer because the Sun is CLOSER. Everyone knows that.”" },
   { id: "door1", x: 1980, y: 520, kind: "door", title: "A weathered door", h: 150, beat: "Warm light leaks through the seams. Gloam knocks politely, just in case." },
   { id: "p2", x: 2200, y: 1200, kind: "shrine", title: "The Long Dark", h: 150, beat: "The air goes quiet and cold. Gloam lifts its lantern a little higher. “Stay close. Teach loudly.”" },
   { id: "cave1", x: 2520, y: 820, kind: "cave", title: "The deep cave", h: 230, beat: "Cold breath rolls from the mouth of the cave. Gloam's lantern flickers — and holds." },
@@ -257,9 +258,10 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
           }
           const o = d.data as WObj;
           const active = near?.id === o.id;
+          const menace = o.kind === "foe" && active; // the doubt looms when you come close
           return (
-            <div key={o.id} className="pointer-events-none absolute" style={{ left: d.x, top: d.y, transform: "translate(-50%, -100%)", zIndex: Math.round(d.y) }}>
-              <img src={srcOf(o.kind)} alt="" aria-hidden draggable={false} className={`w-auto drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)] ${o.kind === "foe" ? "world-foe" : ""}`} style={{ height: o.h, filter: active ? "brightness(1.12)" : "none" }} onError={(e) => (e.currentTarget.style.display = "none")} />
+            <div key={o.id} className="pointer-events-none absolute" style={{ left: d.x, top: d.y, transform: `translate(-50%, -100%)${menace ? " scale(1.16)" : ""}`, transformOrigin: "bottom center", transition: "transform 0.5s ease-out", zIndex: Math.round(d.y) }}>
+              <img src={srcOf(o.kind)} alt="" aria-hidden draggable={false} className={`w-auto drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)] ${o.kind === "foe" ? "world-foe" : ""}`} style={{ height: o.h, filter: menace ? "brightness(1.3) drop-shadow(0 0 18px rgb(122 205 230 / 0.95))" : active ? "brightness(1.12)" : "none", transition: "filter 0.4s ease-out" }} onError={(e) => (e.currentTarget.style.display = "none")} />
             </div>
           );
         })}
@@ -301,8 +303,26 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
       {/* the warm flash as the camera dives into a place */}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at center, rgb(244 198 106 / 0.5), transparent 60%)", opacity: entering && !reduced.current ? 1 : 0, transition: "opacity 0.95s ease-in", zIndex: 50 }} />
 
-      {/* the threshold: the place reveals itself as a storybook beat before you step in */}
-      {threshold && (
+      {/* the threshold: a storybook beat for places, a combat intro for the doubt */}
+      {threshold && threshold.kind === "foe" && (
+        <div role="dialog" aria-modal="true" aria-label={`Encounter: ${threshold.title}`} className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center" style={{ zIndex: 55, background: "radial-gradient(110% 110% at 50% 42%, rgb(16 26 34 / 0.72), rgb(4 8 11 / 0.96))" }}>
+          <div className="world-card flex flex-col items-center">
+            <img src="/art/senior/props/foe.webp" alt="" aria-hidden draggable={false} className="world-foe h-44 w-auto drop-shadow-[0_0_28px_rgb(122_205_230/0.55)]" />
+            <p className="mt-3 text-sm font-bold tracking-wide text-[#8ec5dc]">The doubt blocks your path.</p>
+            <h2 className="title mt-4 max-w-2xl text-balance text-3xl font-bold italic leading-tight text-[#e8eef2] sm:text-4xl">{threshold.declare}</h2>
+            <p className="mx-auto mt-5 max-w-sm leading-relaxed text-ink-dim">Don't argue with it. Out-teach it — explain the truth to Gloam and the doubt comes apart.</p>
+            <div className="mt-7 flex items-center justify-center gap-3">
+              <button ref={stepBtn} onClick={() => onEnter?.(threshold.id)} className="rounded-full bg-lantern px-6 py-2.5 font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern">
+                Banish it
+              </button>
+              <button onClick={leave} className="rounded-full border border-line px-5 py-2.5 text-ink-dim transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                Back away
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {threshold && threshold.kind !== "foe" && (
         <div role="dialog" aria-modal="true" aria-label={threshold.title} className="absolute inset-0 flex items-center justify-center px-6" style={{ zIndex: 55, background: "radial-gradient(120% 120% at 50% 40%, rgb(8 14 13 / 0.55), rgb(6 11 10 / 0.9))" }}>
           <div className="world-card w-full max-w-md text-center">
             <h2 className="title text-4xl font-bold text-ink">{threshold.title}</h2>

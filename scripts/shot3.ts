@@ -26,23 +26,25 @@ async function main() {
   await shoot("world-roam.png");
   await p.keyboard.up("ArrowRight");
 
-  // --- interaction: fresh load => Gloam at START(820,900), so the chest(1000,1060) is at screen ~(820,520) ---
+  // --- encounter: walk to the shadow-doubt (world 1560,740), which starts off-screen right. Two click-hops. ---
   await load();
-  await p.mouse.click(820, 520);
-  await p.waitForTimeout(2100); // Gloam walks there and stops on it
-  await shoot("world-near.png"); // prompt showing
+  await p.mouse.click(1150, 280); // hop 1: walk right so the foe comes on screen
+  await p.waitForTimeout(2000);
+  await p.mouse.click(870, 280); // hop 2: walk onto the foe
+  await p.waitForTimeout(2000);
+  await shoot("world-near.png"); // the doubt looms + its prompt
   await p.locator('[role="application"]').focus();
   await p.keyboard.press("Enter");
   await p.waitForTimeout(340);
-  await shoot("world-zoom.png"); // camera diving in + warm flash + firefly burst
+  await shoot("world-zoom.png"); // camera diving in + firefly burst
   await p.waitForTimeout(950);
-  await shoot("world-enter.png"); // the threshold storybook card
+  await shoot("world-enter.png"); // the combat intro card
 
-  // Step inside should start a real lesson at /play/[id]
-  await p.getByRole("button", { name: "Step inside" }).click();
+  // Banish it should start the real lesson at /play/[id]
+  await p.getByRole("button", { name: "Banish it" }).click();
   await p.waitForTimeout(2500);
   await shoot("world-after.png");
-  console.log("after Step inside, url =", p.url());
+  console.log("after Banish it, url =", p.url());
 
   await b.close();
   console.log("wrote world-start / roam / near / enter");
