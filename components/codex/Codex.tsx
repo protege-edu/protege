@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { GloamSprite } from "@/components/world/GloamSprite";
 import { CodexStage, type CodexStageHandle } from "./CodexStage";
+import { CodexWorld } from "./CodexWorld";
 import * as sfx from "./sound";
 
 /**
@@ -43,6 +44,8 @@ type Phase = "lie" | "rewriting" | "true";
 export function Codex() {
   const stage = useRef<CodexStageHandle>(null);
   const [opened, setOpened] = useState(false);
+  const [inWorld, setInWorld] = useState(false);
+  const [ventured, setVentured] = useState(false);
   const [phase, setPhase] = useState<Phase>("lie");
   const [gloamLine, setGloamLine] = useState(OPENING);
   const [input, setInput] = useState("");
@@ -111,6 +114,19 @@ export function Codex() {
               Open the Codex
             </motion.button>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* the venture — the book falls away and you drop into the world you just made */}
+      <AnimatePresence>
+        {inWorld && (
+          <CodexWorld
+            scene={ART.truth}
+            onDone={() => {
+              setInWorld(false);
+              setVentured(true);
+            }}
+          />
         )}
       </AnimatePresence>
 
@@ -210,9 +226,22 @@ export function Codex() {
                 Teach
               </button>
             </div>
+          ) : !ventured ? (
+            <motion.button
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.8 }}
+              onClick={() => {
+                sfx.pageTurn();
+                setInWorld(true);
+              }}
+              className="rounded-full bg-lantern px-6 py-2.5 text-sm font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+            >
+              Step into the page →
+            </motion.button>
           ) : (
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }} className="pl-2 text-sm text-ink-dim">
-              The page is yours now. One lie down — and that liar will be back.
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="pl-2 text-sm text-ink-dim">
+              One lie down — and that liar will be back. The next page waits.
             </motion.p>
           )}
         </div>
