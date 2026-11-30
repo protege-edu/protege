@@ -112,7 +112,12 @@ export function Codex() {
               {phase === "true" ? (
                 <motion.div key="true" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
                   <p className="title text-sm italic leading-relaxed text-[#6b5836]/70 line-through decoration-[#7a1f26]/80 decoration-2">{LIE_TEXT}</p>
-                  <motion.p className="title mt-2 text-lg italic leading-relaxed text-[#7a5c16] sm:text-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.9 }}>
+                  <motion.p
+                    className="title mt-2 text-lg italic leading-relaxed text-[#7a5c16] sm:text-xl"
+                    initial={{ clipPath: "inset(0 100% 0 0)" }}
+                    animate={{ clipPath: "inset(0 0% 0 0)" }}
+                    transition={{ delay: 0.35, duration: 1.1, ease: "easeInOut" }}
+                  >
                     <span className="title float-left mr-2 mt-1 text-[2.7em] font-bold leading-[0.66] text-[#9a7420]">{TRUE_TEXT.charAt(0)}</span>
                     {TRUE_TEXT.slice(1)}
                   </motion.p>
