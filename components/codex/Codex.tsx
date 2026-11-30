@@ -79,40 +79,57 @@ export function Codex() {
       {/* the room: a pool of lantern light in the dark */}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(62% 58% at 50% 40%, rgb(42 33 17 / 0.55), transparent 72%)" }} />
 
-      {/* the open book, an illuminated plate above its hand-written line */}
-      <div
-        className="relative w-full max-w-2xl rounded-[16px] border border-[#6b5836]/40 p-4 shadow-[0_30px_80px_rgb(0_0_0/0.65)] sm:p-6"
-        style={{ backgroundImage: `url(${ART.parchment})`, backgroundSize: "cover", backgroundPosition: "center" }}
-      >
-        {/* the illustration plate (GPU) */}
-        <div className="relative mx-auto aspect-[16/9] max-h-[40vh] w-full overflow-hidden rounded-[8px] ring-1 ring-[#4a3c22]/60 shadow-[inset_0_0_40px_rgb(20_12_4/0.5)]">
-          <CodexStage ref={stage} lie={ART.lie} truth={ART.truth} />
-          {phase === "true" && (
-            <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at 50% 42%, rgb(244 198 106 / 0.16), transparent 62%)" }} />
-          )}
-        </div>
+      {/* a warm pool of lantern light cradling the book */}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[92%] w-[74%] -translate-x-1/2 -translate-y-1/2" style={{ background: "radial-gradient(ellipse at center, rgb(126 90 34 / 0.4), transparent 72%)", filter: "blur(22px)" }} />
 
-        {/* the page's hand */}
-        <div className="relative mt-4 min-h-[5.5rem] px-1 sm:mt-5">
-          <AnimatePresence mode="wait">
-            {phase === "true" ? (
-              <motion.div key="true" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-                <p className="title text-base italic leading-relaxed text-[#6b5836]/80 line-through decoration-[#7a1f26] decoration-2">{LIE_TEXT}</p>
-                <motion.p className="title mt-2 text-lg italic leading-relaxed text-[#8a6a1e] sm:text-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.8 }}>
-                  {TRUE_TEXT}
+      {/* the open book: a leather-and-gold edge around a parchment page */}
+      <div className="relative w-full max-w-2xl rounded-[14px] p-[3px] shadow-[0_40px_95px_rgb(0_0_0/0.72)]" style={{ background: "linear-gradient(150deg,#45371b,#1b130a)" }}>
+        <div className="rounded-[12px] px-6 py-6 sm:px-9 sm:py-8" style={{ backgroundImage: `url(${ART.parchment})`, backgroundSize: "cover", backgroundPosition: "center", boxShadow: "inset 0 0 80px rgb(30 18 6 / 0.5)" }}>
+          {/* chapter heading */}
+          <p className="title mb-3 text-center text-sm italic tracking-wide text-[#8a6a2e]/90">Chapter the First · The Crooked Seasons</p>
+
+          {/* the illuminated plate, in a gold frame with corner flourishes */}
+          <div className="relative mx-auto aspect-[16/9] max-h-[38vh] w-full">
+            <div className="absolute inset-0 overflow-hidden rounded-[5px]" style={{ boxShadow: "inset 0 0 0 2px rgb(190 152 70 / 0.6), inset 0 0 40px rgb(14 9 3 / 0.65), 0 2px 10px rgb(0 0 0 / 0.5)" }}>
+              <CodexStage ref={stage} lie={ART.lie} truth={ART.truth} />
+              {phase === "true" && (
+                <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at 50% 42%, rgb(244 198 106 / 0.16), transparent 62%)" }} />
+              )}
+            </div>
+            {[
+              ["left-[-5px] top-[-5px] border-l-2 border-t-2"],
+              ["right-[-5px] top-[-5px] border-r-2 border-t-2"],
+              ["left-[-5px] bottom-[-5px] border-l-2 border-b-2"],
+              ["right-[-5px] bottom-[-5px] border-r-2 border-b-2"],
+            ].map(([c], i) => (
+              <span key={i} className={`pointer-events-none absolute h-4 w-4 border-[#c6a24d] ${c}`} />
+            ))}
+          </div>
+
+          {/* the page's hand, written with an illuminated initial */}
+          <div className="relative mt-5 min-h-[6rem]">
+            <AnimatePresence mode="wait">
+              {phase === "true" ? (
+                <motion.div key="true" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+                  <p className="title text-sm italic leading-relaxed text-[#6b5836]/70 line-through decoration-[#7a1f26]/80 decoration-2">{LIE_TEXT}</p>
+                  <motion.p className="title mt-2 text-lg italic leading-relaxed text-[#7a5c16] sm:text-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.9 }}>
+                    <span className="title float-left mr-2 mt-1 text-[2.7em] font-bold leading-[0.66] text-[#9a7420]">{TRUE_TEXT.charAt(0)}</span>
+                    {TRUE_TEXT.slice(1)}
+                  </motion.p>
+                </motion.div>
+              ) : (
+                <motion.p
+                  key="lie"
+                  className="title text-lg italic leading-relaxed text-[#4a3012] sm:text-xl"
+                  animate={phase === "rewriting" ? { opacity: [1, 0.4, 1], x: [0, -2, 2, 0] } : {}}
+                  transition={{ duration: 0.3, repeat: phase === "rewriting" ? Infinity : 0 }}
+                >
+                  <span className="title float-left mr-2 mt-1 text-[2.7em] font-bold leading-[0.66] text-[#7a1f26]">{LIE_TEXT.charAt(0)}</span>
+                  {LIE_TEXT.slice(1)}
                 </motion.p>
-              </motion.div>
-            ) : (
-              <motion.p
-                key="lie"
-                className="title text-lg italic leading-relaxed text-[#5a3b1d] sm:text-xl"
-                animate={phase === "rewriting" ? { opacity: [1, 0.4, 1], x: [0, -2, 2, 0] } : {}}
-                transition={{ duration: 0.3, repeat: phase === "rewriting" ? Infinity : 0 }}
-              >
-                {LIE_TEXT}
-              </motion.p>
-            )}
-          </AnimatePresence>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
