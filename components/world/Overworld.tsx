@@ -33,15 +33,13 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
   const host = useRef<HTMLDivElement>(null);
   const [vw, setVw] = useState(1280);
   const [x, setX] = useState(240); // Gloam's world position
-  const [facing, setFacing] = useState(1);
   const [walking, setWalking] = useState(false);
   const [near, setNear] = useState<Place | null>(null);
   const [flies, setFlies] = useState<{ wx: number; y: number; size: number; dur: number; delay: number }[]>([]);
   const reduced = useRef(false);
   const keys = useRef<Set<string>>(new Set());
   const target = useRef<number | null>(null);
-  const xRef = useRef(x);
-  xRef.current = x;
+  const pos = useRef(240); // the walk loop owns Gloam's position; x state just mirrors it for rendering
 
   useEffect(() => {
     reduced.current = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -66,24 +64,19 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
       if (keys.current.has("left")) dir -= 1;
       if (keys.current.has("right")) dir += 1;
       let moving = false;
-      setX((prev) => {
-        let nx = prev;
-        if (dir !== 0) {
-          nx = prev + dir * SPEED * dt;
-          target.current = null;
-          setFacing(dir);
+      if (dir !== 0) {
+        pos.current += dir * SPEED * dt;
+        target.current = null;
+        moving = true;
+      } else if (target.current != null) {
+        const d = target.current - pos.current;
+        if (Math.abs(d) > 6) {
+          pos.current += Math.sign(d) * Math.min(Math.abs(d), SPEED * dt);
           moving = true;
-        } else if (target.current != null) {
-          const d = target.current - prev;
-          if (Math.abs(d) > 6) {
-            nx = prev + Math.sign(d) * Math.min(Math.abs(d), SPEED * dt);
-            setFacing(d > 0 ? 1 : -1);
-            moving = true;
-          } else target.current = null;
-        }
-        nx = Math.max(60, Math.min(WORLD_W - 60, nx));
-        return nx;
-      });
+        } else target.current = null;
+      }
+      pos.current = Math.max(60, Math.min(WORLD_W - 60, pos.current));
+      setX(pos.current);
       setWalking(moving);
       raf = requestAnimationFrame(step);
     };
@@ -115,7 +108,7 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
       const r = host.current?.getBoundingClientRect();
       if (!r) return;
       const screenX = e.clientX - r.left;
-      const cam = Math.max(0, Math.min(WORLD_W - vw, xRef.current - vw / 2));
+      const cam = Math.max(0, Math.min(WORLD_W - vw, pos.current - vw / 2));
       target.current = Math.max(60, Math.min(WORLD_W - 60, cam + screenX));
       host.current?.focus();
     },
@@ -183,8 +176,9 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
         );
       })}
 
-      {/* Gloam — the camera keeps it near the middle */}
-      <div className="pointer-events-none absolute" style={{ left: gloamScreenX, top: `${GROUND_Y * 100}%`, zIndex: 5, transform: `translate(-50%, -100%) scaleX(${facing})` }}>
+      {/* Gloam — the camera keeps it near the middle. A round, forward-facing creature: it doesn't mirror when it
+          turns (that flips the lantern to the wrong side and looks broken); it just moves and its legs walk. */}
+      <div className="pointer-events-none absolute" style={{ left: gloamScreenX, top: `${GROUND_Y * 100}%`, zIndex: 5, transform: "translate(-50%, -100%)" }}>
         <div className="relative drop-shadow-[0_12px_12px_rgb(0_0_0/0.5)]" style={{ animation: bob ? "gloam-bob 0.42s ease-in-out infinite" : undefined }}>
           <GloamSprite height={200} walking={bob} />
         </div>

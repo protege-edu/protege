@@ -30,10 +30,12 @@ export function GloamSprite({ height = 200, walking = false }: { height?: number
   const lx = end[0] - lantern.hang[0] * ls;
   const ly = end[1] - lantern.hang[1] * ls;
 
-  // each limb: its image placed so its pivot sits at the body attach point, a rest angle, and a walk cycle
+  // each limb: its image placed so its pivot sits at the body attach point, a rest angle, and a walk cycle.
+  // the legs sit a touch lower + wider than the raw rig point so the feet actually peek out below the round body
+  // (otherwise they hide behind the belly and Gloam looks like a floating ball).
   const limbs = [
-    { src: legs.l.src, pivot: legs.l.pivot, at: legs.l.at, rest: 0, anim: "gw-leg", delay: "0s" },
-    { src: legs.r.src, pivot: legs.r.pivot, at: legs.r.at, rest: 0, anim: "gw-leg", delay: "-0.3s" },
+    { src: legs.l.src, pivot: legs.l.pivot, at: [legs.l.at[0] - 14, legs.l.at[1] + 30] as const, rest: 0, anim: "gw-leg", delay: "0s" },
+    { src: legs.r.src, pivot: legs.r.pivot, at: [legs.r.at[0] + 14, legs.r.at[1] + 30] as const, rest: 0, anim: "gw-leg", delay: "-0.3s" },
     { src: arms.l.src, pivot: arms.l.pivot, at: arms.l.at, rest: arms.rest, anim: "gw-arm", delay: "-0.3s" },
     { src: arms.r.src, pivot: arms.r.pivot, at: arms.r.at, rest: -arms.rest, anim: "gw-arm", delay: "0s" },
   ];
