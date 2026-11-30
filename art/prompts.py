@@ -260,3 +260,13 @@ CODEX = {
         "glowing lantern emblem on the cover, dramatic warm lantern light, mysterious and sacred" + _CODEX
     ),
 }
+
+# THE MIND: the premium painted backdrop you see when you go inside Gloam's head (the belief-constellation floats on it).
+MIND = {
+    "nebula": (
+        "a deep ethereal cosmic nebula seen from inside a living mind, soft volumetric clouds of deep teal, indigo and "
+        "warm antique gold, scattered faint glowing stars, dark dreamlike and vast, the quiet inner space of thought, "
+        "hand-painted gouache and oil brushwork, Studio Ghibli meets deep space, atmospheric, highly detailed, "
+        "no text, no watermark, no characters, no UI"
+    ),
+}
