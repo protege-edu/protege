@@ -115,6 +115,14 @@ export const CodexStage = forwardRef<CodexStageHandle, { lie: string; truth: str
       const bloom = new AdvancedBloomFilter({ threshold: 0.45, bloomScale: 1.0, blur: 8, quality: 4 });
       fx.filters = [bloom];
 
+      // a full-frame gold flash as the truth lands
+      const flash = new PIXI.Graphics();
+      scene.addChild(flash);
+      const drawFlash = (a: number) => {
+        flash.clear();
+        if (a > 0.001) flash.rect(0, 0, app.screen.width, app.screen.height).fill({ color: 0xffe6a8, alpha: a });
+      };
+
       const fit = () => {
         const W = app.screen.width;
         const H = app.screen.height;
@@ -144,41 +152,51 @@ export const CodexStage = forwardRef<CodexStageHandle, { lie: string; truth: str
         new Promise<void>((done) => {
           const W = app.screen.width;
           const H = app.screen.height;
+          const spark = (x: number, big = false) => {
+            const p = new PIXI.Graphics();
+            const r = (big ? 3 : 1.5) + Math.random() * (big ? 4 : 3);
+            p.circle(0, 0, r).fill(0xffe6a8);
+            p.position.set(x, Math.random() * H);
+            sparks.addChild(p);
+            gsap.to(p, { alpha: 0, duration: 0.7 + Math.random() * 0.4, ease: "power1.in", onComplete: () => p.destroy() });
+            gsap.to(p.position, { x: p.x + (Math.random() * 60 - 30), y: p.y - 40 - Math.random() * 40, duration: 1 });
+          };
           const tl = gsap.timeline({ onComplete: done });
-          // the page recoils
-          tl.to(dispF.scale, { x: 46, y: 46, duration: 0.22, yoyo: true, repeat: 1, ease: "power2.out" });
-          // the truth wipes across, pen-sweep leading, sparks trailing
+          // the page recoils, the corruption boils up
+          tl.to(dispF.scale, { x: 60, y: 60, duration: 0.3, yoyo: true, repeat: 1, ease: "power2.out" });
+          // the truth is written across, a glowing nib leading, sparks trailing
           const st = { x: 0 };
           tl.to(
             st,
             {
               x: W,
-              duration: 1.35,
-              ease: "power2.inOut",
+              duration: 1.7,
+              ease: "power1.inOut",
               onUpdate: () => {
                 revealW = st.x;
                 drawMask();
                 sweep.clear();
-                sweep.rect(st.x - 3, 0, 6, H).fill({ color: 0xffd27a, alpha: 0.95 });
-                if (Math.random() < 0.7) {
-                  const p = new PIXI.Graphics();
-                  const r = 2 + Math.random() * 3;
-                  p.circle(0, 0, r).fill(0xffe6a8);
-                  p.position.set(st.x, Math.random() * H);
-                  sparks.addChild(p);
-                  gsap.to(p, { alpha: 0, duration: 0.6, ease: "power1.in", onComplete: () => p.destroy() });
-                  gsap.to(p.position, { x: p.x + (Math.random() * 44 - 22), y: p.y - 34, duration: 0.6 });
-                }
+                // a wide warm glow behind a bright gold nib
+                sweep.rect(st.x - 26, 0, 52, H).fill({ color: 0xf4b23c, alpha: 0.22 });
+                sweep.rect(st.x - 3, 0, 7, H).fill({ color: 0xfff0c0, alpha: 0.98 });
+                if (Math.random() < 0.9) spark(st.x);
+                if (Math.random() < 0.25) spark(st.x, true);
               },
               onComplete: () => sweep.clear(),
             },
             "<",
           );
           // the corruption lifts as the truth lands
-          tl.to(bruise, { alpha: 0, duration: 0.9 }, "<");
-          tl.to(dispF.scale, { x: 0, y: 0, duration: 0.7 }, "<");
-          // the lantern catches
-          tl.to(bloom, { bloomScale: 2.4, duration: 0.32, yoyo: true, repeat: 1, ease: "power2.out" }, "-=0.35");
+          tl.to(bruise, { alpha: 0, duration: 1.1 }, "<");
+          tl.to(dispF.scale, { x: 0, y: 0, duration: 0.9 }, "<");
+          // the lantern catches: a flash and a bloom flare
+          const fl = { a: 0 };
+          tl.to(fl, { a: 0.55, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out", onUpdate: () => drawFlash(fl.a) }, "-=0.5");
+          tl.to(bloom, { bloomScale: 2.8, duration: 0.4, yoyo: true, repeat: 1, ease: "power2.out" }, "<");
+          // a last breath of dust rising
+          tl.add(() => {
+            for (let i = 0; i < 18; i++) spark(Math.random() * W, Math.random() < 0.3);
+          }, "-=0.3");
         });
 
       cleanup = () => {
