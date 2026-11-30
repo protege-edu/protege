@@ -36,6 +36,7 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
   const [facing, setFacing] = useState(1);
   const [walking, setWalking] = useState(false);
   const [near, setNear] = useState<Place | null>(null);
+  const [flies, setFlies] = useState<{ wx: number; y: number; size: number; dur: number; delay: number }[]>([]);
   const reduced = useRef(false);
   const keys = useRef<Set<string>>(new Set());
   const target = useRef<number | null>(null);
@@ -44,6 +45,9 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
 
   useEffect(() => {
     reduced.current = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    // fireflies drift across the world, thinned on weak devices (client-only, so no SSR mismatch from the randomness)
+    const n = Math.round(44 * deviceBudget().particles);
+    setFlies(Array.from({ length: n }, () => ({ wx: Math.random() * WORLD_W, y: 0.32 + Math.random() * 0.42, size: 2 + Math.random() * 3, dur: 3 + Math.random() * 4, delay: Math.random() * 5 })));
     const measure = () => setVw(host.current?.clientWidth ?? window.innerWidth);
     measure();
     window.addEventListener("resize", measure);
@@ -165,6 +169,20 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
         );
       })}
 
+      {/* fireflies drifting through the valley (pale green — never gold) */}
+      {flies.map((f, i) => {
+        const sx = f.wx - cam * 0.92;
+        if (sx < -20 || sx > vw + 20) return null;
+        return (
+          <span
+            key={i}
+            aria-hidden
+            className="world-fly pointer-events-none absolute rounded-full"
+            style={{ left: sx, top: `${f.y * 100}%`, width: f.size, height: f.size, background: "#d6ee8a", boxShadow: `0 0 ${f.size * 4}px ${f.size}px #d6ee8a`, zIndex: 4, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
+          />
+        );
+      })}
+
       {/* Gloam — the camera keeps it near the middle */}
       <div className="pointer-events-none absolute" style={{ left: gloamScreenX, top: `${GROUND_Y * 100}%`, zIndex: 5, transform: `translate(-50%, -100%) scaleX(${facing})` }}>
         <div className="relative drop-shadow-[0_12px_12px_rgb(0_0_0/0.5)]" style={{ animation: bob ? "gloam-bob 0.42s ease-in-out infinite" : undefined }}>
@@ -180,7 +198,11 @@ export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) 
         ← → or A D to walk · click to go there · Enter at a shrine
       </p>
 
-      <style>{`@keyframes gloam-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }`}</style>
+      <style>{`
+        @keyframes gloam-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+        @keyframes world-fly { 0%{transform:translate(0,0);opacity:.3} 25%{opacity:.9} 50%{transform:translate(14px,-18px);opacity:.6} 75%{opacity:.9} 100%{transform:translate(0,0);opacity:.3} }
+        .world-fly { animation-name: world-fly; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+      `}</style>
     </div>
   );
 }
