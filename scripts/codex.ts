@@ -13,7 +13,9 @@ async function main() {
   await p.waitForTimeout(1800);
   await shoot("codex-cover.png"); // the closed tome
   await p.getByRole("button", { name: "Open the Codex" }).click();
-  await p.waitForTimeout(1600); // let Pixi warm up + the cover lift away
+  await p.waitForTimeout(430);
+  await shoot("codex-opening.png"); // the cover swinging open on its spine
+  await p.waitForTimeout(1300);
   await shoot("codex-lie.png");
 
   // a weak try — Gloam should defend
