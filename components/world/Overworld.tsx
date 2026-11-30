@@ -23,16 +23,17 @@ interface WObj {
   kind: Kind;
   title: string;
   h: number;
+  beat: string; // a hand-written line shown on the threshold (never AI)
 }
 // placed across the wider world: an open meadow on the left, the deep forest on the right
 const OBJECTS: WObj[] = [
-  { id: "p1", x: 560, y: 660, kind: "shrine", title: "A Crooked World", h: 150 },
-  { id: "chest1", x: 1000, y: 1060, kind: "chest", title: "a chest", h: 120 },
-  { id: "foe1", x: 1560, y: 740, kind: "foe", title: "a doubt in the dark", h: 150 },
-  { id: "door1", x: 1980, y: 520, kind: "door", title: "a weathered door", h: 150 },
-  { id: "p2", x: 2200, y: 1200, kind: "shrine", title: "The Long Dark", h: 150 },
-  { id: "cave1", x: 2520, y: 820, kind: "cave", title: "the deep cave", h: 230 },
-  { id: "p3", x: 2800, y: 1400, kind: "shrine", title: "The Campfire Lie", h: 150 },
+  { id: "p1", x: 560, y: 660, kind: "shrine", title: "A Crooked World", h: 150, beat: "Gloam squints at the tilted world. “Okay. Teach me why it leans, and don't skip the good part.”" },
+  { id: "chest1", x: 1000, y: 1060, kind: "chest", title: "A chest", h: 120, beat: "Something glimmers under the lid. Gloam leans in, eyes huge. “Is it snacks. Please be snacks.”" },
+  { id: "foe1", x: 1560, y: 740, kind: "foe", title: "A doubt in the dark", h: 150, beat: "A shadow hardens into a shape. It believes something wrong — and it believes it loudly. Set it right." },
+  { id: "door1", x: 1980, y: 520, kind: "door", title: "A weathered door", h: 150, beat: "Warm light leaks through the seams. Gloam knocks politely, just in case." },
+  { id: "p2", x: 2200, y: 1200, kind: "shrine", title: "The Long Dark", h: 150, beat: "The air goes quiet and cold. Gloam lifts its lantern a little higher. “Stay close. Teach loudly.”" },
+  { id: "cave1", x: 2520, y: 820, kind: "cave", title: "The deep cave", h: 230, beat: "Cold breath rolls from the mouth of the cave. Gloam's lantern flickers — and holds." },
+  { id: "p3", x: 2800, y: 1400, kind: "shrine", title: "The Campfire Lie", h: 150, beat: "Embers still glow here. Gloam sits down. “Right. Tell me the story again, the true way this time.”" },
 ];
 const SHRINE_SRC = "/art/senior/shrine.webp";
 const srcOf = (k: Kind) => (k === "shrine" ? SHRINE_SRC : `/art/senior/props/${k}.webp`);
@@ -71,6 +72,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const [walking, setWalking] = useState(false);
   const [near, setNear] = useState<WObj | null>(null);
   const [entering, setEntering] = useState<WObj | null>(null);
+  const [threshold, setThreshold] = useState<WObj | null>(null);
   const [flies, setFlies] = useState<{ x: number; y: number; size: number; dur: number; delay: number }[]>([]);
   const [motes, setMotes] = useState<{ x: number; y: number; size: number; dur: number; delay: number }[]>([]);
   const [intro, setIntro] = useState(true);
@@ -78,6 +80,11 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const target = useRef<{ x: number; y: number } | null>(null);
   const pos = useRef({ x: START.x, y: START.y });
   const reduced = useRef(false);
+  const stepBtn = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (threshold) stepBtn.current?.focus();
+  }, [threshold]);
 
   useEffect(() => {
     reduced.current = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -147,22 +154,31 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
     setNear((cur) => (cur?.id === o?.id ? cur : o));
   }, [g]);
 
-  const enter = useCallback(
-    (o: WObj) => {
-      setEntering(o);
-      setTimeout(() => onEnter?.(o.id), reduced.current ? 120 : 950);
-    },
-    [onEnter],
-  );
+  // dive the camera in, then reveal the themed threshold card
+  const enter = useCallback((o: WObj) => {
+    setEntering(o);
+    keys.current.clear();
+    setTimeout(() => setThreshold(o), reduced.current ? 120 : 950);
+  }, []);
+
+  const leave = useCallback(() => {
+    setThreshold(null);
+    setEntering(null);
+    host.current?.focus();
+  }, []);
 
   const key = (e: React.KeyboardEvent, down: boolean) => {
     const k = e.key.toLowerCase();
     const map: Record<string, string> = { arrowleft: "left", a: "left", arrowright: "right", d: "right", arrowup: "up", w: "up", arrowdown: "down", s: "down" };
+    if (entering || threshold) {
+      if (down && k === "escape") leave();
+      return;
+    }
     if (map[k]) {
       if (down) keys.current.add(map[k]);
       else keys.current.delete(map[k]);
       e.preventDefault();
-    } else if (down && (k === "enter" || k === " ") && near && !entering) {
+    } else if (down && (k === "enter" || k === " ") && near) {
       enter(near);
       e.preventDefault();
     }
@@ -285,6 +301,24 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
       {/* the warm flash as the camera dives into a place */}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at center, rgb(244 198 106 / 0.5), transparent 60%)", opacity: entering && !reduced.current ? 1 : 0, transition: "opacity 0.95s ease-in", zIndex: 50 }} />
 
+      {/* the threshold: the place reveals itself as a storybook beat before you step in */}
+      {threshold && (
+        <div role="dialog" aria-modal="true" aria-label={threshold.title} className="absolute inset-0 flex items-center justify-center px-6" style={{ zIndex: 55, background: "radial-gradient(120% 120% at 50% 40%, rgb(8 14 13 / 0.55), rgb(6 11 10 / 0.9))" }}>
+          <div className="world-card w-full max-w-md text-center">
+            <h2 className="title text-4xl font-bold text-ink">{threshold.title}</h2>
+            <p className="mx-auto mt-4 max-w-sm leading-relaxed text-ink-dim">{threshold.beat}</p>
+            <div className="mt-7 flex items-center justify-center gap-3">
+              <button ref={stepBtn} onClick={() => onEnter?.(threshold.id)} className="rounded-full bg-lantern px-6 py-2.5 font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern">
+                Step inside
+              </button>
+              <button onClick={leave} className="rounded-full border border-line px-5 py-2.5 text-ink-dim transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                Not yet
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* arrival: the valley wakes from the dark as Gloam's lantern catches */}
       <div className="pointer-events-none absolute inset-0" style={{ background: "#070d0c", opacity: intro ? 1 : 0, transition: reduced.current ? "none" : "opacity 1.9s ease-out", zIndex: 60 }} />
 
@@ -301,6 +335,8 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
         @keyframes gloam-idle { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-3px) scale(1.015)} }
         @keyframes world-sway { 0%,100%{transform:rotate(-1.8deg)} 50%{transform:rotate(1.8deg)} }
         .world-sway { animation: world-sway 5s ease-in-out infinite; }
+        @keyframes world-card { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+        .world-card { animation: world-card 0.5s cubic-bezier(0.2,0.7,0.2,1) both; }
         @keyframes world-fly { 0%{transform:translate(0,0);opacity:.3} 25%{opacity:.9} 50%{transform:translate(12px,-16px);opacity:.6} 75%{opacity:.9} 100%{transform:translate(0,0);opacity:.3} }
         .world-fly { animation-name: world-fly; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
         @keyframes world-foe { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-8px) scale(1.03)} }
@@ -315,7 +351,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
         .world-fog2 { animation: world-fog2 32s ease-in-out infinite alternate; }
         @keyframes world-burst { 0%{transform:rotate(var(--a)) translateX(0);opacity:0} 25%{opacity:1} 100%{transform:rotate(var(--a)) translateX(var(--d));opacity:0} }
         .world-burst { animation: world-burst 0.95s ease-out forwards; }
-        @media (prefers-reduced-motion: reduce) { .world-fly, .world-mote, .world-lantern, .world-foe, .world-fog, .world-fog2, .world-burst, .world-sway { animation: none !important } }
+        @media (prefers-reduced-motion: reduce) { .world-fly, .world-mote, .world-lantern, .world-foe, .world-fog, .world-fog2, .world-burst, .world-sway, .world-card { animation: none !important } }
       `}</style>
     </div>
   );
