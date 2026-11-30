@@ -38,6 +38,12 @@ async function main() {
   await p.waitForTimeout(950);
   await shoot("world-enter.png"); // the threshold storybook card
 
+  // Step inside should start a real lesson at /play/[id]
+  await p.getByRole("button", { name: "Step inside" }).click();
+  await p.waitForTimeout(2500);
+  await shoot("world-after.png");
+  console.log("after Step inside, url =", p.url());
+
   await b.close();
   console.log("wrote world-start / roam / near / enter");
 }
