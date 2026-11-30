@@ -33,8 +33,10 @@ async function main() {
   await shoot("world-near.png"); // prompt showing
   await p.locator('[role="application"]').focus();
   await p.keyboard.press("Enter");
-  await p.waitForTimeout(320);
-  await shoot("world-enter.png"); // camera diving in + warm flash + firefly burst
+  await p.waitForTimeout(340);
+  await shoot("world-zoom.png"); // camera diving in + warm flash + firefly burst
+  await p.waitForTimeout(950);
+  await shoot("world-enter.png"); // the threshold storybook card
 
   await b.close();
   console.log("wrote world-start / roam / near / enter");
