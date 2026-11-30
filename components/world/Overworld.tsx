@@ -5,197 +5,260 @@ import { deviceBudget } from "@/lib/perf/device";
 import { GloamSprite } from "./GloamSprite";
 
 /**
- * W3 — the walkable world (first playable slice). You move Gloam through the painted valley with arrow keys / WASD
- * or by clicking; the camera follows and the depth layers parallax. "Places" (shrines = lessons) sit along the
- * path — walk up to one and a prompt appears to enter it. Everything is keyboard-reachable and announced to screen
- * readers (the accessible twin), with an instant-move fallback under reduced motion. This is the foundation that
- * chests, doors, caves, enemies and side-quests all hang off next.
+ * W3/W4 — the TOP-DOWN world. You roam Gloam across a painted map in ANY direction (arrows / WASD, or click), the
+ * camera follows, and things sit on the ground sorted by depth (nearer things overlap farther ones). Walk onto a
+ * shrine / chest / cave and press Enter: the camera CINEMATICALLY ZOOMS into it (with a warm flash) before it
+ * opens. Fully keyboard-driven and screen-reader described (the accessible twin); reduced motion skips the swoop.
+ * Painted art + 2D, so it stays gorgeous on a cheap Chromebook and a board's audit survives.
  */
 
-const WORLD_W = 3600; // how far the valley runs
-const GROUND_Y = 0.72; // Gloam stands this far down the screen
-const LAYERS = [0, 1, 2, 3]; // journey-0 (far) .. journey-3 (near)
-const PARALLAX = [0.45, 0.62, 0.8, 1]; // far layers move less
+const MAP_W = 2560;
+const MAP_H = 1600;
 
-interface Place {
+type Kind = "shrine" | "chest" | "cave" | "foe";
+interface WObj {
   id: string;
-  at: number; // world x
+  x: number;
+  y: number;
+  kind: Kind;
   title: string;
-  tease: string;
+  h: number;
 }
-const PLACES: Place[] = [
-  { id: "p1", at: 760, title: "A Crooked World", tease: "the first shrine. a wrong idea waits here." },
-  { id: "p2", at: 1900, title: "The Long Dark", tease: "the fog is thicker here." },
-  { id: "p3", at: 3080, title: "The Campfire Lie", tease: "something you're sure of. and wrong about." },
+const OBJECTS: WObj[] = [
+  { id: "p1", x: 620, y: 520, kind: "shrine", title: "A Crooked World", h: 150 },
+  { id: "chest1", x: 1040, y: 860, kind: "chest", title: "a chest", h: 120 },
+  { id: "foe1", x: 1460, y: 560, kind: "foe", title: "a doubt in the dark", h: 150 },
+  { id: "p2", x: 1780, y: 1060, kind: "shrine", title: "The Long Dark", h: 150 },
+  { id: "cave1", x: 2160, y: 720, kind: "cave", title: "the deep cave", h: 230 },
+  { id: "p3", x: 1180, y: 1280, kind: "shrine", title: "The Campfire Lie", h: 150 },
 ];
+const SHRINE_SRC = "/art/senior/shrine.webp";
+const srcOf = (k: Kind) => (k === "shrine" ? SHRINE_SRC : `/art/senior/props/${k}.webp`);
+const PROMPT: Record<Kind, string> = { shrine: "Enter to visit", chest: "Enter to open", cave: "Enter to enter", foe: "Enter to face it" };
 
-export function Overworld({ onEnter }: { onEnter?: (placeId: string) => void }) {
+// trees + bushes scattered to walk among (deterministic, so no SSR mismatch)
+const SCENERY = Array.from({ length: 34 }, (_, i) => {
+  const r = (i * 2654435761) >>> 0;
+  return { x: 120 + ((r >>> 3) % (MAP_W - 240)), y: 180 + ((r >>> 11) % (MAP_H - 260)), bush: i % 3 === 0, h: i % 3 === 0 ? 70 : 150 + ((r >>> 17) % 90), flip: i % 2 === 0 };
+});
+
+const hit = (vec: { x: number; y: number }) => `${vec.x},${vec.y}`;
+
+export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [vw, setVw] = useState(1280);
-  const [x, setX] = useState(240); // Gloam's world position
+  const [vh, setVh] = useState(720);
+  const [g, setG] = useState({ x: MAP_W / 2, y: MAP_H / 2 });
   const [walking, setWalking] = useState(false);
-  const [near, setNear] = useState<Place | null>(null);
-  const [flies, setFlies] = useState<{ wx: number; y: number; size: number; dur: number; delay: number }[]>([]);
-  const reduced = useRef(false);
+  const [near, setNear] = useState<WObj | null>(null);
+  const [entering, setEntering] = useState<WObj | null>(null);
+  const [flies, setFlies] = useState<{ x: number; y: number; size: number; dur: number; delay: number }[]>([]);
+  const [motes, setMotes] = useState<{ x: number; y: number; size: number; dur: number; delay: number }[]>([]);
   const keys = useRef<Set<string>>(new Set());
-  const target = useRef<number | null>(null);
-  const pos = useRef(240); // the walk loop owns Gloam's position; x state just mirrors it for rendering
+  const target = useRef<{ x: number; y: number } | null>(null);
+  const pos = useRef({ x: MAP_W / 2, y: MAP_H / 2 });
+  const reduced = useRef(false);
 
   useEffect(() => {
     reduced.current = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    // fireflies drift across the world, thinned on weak devices (client-only, so no SSR mismatch from the randomness)
-    const n = Math.round(44 * deviceBudget().particles);
-    setFlies(Array.from({ length: n }, () => ({ wx: Math.random() * WORLD_W, y: 0.32 + Math.random() * 0.42, size: 2 + Math.random() * 3, dur: 3 + Math.random() * 4, delay: Math.random() * 5 })));
-    const measure = () => setVw(host.current?.clientWidth ?? window.innerWidth);
+    const p = deviceBudget().particles;
+    const n = Math.round(60 * p);
+    setFlies(Array.from({ length: n }, () => ({ x: Math.random() * MAP_W, y: Math.random() * MAP_H, size: 2 + Math.random() * 3, dur: 3 + Math.random() * 4, delay: Math.random() * 5 })));
+    setMotes(Array.from({ length: Math.round(40 * p) }, () => ({ x: Math.random() * MAP_W, y: Math.random() * MAP_H, size: 1 + Math.random() * 2, dur: 6 + Math.random() * 6, delay: Math.random() * 8 })));
+    const measure = () => {
+      setVw(host.current?.clientWidth ?? window.innerWidth);
+      setVh(host.current?.clientHeight ?? window.innerHeight);
+    };
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, []);
 
-  // the walk loop
+  // the roam loop (2D)
   useEffect(() => {
     let raf = 0;
     let last = 0;
-    const SPEED = 520; // px/sec
+    const SPEED = 440;
     const step = (ts: number) => {
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
       last = ts;
-      let dir = 0;
-      if (keys.current.has("left")) dir -= 1;
-      if (keys.current.has("right")) dir += 1;
       let moving = false;
-      if (dir !== 0) {
-        pos.current += dir * SPEED * dt;
-        target.current = null;
-        moving = true;
-      } else if (target.current != null) {
-        const d = target.current - pos.current;
-        if (Math.abs(d) > 6) {
-          pos.current += Math.sign(d) * Math.min(Math.abs(d), SPEED * dt);
+      if (!entering) {
+        let dx = 0;
+        let dy = 0;
+        if (keys.current.has("left")) dx -= 1;
+        if (keys.current.has("right")) dx += 1;
+        if (keys.current.has("up")) dy -= 1;
+        if (keys.current.has("down")) dy += 1;
+        if (dx || dy) {
+          target.current = null;
+          const m = Math.hypot(dx, dy) || 1;
+          pos.current.x += (dx / m) * SPEED * dt;
+          pos.current.y += (dy / m) * SPEED * dt;
           moving = true;
-        } else target.current = null;
+        } else if (target.current) {
+          const tx = target.current.x - pos.current.x;
+          const ty = target.current.y - pos.current.y;
+          const d = Math.hypot(tx, ty);
+          if (d > 8) {
+            pos.current.x += (tx / d) * Math.min(d, SPEED * dt);
+            pos.current.y += (ty / d) * Math.min(d, SPEED * dt);
+            moving = true;
+          } else target.current = null;
+        }
+        pos.current.x = Math.max(60, Math.min(MAP_W - 60, pos.current.x));
+        pos.current.y = Math.max(140, Math.min(MAP_H - 60, pos.current.y));
+        setG({ x: pos.current.x, y: pos.current.y });
       }
-      pos.current = Math.max(60, Math.min(WORLD_W - 60, pos.current));
-      setX(pos.current);
       setWalking(moving);
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [entering]);
 
-  // what's within reach
+  // what's within reach (by real 2D distance)
   useEffect(() => {
-    const p = PLACES.find((pl) => Math.abs(pl.at - x) < 130) ?? null;
-    setNear((cur) => (cur?.id === p?.id ? cur : p));
-  }, [x]);
+    const o = OBJECTS.find((ob) => Math.hypot(ob.x - g.x, ob.y - g.y) < 150) ?? null;
+    setNear((cur) => (cur?.id === o?.id ? cur : o));
+  }, [g]);
+
+  const enter = useCallback(
+    (o: WObj) => {
+      setEntering(o);
+      setTimeout(() => onEnter?.(o.id), reduced.current ? 120 : 950);
+    },
+    [onEnter],
+  );
 
   const key = (e: React.KeyboardEvent, down: boolean) => {
     const k = e.key.toLowerCase();
-    const map: Record<string, string> = { arrowleft: "left", a: "left", arrowright: "right", d: "right" };
+    const map: Record<string, string> = { arrowleft: "left", a: "left", arrowright: "right", d: "right", arrowup: "up", w: "up", arrowdown: "down", s: "down" };
     if (map[k]) {
       if (down) keys.current.add(map[k]);
       else keys.current.delete(map[k]);
       e.preventDefault();
-    } else if (down && (k === "enter" || k === " ") && near) {
-      onEnter?.(near.id);
+    } else if (down && (k === "enter" || k === " ") && near && !entering) {
+      enter(near);
       e.preventDefault();
     }
   };
 
-  const clickWalk = useCallback(
+  const camX = Math.max(0, Math.min(MAP_W - vw, g.x - vw / 2));
+  const camY = Math.max(0, Math.min(MAP_H - vh, g.y - vh / 2));
+
+  const clickMove = useCallback(
     (e: React.MouseEvent) => {
+      if (entering) return;
       const r = host.current?.getBoundingClientRect();
       if (!r) return;
-      const screenX = e.clientX - r.left;
-      const cam = Math.max(0, Math.min(WORLD_W - vw, pos.current - vw / 2));
-      target.current = Math.max(60, Math.min(WORLD_W - 60, cam + screenX));
+      target.current = { x: Math.max(60, Math.min(MAP_W - 60, e.clientX - r.left + camX)), y: Math.max(140, Math.min(MAP_H - 60, e.clientY - r.top + camY)) };
       host.current?.focus();
     },
-    [vw],
+    [camX, camY, entering],
   );
 
-  const cam = Math.max(0, Math.min(WORLD_W - vw, x - vw / 2));
-  const gloamScreenX = x - cam;
+  // everything on the ground, sorted so nearer (greater y) draws in front
+  type Draw = { kind: "scenery" | "obj" | "gloam"; x: number; y: number; data?: unknown };
+  const drawables: Draw[] = [
+    ...SCENERY.map((s) => ({ kind: "scenery" as const, x: s.x, y: s.y, data: s })),
+    ...OBJECTS.map((o) => ({ kind: "obj" as const, x: o.x, y: o.y, data: o })),
+    { kind: "gloam" as const, x: g.x, y: g.y },
+  ].sort((a, b) => a.y - b.y);
+
+  const worldTransform = `translate(${-camX}px, ${-camY}px)${entering ? " scale(2.6)" : ""}`;
   const bob = walking && !reduced.current;
 
   return (
     <div
       ref={host}
       role="application"
-      aria-label="Gloam's valley. Use the left and right arrow keys to walk; press Enter at a shrine to enter it."
-      aria-roledescription="walkable world"
+      aria-label="Gloam's world. Arrow keys or W A S D to roam; press Enter at a shrine, chest or cave to go in."
+      aria-roledescription="top-down world"
       tabIndex={0}
       onKeyDown={(e) => key(e, true)}
       onKeyUp={(e) => key(e, false)}
-      onClick={clickWalk}
+      onClick={clickMove}
       className="relative h-dvh w-full cursor-pointer overflow-hidden bg-[#0d1613] outline-none select-none"
     >
-      {/* the painted valley, in parallax depth layers */}
-      {LAYERS.map((n) => (
-        <img
-          key={n}
-          src={`/art/senior/journey-${n}-lit.webp`}
-          alt=""
-          aria-hidden
-          draggable={false}
-          className="pointer-events-none absolute inset-y-0 left-0 h-full max-w-none object-cover"
-          style={{ width: WORLD_W + vw, transform: `translateX(${-cam * PARALLAX[n]}px)`, zIndex: n }}
-        />
-      ))}
+      <div
+        className="absolute left-0 top-0"
+        style={{ width: MAP_W, height: MAP_H, transform: worldTransform, transformOrigin: entering ? `${entering.x}px ${entering.y}px` : "center", transition: entering && !reduced.current ? "transform 0.95s cubic-bezier(0.5,0,0.2,1)" : "none", willChange: "transform" }}
+      >
+        {/* the painted top-down ground */}
+        <img src="/art/senior/overmap.webp" alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full object-cover" onError={(e) => (e.currentTarget.style.display = "none")} />
 
-      {/* places along the path */}
-      {PLACES.map((p) => {
-        const sx = p.at - cam;
-        if (sx < -200 || sx > vw + 200) return null;
-        const active = near?.id === p.id;
-        return (
-          <div key={p.id} className="pointer-events-none absolute" style={{ left: sx, top: `${GROUND_Y * 100}%`, zIndex: 4, transform: "translate(-50%, -100%)" }}>
-            <img src="/art/senior/shrine.webp" alt="" aria-hidden draggable={false} className="h-28 w-auto drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)]" style={{ filter: active ? "none" : "brightness(0.82)" }} />
-            {active && (
-              <div className="absolute bottom-full left-1/2 mb-2 w-max -translate-x-1/2 rounded-full border border-line bg-panel/90 px-3 py-1 text-center">
-                <span className="title block text-sm font-bold text-ink">{p.title}</span>
-                <span className="block text-xs text-ink-dim">press Enter to visit</span>
+        {/* moonlight dust drifting up, then fireflies over the map */}
+        {motes.map((m, i) => (
+          <span key={`m${i}`} aria-hidden className="world-mote pointer-events-none absolute rounded-full" style={{ left: m.x, top: m.y, width: m.size, height: m.size, background: "#bcd4e6", animationDuration: `${m.dur}s`, animationDelay: `${m.delay}s` }} />
+        ))}
+        {flies.map((f, i) => (
+          <span key={i} aria-hidden className="world-fly pointer-events-none absolute rounded-full" style={{ left: f.x, top: f.y, width: f.size, height: f.size, background: "#d6ee8a", boxShadow: `0 0 ${f.size * 4}px ${f.size}px #d6ee8a`, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }} />
+        ))}
+
+        {/* ground things, depth-sorted */}
+        {drawables.map((d) => {
+          if (d.kind === "gloam") {
+            return (
+              <div key="gloam" className="pointer-events-none absolute" style={{ left: d.x, top: d.y, transform: "translate(-50%, -100%)", zIndex: Math.round(d.y) }}>
+                <div className="drop-shadow-[0_10px_10px_rgb(0_0_0/0.5)]" style={{ animation: bob ? "gloam-bob 0.4s ease-in-out infinite" : undefined }}>
+                  <GloamSprite height={150} walking={bob} />
+                </div>
               </div>
-            )}
-          </div>
-        );
-      })}
-
-      {/* fireflies drifting through the valley (pale green — never gold) */}
-      {flies.map((f, i) => {
-        const sx = f.wx - cam * 0.92;
-        if (sx < -20 || sx > vw + 20) return null;
-        return (
-          <span
-            key={i}
-            aria-hidden
-            className="world-fly pointer-events-none absolute rounded-full"
-            style={{ left: sx, top: `${f.y * 100}%`, width: f.size, height: f.size, background: "#d6ee8a", boxShadow: `0 0 ${f.size * 4}px ${f.size}px #d6ee8a`, zIndex: 4, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
-          />
-        );
-      })}
-
-      {/* Gloam — the camera keeps it near the middle. A round, forward-facing creature: it doesn't mirror when it
-          turns (that flips the lantern to the wrong side and looks broken); it just moves and its legs walk. */}
-      <div className="pointer-events-none absolute" style={{ left: gloamScreenX, top: `${GROUND_Y * 100}%`, zIndex: 5, transform: "translate(-50%, -100%)" }}>
-        <div className="relative drop-shadow-[0_12px_12px_rgb(0_0_0/0.5)]" style={{ animation: bob ? "gloam-bob 0.42s ease-in-out infinite" : undefined }}>
-          <GloamSprite height={200} walking={bob} />
-        </div>
+            );
+          }
+          if (d.kind === "scenery") {
+            const s = d.data as (typeof SCENERY)[number];
+            return <img key={hit(d)} src={`/art/senior/props/${s.bush ? "bush" : "tree"}.webp`} alt="" aria-hidden draggable={false} className="pointer-events-none absolute w-auto drop-shadow-[0_8px_8px_rgb(0_0_0/0.4)]" style={{ left: d.x, top: d.y, height: s.h, transform: `translate(-50%, -100%) scaleX(${s.flip ? -1 : 1})`, zIndex: Math.round(d.y) }} onError={(e) => (e.currentTarget.style.display = "none")} />;
+          }
+          const o = d.data as WObj;
+          const active = near?.id === o.id;
+          return (
+            <div key={o.id} className="pointer-events-none absolute" style={{ left: d.x, top: d.y, transform: "translate(-50%, -100%)", zIndex: Math.round(d.y) }}>
+              <img src={srcOf(o.kind)} alt="" aria-hidden draggable={false} className={`w-auto drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)] ${o.kind === "foe" ? "world-foe" : ""}`} style={{ height: o.h, filter: active ? "brightness(1.12)" : "none" }} onError={(e) => (e.currentTarget.style.display = "none")} />
+            </div>
+          );
+        })}
       </div>
 
-      {/* the accessible twin: a live description for screen readers, and on-screen hints */}
+      {/* night settles on the far edges, so the world feels revealed around you */}
+      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(130% 120% at 50% 46%, transparent 38%, rgb(6 12 11 / 0.72) 100%)", zIndex: 12 }} />
+
+      {/* Gloam's lantern lights the ground it stands on — a warm glow that follows it */}
+      {!reduced.current && (
+        <div className="world-lantern pointer-events-none absolute" style={{ left: g.x - camX, top: g.y - camY - 54, width: 520, height: 520, marginLeft: -260, marginTop: -260, background: "radial-gradient(circle, rgb(244 198 106 / 0.34) 0%, rgb(244 198 106 / 0.14) 34%, transparent 68%)", mixBlendMode: "screen", zIndex: 13 }} />
+      )}
+
+      {/* the walk-up prompt, floated above everything so Gloam never hides it */}
+      {near && !entering && (
+        <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-xl border border-line bg-panel/95 px-3 py-1.5 text-center shadow-[0_6px_20px_rgb(0_0_0/0.5)]" style={{ left: near.x - camX, top: near.y - camY - near.h - 8, zIndex: 40 }}>
+          <span className="title block text-sm font-bold text-ink">{near.title}</span>
+          <span className="block text-xs text-ink-dim">{PROMPT[near.kind]}</span>
+        </div>
+      )}
+
+      {/* the warm flash as the camera dives into a place */}
+      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at center, rgb(244 198 106 / 0.5), transparent 60%)", opacity: entering && !reduced.current ? 1 : 0, transition: "opacity 0.95s ease-in", zIndex: 50 }} />
+
+      {/* accessible description + on-screen hint */}
       <p className="sr-only" aria-live="polite">
-        {near ? `At ${near.title}. Press Enter to visit it.` : `Walking the valley, ${Math.round((x / WORLD_W) * 100)} percent along.`}
+        {entering ? `Entering ${entering.title}.` : near ? `At ${near.title}. Press Enter to go in.` : "Roaming the world."}
       </p>
-      <p className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-xs text-ink-dim/80" style={{ zIndex: 6 }}>
-        ← → or A D to walk · click to go there · Enter at a shrine
+      <p className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-xs text-ink-dim/80" style={{ zIndex: 20 }}>
+        arrows / W A S D to roam · click to walk there · Enter at a place
       </p>
 
       <style>{`
         @keyframes gloam-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-        @keyframes world-fly { 0%{transform:translate(0,0);opacity:.3} 25%{opacity:.9} 50%{transform:translate(14px,-18px);opacity:.6} 75%{opacity:.9} 100%{transform:translate(0,0);opacity:.3} }
+        @keyframes world-fly { 0%{transform:translate(0,0);opacity:.3} 25%{opacity:.9} 50%{transform:translate(12px,-16px);opacity:.6} 75%{opacity:.9} 100%{transform:translate(0,0);opacity:.3} }
         .world-fly { animation-name: world-fly; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+        @keyframes world-foe { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-8px) scale(1.03)} }
+        .world-foe { animation: world-foe 2.4s ease-in-out infinite; }
+        @keyframes world-mote { 0%{transform:translateY(0);opacity:0} 20%{opacity:.7} 80%{opacity:.5} 100%{transform:translateY(-46px);opacity:0} }
+        .world-mote { animation-name: world-mote; animation-timing-function: linear; animation-iteration-count: infinite; }
+        @keyframes lantern-breathe { 0%,100%{opacity:.82;transform:scale(1)} 50%{opacity:1;transform:scale(1.06)} }
+        .world-lantern { animation: lantern-breathe 4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .world-fly, .world-mote, .world-lantern, .world-foe { animation: none !important } }
       `}</style>
     </div>
   );

@@ -27,6 +27,8 @@ PROMPTS = {
     **prompts.RIVALS,
     **prompts.STASH,
     **prompts.MOTHS,
+    **prompts.WORLD_PROPS,
+    **prompts.WORLD_MAP,
 }
 
 OUT = os.environ.get("ART_OUT", os.path.expanduser(os.path.join("~", "ProtegeArt", "out")))

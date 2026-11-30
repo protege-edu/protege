@@ -188,6 +188,36 @@ _MOTH_TAIL = (
     "soft even diffuse studio light, extreme macro naturalist photograph, lepidoptery specimen, sharp focus, "
     "isolated on a plain flat matte charcoal-grey background, no pin, no frame, no border, no shadow, no text, no watermark"
 )
+# ---- World props (W4): painted objects placed in the walkable valley, cut out like the shrine ----
+_WORLD = (
+    ", a single object on its own, full view, centered, hand-painted gouache and oil brushwork, "
+    "Spiritfarer and Hollow Knight indie game prop art, moody blue-green moonlight with a warm accent, "
+    "isolated on a plain flat very dark teal background, no text, no watermark, no ground shadow"
+)
+WORLD_PROPS = {
+    # loot you earn by teaching
+    "prop_chest": "a small wooden treasure chest with dark iron bands, the lid cracked open with a soft warm golden glow and a few light motes rising out of it" + _WORLD,
+    # a region you can enter (a lesson)
+    "prop_cave": "a dark cave mouth set into a mossy grey rock outcrop, deep shadow inside, a couple of ferns at the entrance" + _WORLD,
+    "prop_door": "an old weathered wooden door with iron hinges set into a small arched grey stone frame in a grassy bank" + _WORLD,
+    # an enemy = a wrong belief you beat by explaining (kept gentle for kids)
+    "prop_foe": "a small hunched creature made of dark smoky shadow with two faint pale-blue glowing eyes and wispy trailing edges, eerie but cute and not scary, for a children's game" + _WORLD,
+    # scenery to walk among
+    "prop_tree": "a single tall dark pine tree with a slightly twisted trunk and layered boughs" + _WORLD,
+    "prop_bush": "a small rounded shrub with dark green leaves and a few tiny glowing berries" + _WORLD,
+}
+
+# A TOP-DOWN map to roam (W3/W4): painted from straight above, to walk any direction across. Full-bleed (NO cutout).
+WORLD_MAP = {
+    "overmap": (
+        "a top-down overhead view of a lush night meadow for a cozy RPG world map, seen from directly above, "
+        "a winding pale grey cobblestone stone path of grouted flagstones curving across the whole scene, "
+        "scattered clearings, patches of dark pine forest, a small moonlit pond, mossy rocks and "
+        "wildflowers, soft tufts of grass, gentle rolling terrain, hand-painted gouache and oil brushwork, "
+        "Stardew Valley and Spiritfarer indie game map art, moody deep blue-green moonlight with warm firefly glow, "
+        "seamless rich detail across the whole frame, no text, no watermark, no characters, no UI"
+    ),
+}
 MOTHS = {
     "moth_dusklet": "a small common brown moth with mottled tan and umber wings" + _MOTH_TAIL,
     "moth_ashling": "a pale ash-grey geometer moth with delicate speckled grey and white thin wings" + _MOTH_TAIL,
