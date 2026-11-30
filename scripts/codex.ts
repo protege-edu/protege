@@ -30,14 +30,23 @@ async function main() {
   await p.waitForTimeout(2200);
   await shoot("codex-true.png"); // rewritten page
 
-  // the venture: drop into the world, snuff the last shadow, the book returns
+  // the venture: drop into the world, hunt down the shadows, the book returns
   await p.getByRole("button", { name: "Step into the page →" }).click();
-  await p.waitForTimeout(1500);
-  await shoot("codex-world.png"); // inside the scene
-  await p.getByRole("button", { name: "Snuff out the last shadow of the lie" }).click({ force: true });
-  await p.waitForTimeout(900);
-  await shoot("codex-won.png"); // the burst + win
-  await p.waitForTimeout(2600);
+  await p.waitForTimeout(1600);
+  await shoot("codex-world.png"); // inside the scene, 3 shadows + Gloam roaming
+  for (let i = 0; i < 3; i++) {
+    const btn = p.getByRole("button", { name: "Snuff out a shadow of the lie" }).first();
+    try {
+      await btn.click({ force: true, timeout: 4000 });
+    } catch {
+      /* shadow drifted; try next */
+    }
+    await p.waitForTimeout(1100);
+    if (i === 1) await shoot("codex-hunt.png"); // mid-hunt, Gloam rushing over
+  }
+  await p.waitForTimeout(600);
+  await shoot("codex-won.png"); // dawn breaks
+  await p.waitForTimeout(2800);
   await shoot("codex-return.png"); // the book risen back
 
   await b.close();
