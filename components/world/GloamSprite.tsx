@@ -3,22 +3,40 @@
 import { seniorGloam as R } from "@/lib/age-styles/rigs/senior-gloam";
 
 /**
- * A cohesive still Gloam for the walkable world (DOM, no Pixi): the painted body + its code-drawn face, the curly
- * stalk, and the lantern hanging on the stalk's hook — all from the real rig spec, so it looks like Gloam, not a
- * blank blob with a floating lamp. One SVG in the body's 500x570 coordinate space, scaled by height. (The fully
- * animated rig lands when the home folds into this world; this is the correct still version meanwhile.)
+ * A cohesive Gloam for the walkable world (DOM/SVG, no Pixi): the painted body + its code-drawn face, the arms and
+ * legs from the rig, the curly stalk, and the lit lantern on its hook — all from the real rig spec, so it looks
+ * like Gloam. When `walking`, the legs step and the arms swing (opposite phases, like a real gait); at rest it
+ * stands still. One SVG in the body's 500x570 space, scaled by height. (The fully animated Pixi rig lands when the
+ * home folds into this world; this is the correct version meanwhile.)
  */
-export function GloamSprite({ height = 180 }: { height?: number }) {
-  const { body, face, stalk, lantern } = R;
+
+// natural pixel sizes of the cut-out limb images
+const SIZE: Record<string, [number, number]> = {
+  "/art/senior/gloam2-arm-l.webp": [99, 203],
+  "/art/senior/gloam2-arm-r.webp": [97, 154],
+  "/art/senior/gloam2-leg-l.webp": [87, 88],
+  "/art/senior/gloam2-leg-r.webp": [87, 76],
+};
+
+export function GloamSprite({ height = 200, walking = false }: { height?: number; walking?: boolean }) {
+  const { body, face, arms, legs, stalk, lantern } = R;
   const W = body.w;
   const H = body.h;
   const sb = stalk.base;
   const pts = stalk.rest.map(([dx, dy]) => [sb[0] + dx, sb[1] + dy] as const);
   const stalkD = `M ${pts.map((p) => `${p[0]},${p[1]}`).join(" L ")}`;
-  const end = pts[pts.length - 1]; // the hook the lantern hangs from
-  const ls = 1; // the raw spec scale reads tiny here; a real paper lantern is ~its own image height on the body
+  const end = pts[pts.length - 1];
+  const ls = 1;
   const lx = end[0] - lantern.hang[0] * ls;
   const ly = end[1] - lantern.hang[1] * ls;
+
+  // each limb: its image placed so its pivot sits at the body attach point, a rest angle, and a walk cycle
+  const limbs = [
+    { src: legs.l.src, pivot: legs.l.pivot, at: legs.l.at, rest: 0, anim: "gw-leg", delay: "0s" },
+    { src: legs.r.src, pivot: legs.r.pivot, at: legs.r.at, rest: 0, anim: "gw-leg", delay: "-0.3s" },
+    { src: arms.l.src, pivot: arms.l.pivot, at: arms.l.at, rest: arms.rest, anim: "gw-arm", delay: "-0.3s" },
+    { src: arms.r.src, pivot: arms.r.pivot, at: arms.r.at, rest: -arms.rest, anim: "gw-arm", delay: "0s" },
+  ];
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ height, width: "auto", overflow: "visible" }} role="img" aria-label="Gloam">
@@ -29,14 +47,28 @@ export function GloamSprite({ height = 180 }: { height?: number }) {
           <stop offset="100%" stopColor="#f4b740" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {/* the warm light the lantern casts (behind everything, so it haloes the head) */}
       <circle cx={lx + (lantern.w * ls) / 2} cy={ly + (lantern.h * ls) / 2} r={lantern.w * ls * 1.5} fill="url(#gloam-lantern-glow)" />
+
+      {/* arms and legs, behind the body so they peek out from its sides and base */}
+      {limbs.map((l) => {
+        const [w, h] = SIZE[l.src];
+        return (
+          <g key={l.src} style={{ transformBox: "view-box", transformOrigin: `${l.at[0]}px ${l.at[1]}px`, transform: `rotate(${l.rest}deg)` }}>
+            <g style={{ transformBox: "view-box", transformOrigin: `${l.at[0]}px ${l.at[1]}px`, animation: walking ? `${l.anim} 0.6s ease-in-out ${l.delay} infinite` : undefined }}>
+              <image href={l.src} x={l.at[0] - l.pivot[0]} y={l.at[1] - l.pivot[1]} width={w} height={h} />
+            </g>
+          </g>
+        );
+      })}
+
       {/* the painted felt body */}
       <image href={body.src} x={0} y={0} width={W} height={H} />
-      {/* the curly stalk out of the head, then the lantern hanging on its hook */}
+
+      {/* the curly stalk, then the lantern on its hook */}
       <path d={stalkD} fill="none" stroke={stalk.dark} strokeWidth={stalk.width + 3} strokeLinecap="round" strokeLinejoin="round" />
       <path d={stalkD} fill="none" stroke={stalk.color} strokeWidth={stalk.width} strokeLinecap="round" strokeLinejoin="round" />
       <image href={lantern.lit} x={lx} y={ly} width={lantern.w * ls} height={lantern.h * ls} />
+
       {/* the code-drawn face */}
       {face.cheeks.map((c, i) => (
         <ellipse key={i} cx={c[0]} cy={c[1]} rx={face.cheekR} ry={face.cheekR * 0.8} fill={face.cheekColor} opacity={0.5} />
@@ -47,12 +79,16 @@ export function GloamSprite({ height = 180 }: { height?: number }) {
           <circle cx={e[0]} cy={e[1] + 2} r={face.eyeR[1] * face.irisR} fill={face.iris} />
           <circle cx={e[0]} cy={e[1] + 2} r={face.eyeR[1] * 0.5} fill={face.irisDark} />
           <circle cx={e[0] - 6} cy={e[1] - 4} r={4} fill="#fff" opacity={0.85} />
-          {/* a heavy half-lid for the dry, unimpressed look */}
           <path d={`M ${e[0] - face.eyeR[0] - 2},${e[1] - 3} q ${face.eyeR[0]},${-face.eyeR[1] * 0.9} ${face.eyeR[0] * 2 + 4},0 l 0,-${face.eyeR[1]} l -${face.eyeR[0] * 2 + 4},0 Z`} fill={body.color} />
           <line x1={e[0] - face.brow.length / 2} y1={e[1] - face.eyeR[1] - face.brow.above} x2={e[0] + face.brow.length / 2} y2={e[1] - face.eyeR[1] - face.brow.above - 3} stroke={face.brow.color} strokeWidth={face.brow.thick} strokeLinecap="round" />
         </g>
       ))}
       <path d={`M ${face.mouth[0] - face.mouthW / 2},${face.mouth[1]} q ${face.mouthW / 2},${face.mouthW * 0.5} ${face.mouthW},0`} fill="none" stroke={face.mouthColor} strokeWidth={5} strokeLinecap="round" />
+
+      <style>{`
+        @keyframes gw-leg { 0%,100%{transform:rotate(-15deg)} 50%{transform:rotate(15deg)} }
+        @keyframes gw-arm { 0%,100%{transform:rotate(9deg)} 50%{transform:rotate(-9deg)} }
+      `}</style>
     </svg>
   );
 }
