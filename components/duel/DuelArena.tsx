@@ -8,19 +8,9 @@ export type DuelArenaHandle = {
   strike: (x: number, y: number) => void;
 };
 
-// a canvas gradient texture, top->bottom
-function gradient(stops: [number, string][], w = 16, h = 256) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const g = c.getContext("2d");
-  if (!g) return c;
-  const grd = g.createLinearGradient(0, 0, 0, h);
-  for (const [o, col] of stops) grd.addColorStop(o, col);
-  g.fillStyle = grd;
-  g.fillRect(0, 0, w, h);
-  return c;
-}
+const DARK = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-dark.webp`);
+const LIT = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-lit.webp`);
+
 function noiseCanvas(size = 256) {
   const c = document.createElement("canvas");
   c.width = c.height = size;
@@ -37,10 +27,11 @@ function noiseCanvas(size = 256) {
 }
 
 /**
- * The duel arena (Pixi/WebGL). A living environment that is WARPED while Gloam believes the lie — a hot, red,
- * heat-hazed sky churning with embers — and HEALS as you teach the truth, cooling into a calm true night full of
- * fireflies and stars, the heat-haze settling. heal is 0 (lie reigns) .. 1 (truth won). strike() fires a unique
- * procedural burst of light. Procedural = instant, never the same, and runs on a cheap Chromebook. Budget-aware.
+ * The duel arena, built on Protégé's PAINTED valley (not procedural gradients). The valley is DARK while Gloam
+ * believes the lie — dim, cold, uneasy — and HEALS into its full painted colour as you teach, the lit layers
+ * glowing in. heal is 0 (lie) .. 1 (truth). Embers drift while warped; fireflies while healed. strike() fires a
+ * unique burst of light over the painting. The premium look comes from the painted art; the life comes from
+ * animating + lighting it. Budget-aware.
  */
 export const DuelArena = forwardRef<DuelArenaHandle, { className?: string }>(function DuelArena(_props, ref) {
   const host = useRef<HTMLDivElement>(null);
@@ -61,89 +52,68 @@ export const DuelArena = forwardRef<DuelArenaHandle, { className?: string }>(fun
 
       const budget = deviceBudget();
       const app = new PIXI.Application();
-      await app.init({ resizeTo: el, backgroundAlpha: 1, background: 0x05080a, antialias: false, resolution: Math.min(window.devicePixelRatio || 1, budget.resolution), autoDensity: true, preference: "webgl", powerPreference: "high-performance" });
+      await app.init({ resizeTo: el, backgroundAlpha: 1, background: 0x060a0c, antialias: false, resolution: Math.min(window.devicePixelRatio || 1, budget.resolution), autoDensity: true, preference: "webgl", powerPreference: "high-performance" });
       if (destroyed) return app.destroy(true);
       el.appendChild(app.canvas);
       app.canvas.style.position = "absolute";
       app.canvas.style.inset = "0";
 
-      const tex = (c: HTMLCanvasElement) => PIXI.Texture.from(c);
-      const warpTex = tex(gradient([[0, "#1a0604"], [0.42, "#7c1d0b"], [0.66, "#e0531a"], [0.82, "#f59120"], [1, "#2a0a04"]]));
-      const healTex = tex(gradient([[0, "#05070f"], [0.5, "#0a1430"], [0.78, "#123a4a"], [1, "#061018"]]));
+      const [darkTex, litTex] = await Promise.all([Promise.all(DARK.map((s) => PIXI.Assets.load(s))), Promise.all(LIT.map((s) => PIXI.Assets.load(s)))]);
+      if (destroyed) return app.destroy(true);
 
-      const sky = new PIXI.Container();
-      app.stage.addChild(sky);
-      const warp = new PIXI.Sprite(warpTex);
-      const heal = new PIXI.Sprite(healTex);
-      sky.addChild(warp);
-      sky.addChild(heal);
+      const world = new PIXI.Container();
+      app.stage.addChild(world);
+      const darkWorld = new PIXI.Container();
+      const litWorld = new PIXI.Container();
+      world.addChild(darkWorld);
+      world.addChild(litWorld);
+      const darkSprites = darkTex.map((t) => {
+        const s = new PIXI.Sprite(t);
+        s.anchor.set(0.5);
+        darkWorld.addChild(s);
+        return s;
+      });
+      const litSprites = litTex.map((t) => {
+        const s = new PIXI.Sprite(t);
+        s.anchor.set(0.5);
+        litWorld.addChild(s);
+        return s;
+      });
 
-      // stars (only in the healed night)
-      const stars = new PIXI.Container();
-      app.stage.addChild(stars);
-      for (let i = 0; i < Math.round(90 * budget.particles); i++) {
-        const s = new PIXI.Graphics();
-        s.circle(0, 0, Math.random() < 0.85 ? 1 : 1.8).fill(0xdfeaff);
-        s.position.set(Math.random(), Math.random()); // normalized; placed in fit()
-        stars.addChild(s);
-      }
+      // a cold corruption tint over the dark world while the lie reigns
+      const corrupt = new PIXI.Graphics();
+      corrupt.blendMode = "multiply";
+      world.addChild(corrupt);
 
-      // horizon silhouette
-      const horizon = new PIXI.Graphics();
-      app.stage.addChild(horizon);
-
-      // heat-haze displacement (strong when warped)
-      const disp = new PIXI.Sprite(tex(noiseCanvas()));
+      // subtle heat-haze/unease while warped
+      const disp = new PIXI.Sprite(PIXI.Texture.from(noiseCanvas()));
       disp.renderable = false;
       disp.scale.set(3);
       app.stage.addChild(disp);
       const dispF = new PIXI.DisplacementFilter({ sprite: disp, scale: 0 });
-      sky.filters = [dispF];
+      world.filters = [dispF];
 
-      // particle field: embers rise when warped, fireflies drift when healed
       const parts = new PIXI.Container();
       app.stage.addChild(parts);
-      const bloom = new AdvancedBloomFilter({ threshold: 0.4, bloomScale: 0.9, blur: 8, quality: 4 });
-      parts.filters = [bloom];
+      parts.filters = [new AdvancedBloomFilter({ threshold: 0.45, bloomScale: 0.8, blur: 7, quality: 4 })];
       const pool: { g: InstanceType<typeof PIXI.Graphics>; vx: number; vy: number; life: number; max: number; ember: boolean }[] = [];
-      const PCAP = Math.round(120 * budget.particles);
+      const PCAP = Math.round(110 * budget.particles);
 
-      // the strike layer
       const fx = new PIXI.Container();
       app.stage.addChild(fx);
-      fx.filters = [new AdvancedBloomFilter({ threshold: 0.3, bloomScale: 1.4, blur: 10, quality: 4 })];
-
-      const vignette = new PIXI.Graphics();
-      app.stage.addChild(vignette);
-
-      let H = 0; // current heal 0..1
-      let target = 0;
+      fx.filters = [new AdvancedBloomFilter({ threshold: 0.3, bloomScale: 1.5, blur: 10, quality: 4 })];
 
       const fit = () => {
         const W = app.screen.width;
         const Ht = app.screen.height;
-        for (const s of [warp, heal]) {
-          s.width = W;
-          s.height = Ht;
+        for (const s of [...darkSprites, ...litSprites]) {
+          const sc = Math.max(W / s.texture.width, Ht / s.texture.height);
+          s.scale.set(sc);
+          s.position.set(W / 2, Ht / 2);
         }
-        stars.children.forEach((s) => {
-          const g = s as InstanceType<typeof PIXI.Graphics>;
-          // keep a stable per-star position using its stored normalized coords
-          const nx = (g as unknown as { _nx?: number })._nx ?? ((g as unknown as { _nx?: number })._nx = Math.random());
-          const ny = (g as unknown as { _ny?: number })._ny ?? ((g as unknown as { _ny?: number })._ny = Math.random() * 0.7);
-          g.position.set(nx * W, ny * Ht);
-        });
-        horizon.clear();
-        horizon.moveTo(0, Ht * 0.78);
-        for (let x = 0; x <= W; x += 40) horizon.lineTo(x, Ht * 0.78 + Math.sin(x * 0.01) * 10 - (x % 120 === 0 ? 24 : 0));
-        horizon.lineTo(W, Ht);
-        horizon.lineTo(0, Ht);
-        horizon.fill(0x04070a);
         disp.position.set(W / 2, Ht / 2);
-        vignette.clear();
-        vignette.rect(0, 0, W, Ht).fill(0x000000);
-        vignette.setMask?.({ mask: undefined });
-        vignette.alpha = 0; // we fake vignette with a radial sprite instead (kept simple)
+        corrupt.clear();
+        corrupt.rect(0, 0, W, Ht).fill(0x6a2a2a);
       };
       fit();
       const onResize = () => fit();
@@ -151,96 +121,76 @@ export const DuelArena = forwardRef<DuelArenaHandle, { className?: string }>(fun
 
       const spawn = (ember: boolean) => {
         if (pool.length >= PCAP) return;
-        const g = new PIXI.Graphics();
-        const r = ember ? 1 + Math.random() * 2 : 1.5 + Math.random() * 2;
-        g.circle(0, 0, r).fill(ember ? 0xff7a2a : 0xd6ee8a);
         const W = app.screen.width;
         const Ht = app.screen.height;
-        g.position.set(Math.random() * W, ember ? Ht * (0.6 + Math.random() * 0.4) : Math.random() * Ht);
+        const g = new PIXI.Graphics();
+        const r = ember ? 1 + Math.random() * 1.8 : 1.4 + Math.random() * 1.8;
+        g.circle(0, 0, r).fill(ember ? 0xff7a2a : 0xd6ee8a);
+        g.position.set(Math.random() * W, ember ? Ht * (0.55 + Math.random() * 0.45) : Math.random() * Ht);
         parts.addChild(g);
-        pool.push({ g, vx: (Math.random() - 0.5) * (ember ? 20 : 12), vy: ember ? -30 - Math.random() * 50 : (Math.random() - 0.5) * 14, life: 0, max: 2 + Math.random() * 3, ember });
+        pool.push({ g, vx: (Math.random() - 0.5) * (ember ? 16 : 10), vy: ember ? -26 - Math.random() * 44 : (Math.random() - 0.5) * 12, life: 0, max: 2 + Math.random() * 3, ember });
       };
 
+      let H = 0;
+      let target = 0;
       let t = 0;
       const tick = (tk: { deltaMS: number }) => {
         const dt = tk.deltaMS / 1000;
         t += dt;
         H += (target - H) * Math.min(1, dt * 2.2);
-        warp.alpha = 1 - H;
-        heal.alpha = H;
-        stars.alpha = Math.max(0, H * 1.1 - 0.1);
-        dispF.scale.x = dispF.scale.y = (1 - H) * 34 + Math.sin(t * 2) * (1 - H) * 6;
+        litWorld.alpha = H;
+        corrupt.alpha = (1 - H) * 0.4;
+        dispF.scale.x = dispF.scale.y = (1 - H) * 10 + Math.sin(t * 2) * (1 - H) * 3;
         disp.position.set(app.screen.width / 2 + Math.sin(t * 1.3) * 12, app.screen.height / 2 + Math.cos(t) * 12);
 
-        // spawn embers while warped, fireflies while healed
-        if (Math.random() < (1 - H) * 0.9) spawn(true);
+        if (Math.random() < (1 - H) * 0.8) spawn(true);
         if (Math.random() < H * 0.5) spawn(false);
         for (let i = pool.length - 1; i >= 0; i--) {
           const p = pool[i];
           p.life += dt;
           p.g.position.x += p.vx * dt;
           p.g.position.y += p.vy * dt;
-          const k = p.life / p.max;
-          p.g.alpha = Math.sin(Math.min(1, k) * Math.PI) * (p.ember ? 0.9 : 0.8);
+          p.g.alpha = Math.sin(Math.min(1, p.life / p.max) * Math.PI) * (p.ember ? 0.85 : 0.8);
           if (p.life >= p.max) {
             p.g.destroy();
             pool.splice(i, 1);
           }
         }
-        api.current.setHeal = (v: number) => {
-          target = Math.max(0, Math.min(1, v));
-        };
       };
       app.ticker.add(tick);
       api.current.setHeal = (v: number) => {
         target = Math.max(0, Math.min(1, v));
       };
 
-      // a unique procedural burst of light at (x,y) in screen fraction
       api.current.strike = (fx0: number, fy0: number) => {
-        const W = app.screen.width;
-        const Ht = app.screen.height;
-        const cx = fx0 * W;
-        const cy = fy0 * Ht;
-        const hue = 0xffe6a8;
+        const cx = fx0 * app.screen.width;
+        const cy = fy0 * app.screen.height;
+        const cont = new PIXI.Container();
+        cont.position.set(cx, cy);
+        fx.addChild(cont);
         const seed = Math.random();
-        const rays = 6 + Math.floor(seed * 10);
+        const rays = 7 + Math.floor(seed * 9);
         for (let i = 0; i < rays; i++) {
           const g = new PIXI.Graphics();
           const ang = (i / rays) * Math.PI * 2 + seed * 6;
-          const len = 120 + Math.random() * 240;
-          g.moveTo(cx, cy);
-          g.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len).stroke({ color: hue, width: 2 + Math.random() * 3, alpha: 0.9 });
-          fx.addChild(g);
-          const grow = { s: 0.2 };
-          const start = t;
-          const anim = () => {
-            const k = (t - start) / 0.6;
-            g.alpha = Math.max(0, 1 - k);
-            g.scale.set(0.2 + k * 1.2);
-            g.position.set(cx - cx * g.scale.x + cx, cy - cy * g.scale.y + cy);
-            if (k >= 1) {
-              g.destroy();
-              app.ticker.remove(anim);
-            }
-          };
-          void grow;
-          app.ticker.add(anim);
+          const len = 110 + Math.random() * 230;
+          g.moveTo(0, 0).lineTo(Math.cos(ang) * len, Math.sin(ang) * len).stroke({ color: 0xffe6a8, width: 2 + Math.random() * 3, alpha: 0.95 });
+          cont.addChild(g);
         }
-        const flashG = new PIXI.Graphics();
-        flashG.circle(cx, cy, 60).fill({ color: 0xffffff, alpha: 0.9 });
-        fx.addChild(flashG);
-        const fs = t;
-        const fa = () => {
-          const k = (t - fs) / 0.5;
-          flashG.alpha = Math.max(0, 0.9 - k);
-          flashG.scale.set(1 + k * 2);
+        const flash = new PIXI.Graphics();
+        flash.circle(0, 0, 54).fill({ color: 0xffffff, alpha: 0.95 });
+        cont.addChild(flash);
+        const start = t;
+        const anim = () => {
+          const k = (t - start) / 0.6;
+          cont.alpha = Math.max(0, 1 - k);
+          cont.scale.set(0.25 + k * 1.3);
           if (k >= 1) {
-            flashG.destroy();
-            app.ticker.remove(fa);
+            cont.destroy({ children: true });
+            app.ticker.remove(anim);
           }
         };
-        app.ticker.add(fa);
+        app.ticker.add(anim);
       };
 
       cleanup = () => {
