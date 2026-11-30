@@ -12,10 +12,10 @@ import { GloamSprite } from "./GloamSprite";
  * Painted art + 2D, so it stays gorgeous on a cheap Chromebook and a board's audit survives.
  */
 
-const MAP_W = 2560;
-const MAP_H = 1600;
+const MAP_W = 3072;
+const MAP_H = 1740;
 
-type Kind = "shrine" | "chest" | "cave" | "foe";
+type Kind = "shrine" | "chest" | "cave" | "foe" | "door";
 interface WObj {
   id: string;
   x: number;
@@ -24,25 +24,41 @@ interface WObj {
   title: string;
   h: number;
 }
+// placed across the wider world: an open meadow on the left, the deep forest on the right
 const OBJECTS: WObj[] = [
-  { id: "p1", x: 620, y: 520, kind: "shrine", title: "A Crooked World", h: 150 },
-  { id: "chest1", x: 1040, y: 860, kind: "chest", title: "a chest", h: 120 },
-  { id: "foe1", x: 1460, y: 560, kind: "foe", title: "a doubt in the dark", h: 150 },
-  { id: "p2", x: 1780, y: 1060, kind: "shrine", title: "The Long Dark", h: 150 },
-  { id: "cave1", x: 2160, y: 720, kind: "cave", title: "the deep cave", h: 230 },
-  { id: "p3", x: 1180, y: 1280, kind: "shrine", title: "The Campfire Lie", h: 150 },
+  { id: "p1", x: 560, y: 660, kind: "shrine", title: "A Crooked World", h: 150 },
+  { id: "chest1", x: 1000, y: 1060, kind: "chest", title: "a chest", h: 120 },
+  { id: "foe1", x: 1560, y: 740, kind: "foe", title: "a doubt in the dark", h: 150 },
+  { id: "door1", x: 1980, y: 520, kind: "door", title: "a weathered door", h: 150 },
+  { id: "p2", x: 2200, y: 1200, kind: "shrine", title: "The Long Dark", h: 150 },
+  { id: "cave1", x: 2520, y: 820, kind: "cave", title: "the deep cave", h: 230 },
+  { id: "p3", x: 2800, y: 1400, kind: "shrine", title: "The Campfire Lie", h: 150 },
 ];
 const SHRINE_SRC = "/art/senior/shrine.webp";
 const srcOf = (k: Kind) => (k === "shrine" ? SHRINE_SRC : `/art/senior/props/${k}.webp`);
-const PROMPT: Record<Kind, string> = { shrine: "Enter to visit", chest: "Enter to open", cave: "Enter to enter", foe: "Enter to face it" };
+const PROMPT: Record<Kind, string> = { shrine: "Enter to visit", chest: "Enter to open", cave: "Enter to enter", foe: "Enter to face it", door: "Enter to open" };
 
-// trees + bushes scattered to walk among (deterministic, so no SSR mismatch)
-const SCENERY = Array.from({ length: 34 }, (_, i) => {
-  const r = (i * 2654435761) >>> 0;
-  return { x: 120 + ((r >>> 3) % (MAP_W - 240)), y: 180 + ((r >>> 11) % (MAP_H - 260)), bush: i % 3 === 0, h: i % 3 === 0 ? 70 : 150 + ((r >>> 17) % 90), flip: i % 2 === 0 };
-});
+// trees + bushes to walk among (deterministic, so no SSR mismatch): sparse meadow on the left, dense pines on the right
+const mote32 = (n: number) => (n * 2654435761) >>> 0;
+const SCENERY = [
+  ...Array.from({ length: 40 }, (_, i) => {
+    const r = mote32(i + 1);
+    const x = 120 + ((r >>> 3) % (MAP_W - 240));
+    const bush = i % 4 === 0;
+    return { x, y: 180 + ((r >>> 11) % (MAP_H - 260)), bush, h: bush ? 70 : (x > MAP_W * 0.52 ? 170 : 135) + ((r >>> 17) % 80), flip: i % 2 === 0 };
+  }),
+  // an extra thicket of pines crowding the forest half
+  ...Array.from({ length: 18 }, (_, i) => {
+    const r = mote32(i + 101);
+    const x = Math.round(MAP_W * 0.54) + ((r >>> 5) % Math.round(MAP_W * 0.42));
+    return { x, y: 180 + ((r >>> 13) % (MAP_H - 260)), bush: false, h: 165 + ((r >>> 19) % 95), flip: i % 2 === 1 };
+  }),
+];
 
 const hit = (vec: { x: number; y: number }) => `${vec.x},${vec.y}`;
+
+// where Gloam wakes: an open spot in the meadow, clear of every place
+const START = { x: 820, y: 900 };
 
 // fireflies that burst outward when the camera dives into a place
 const BURST = Array.from({ length: 20 }, (_, i) => ({ a: (i * 360) / 20, d: 120 + (i % 4) * 44, s: 4 + (i % 3) * 2 }));
@@ -51,7 +67,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [vw, setVw] = useState(1280);
   const [vh, setVh] = useState(720);
-  const [g, setG] = useState({ x: MAP_W / 2, y: MAP_H / 2 });
+  const [g, setG] = useState({ x: START.x, y: START.y });
   const [walking, setWalking] = useState(false);
   const [near, setNear] = useState<WObj | null>(null);
   const [entering, setEntering] = useState<WObj | null>(null);
@@ -60,7 +76,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const [intro, setIntro] = useState(true);
   const keys = useRef<Set<string>>(new Set());
   const target = useRef<{ x: number; y: number } | null>(null);
-  const pos = useRef({ x: MAP_W / 2, y: MAP_H / 2 });
+  const pos = useRef({ x: START.x, y: START.y });
   const reduced = useRef(false);
 
   useEffect(() => {

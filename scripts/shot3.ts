@@ -19,19 +19,17 @@ async function main() {
   await p.waitForTimeout(1600);
   await p.locator('[role="application"]').focus();
 
-  // --- roam shot: camera-follow + scenery as Gloam walks ---
+  // --- roam shot: walk right, deep into the forest half, to show the bigger world ---
   await shoot("world-start.png");
   await p.keyboard.down("ArrowRight");
-  await p.keyboard.down("ArrowUp");
-  await p.waitForTimeout(650);
+  await p.waitForTimeout(2000);
   await shoot("world-roam.png");
   await p.keyboard.up("ArrowRight");
-  await p.keyboard.up("ArrowUp");
 
-  // --- interaction: fresh load => Gloam dead-centre, so the chest (world 1040,860) is at screen (400,420) ---
+  // --- interaction: fresh load => Gloam at START(820,900), so the chest(1000,1060) is at screen ~(820,520) ---
   await load();
-  await p.mouse.click(400, 420);
-  await p.waitForTimeout(1900); // Gloam walks there and stops on it
+  await p.mouse.click(820, 520);
+  await p.waitForTimeout(2100); // Gloam walks there and stops on it
   await shoot("world-near.png"); // prompt showing
   await p.locator('[role="application"]').focus();
   await p.keyboard.press("Enter");
