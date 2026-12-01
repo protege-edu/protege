@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, Reorder } from "motion/react";
 import { GloamSprite } from "@/components/world/GloamSprite";
@@ -64,6 +64,30 @@ export default function LessonPage() {
     setShowBurst(true);
   };
 
+  // parallax: the painted valley layers drift against each other (slow idle sway + cursor), imperatively so there
+  // are no per-frame re-renders.
+  const layerRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const mouse = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    let t = 0;
+    let last = 0;
+    const loop = (ts: number) => {
+      const dt = last ? (ts - last) / 1000 : 0;
+      last = ts;
+      t += dt;
+      const px = reduce ? 0 : Math.sin(t * 0.3) * 0.4 + mouse.current.x * 0.6;
+      const py = reduce ? 0 : Math.cos(t * 0.24) * 0.25 + mouse.current.y * 0.5;
+      layerRefs.current.forEach((el, k) => {
+        if (el) el.style.transform = `translate(${px * (k + 1) * 9}px, ${py * (k + 1) * 7}px) scale(1.16)`;
+      });
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   const tapWord = (i: number) => {
     if (phase !== "m1tap") return;
     if (i === LIE_WRONG) {
@@ -105,9 +129,24 @@ export default function LessonPage() {
   };
 
   return (
-    <div data-age-style="senior" lang="en" className="relative h-dvh w-full overflow-hidden bg-[#070d0c] text-ink">
+    <div
+      data-age-style="senior"
+      lang="en"
+      className="relative h-dvh w-full overflow-hidden bg-[#070d0c] text-ink"
+      onMouseMove={(e) => (mouse.current = { x: (e.clientX / window.innerWidth - 0.5) * 2, y: (e.clientY / window.innerHeight - 0.5) * 2 })}
+    >
       {[0, 1, 2, 3].map((k) => (
-        <img key={k} src={`/art/senior/valley-${k}-lit.webp`} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+        <img
+          key={k}
+          ref={(el) => {
+            layerRefs.current[k] = el;
+          }}
+          src={`/art/senior/valley-${k}-lit.webp`}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ willChange: "transform" }}
+        />
       ))}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 110% at 50% 38%, transparent 40%, rgb(5 10 9 / 0.78) 100%)" }} />
       {FLIES.map((f, i) => (
