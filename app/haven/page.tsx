@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Haven } from "@/components/haven/Haven";
+import { Expedition } from "@/components/haven/Expedition";
 
 /**
  * The Haven — isolated dev route. Grow a sanctuary of light with fireflies earned by teaching. Now with an
@@ -18,6 +19,8 @@ export default function HavenPage() {
   return (
     <div data-age-style="senior" lang="en" className="relative h-dvh w-full overflow-hidden bg-[#05080a] text-ink">
       <Haven mode={mode} canPlace={(m) => flies >= COST[m]} onPlace={(m) => setFlies((f) => f - COST[m])} onProduce={(n) => setFlies((f) => f + n)} />
+
+      <Expedition onReward={(n) => setFlies((f) => f + n)} />
 
       <div className="pointer-events-none absolute left-5 top-5 z-10 flex items-center gap-2 rounded-full border border-[#6b5836]/50 bg-[#0c120e]/80 px-4 py-2 backdrop-blur">
         <span className="text-lg" style={{ color: "#d6ee8a" }}>

@@ -228,10 +228,10 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
         live.current.onPlace(m);
       });
 
-      // gardens pay out fireflies on a steady tick
-      const prodTimer = setInterval(() => {
-        if (gardens.length > 0) live.current.onProduce(gardens.length);
-      }, 2000);
+      // gardens pay out VERY slowly, so it feels like a real investment, not free money (~6 fireflies / hour each,
+      // accumulated so fractions aren't lost). The real payoff is offline, once the Haven persists across a year.
+      let prodAccum = 0;
+      const PER_GARDEN_PER_SEC = 6 / 3600;
 
       const tick = (tk: { deltaMS: number }) => {
         const dt = tk.deltaMS / 1000;
@@ -242,6 +242,15 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
         const base = Math.hypot(app.screen.width, app.screen.height) / 512;
         fog.scale.set(base * (2.4 - tide * 1.7));
         fog.alpha = 0.6 + tide * 0.4;
+        // gardens pay out, very slowly
+        if (gardens.length) {
+          prodAccum += gardens.length * PER_GARDEN_PER_SEC * dt;
+          if (prodAccum >= 1) {
+            const n = Math.floor(prodAccum);
+            prodAccum -= n;
+            live.current.onProduce(n);
+          }
+        }
         // gardens breathe out fireflies
         if (gardens.length && Math.random() < 0.4) {
           const gd = gardens[Math.floor(Math.random() * gardens.length)];
@@ -270,7 +279,6 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
       cleanup = () => {
         window.removeEventListener("resize", onResize);
         app.ticker.remove(tick);
-        clearInterval(prodTimer);
         app.destroy(true, { children: true });
       };
     })();
