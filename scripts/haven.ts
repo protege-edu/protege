@@ -8,14 +8,16 @@ async function main() {
   const shoot = (n: string) => p.screenshot({ path: path.join(process.cwd(), "screenshots", n) });
   await p.goto("http://localhost:3000/haven", { waitUntil: "domcontentloaded", timeout: 60000 });
   await p.waitForTimeout(2600);
-  await shoot("haven-start.png");
-  await p.waitForTimeout(9000); // let the dark tide creep in
-  await shoot("haven-tide.png");
-  const spots = [[320, 440], [900, 420], [560, 540], [1000, 300], [200, 320]];
-  for (const [x, y] of spots) { await p.mouse.click(x, y); await p.waitForTimeout(600); }
-  await p.waitForTimeout(700);
-  await shoot("haven-grown.png"); // dark pushed back, sanctuary lit
+  // place 2 lanterns (default mode)
+  await p.mouse.click(360, 440); await p.waitForTimeout(500);
+  await p.mouse.click(920, 400); await p.waitForTimeout(500);
+  // switch to gardens, plant a couple
+  await p.locator('button:has-text("Garden")').click();
+  await p.mouse.click(560, 520); await p.waitForTimeout(500);
+  await p.mouse.click(250, 350); await p.waitForTimeout(500);
+  await p.waitForTimeout(5000); // gardens produce fireflies + emit
+  await shoot("haven-econ.png");
   await b.close();
-  console.log("wrote haven-start / tide / grown");
+  console.log("wrote haven-econ");
 }
 void main();
