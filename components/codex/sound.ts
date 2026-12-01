@@ -75,6 +75,25 @@ export function flare() {
   tone(110, 0, 0.9, 0.05, "sine");
 }
 
+/** a soft gold tick when a card snaps into its right place */
+export function lock() {
+  tone(880.0, 0, 0.16, 0.045, "triangle"); // A5
+  tone(1318.51, 0.035, 0.2, 0.03, "sine"); // E6
+}
+
+/** a bright thread landing when two ideas connect — a quick rising pair + a shimmer */
+export function connect() {
+  tone(587.33, 0.0, 0.3, 0.055, "triangle"); // D5
+  tone(880.0, 0.07, 0.34, 0.045, "sine"); // A5
+  noise(0.0, 0.22, 0.022, 4200, 8000);
+}
+
+/** a soft, low "not that one" — never harsh, never a buzzer */
+export function miss() {
+  tone(174.61, 0.0, 0.17, 0.055, "sine"); // F3
+  tone(130.81, 0.03, 0.2, 0.045, "sine"); // C3
+}
+
 /** the warm, understated chord when the truth is written (lantern-gold, not a slot-machine jingle) */
 export function resolve() {
   // a quiet rising fifth + octave, like an idea landing

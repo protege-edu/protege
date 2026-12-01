@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, Reorder } from "motion/react";
 import { GloamSprite } from "@/components/world/GloamSprite";
 import { EurekaBurst } from "@/components/teach/EurekaBurst";
+import * as sfx from "@/components/codex/sound";
 
 /**
  * A whole mini-lesson in one loop (isolated dev route) — the vision, connected. You teach one concept with a
@@ -92,10 +93,12 @@ export default function LessonPage() {
   const tapWord = (i: number) => {
     if (phase !== "m1tap") return;
     if (i === LIE_WRONG) {
+      sfx.strike();
       setCaught(i);
       say("…clouds don't get tired? okay. then WHY does the rain actually fall? tell me.", "rattled");
       setPhase("m1fix");
     } else {
+      sfx.miss();
       setWrongTap((n) => n + 1);
       say("no, that bit's fine. keep looking.", "smug");
     }
@@ -114,7 +117,10 @@ export default function LessonPage() {
 
   const onReorder = (next: Card[]) => {
     if (phase !== "m2order") return;
+    const before = cards.filter((c, i) => c.id === i).length;
+    const after = next.filter((c, i) => c.id === i).length;
     setCards(next);
+    if (after > before) sfx.lock(); // a card just landed in its right slot
     if (next.every((c, i) => c.id === i)) {
       say("that's the cycle! last thing — why do the clouds form way up high?", "glad");
       setPhase("m2fix");

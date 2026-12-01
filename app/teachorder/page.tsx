@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion, Reorder } from "motion/react";
 import { GloamSprite } from "@/components/world/GloamSprite";
+import * as sfx from "@/components/codex/sound";
 
 /**
  * Teaching move #2 — "order the steps". Gloam dropped its cards and the water cycle is jumbled; you DRAG the stages
@@ -31,7 +32,10 @@ export default function TeachOrderPage() {
 
   const onReorder = (next: Card[]) => {
     if (phase !== "order") return;
+    const before = cards.filter((c, i) => c.id === i).length;
+    const after = next.filter((c, i) => c.id === i).length;
     setCards(next);
+    if (after > before) sfx.lock();
     if (next.every((c, i) => c.id === i)) {
       setEmotion("glad");
       setGloam("YES — that's it, that's the water cycle! …okay but tell me ONE thing: why do the clouds form way up high and not down here?");
