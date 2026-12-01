@@ -1,0 +1,189 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, Reorder } from "motion/react";
+import { GloamSprite } from "@/components/world/GloamSprite";
+
+/**
+ * A whole mini-lesson in one loop (isolated dev route) — the vision, connected. You teach one concept with a
+ * VARIED move (catch-the-lie: tap), a candle lights, then another concept with another move (order-the-steps:
+ * drag), a second candle lights — and the fireflies you earn FLOW INTO YOUR HAVEN (written to its save). Teaching
+ * (varied, not just typing) → candles → fireflies → the reward you actually want. One topic: the water cycle.
+ */
+
+const LIE = "Rain falls because the clouds get too TIRED to hold the water.".split(" ");
+const LIE_WRONG = LIE.findIndex((w) => w.replace(/[^A-Za-z]/g, "") === "TIRED");
+const LIE_KEYS = ["heav", "big", "droplet", "grow", "weight", "condens", "cool", "merge"];
+
+type Card = { id: number; text: string };
+const STEPS = [
+  { id: 0, text: "The Sun heats the water and it rises as vapor." },
+  { id: 1, text: "The vapor cools up high and gathers into clouds." },
+  { id: 2, text: "The droplets grow heavy and rain falls down." },
+  { id: 3, text: "The water collects in rivers and runs to the sea." },
+];
+const STEP_START: Card[] = [STEPS[2], STEPS[0], STEPS[3], STEPS[1]];
+const STEP_KEYS = ["cool", "cold", "condens", "temperature", "colder", "chill"];
+
+const FLIES = Array.from({ length: 16 }, (_, i) => ({ x: 6 + ((i * 83) % 88), y: 8 + ((i * 47) % 70), d: 3 + (i % 4), delay: (i % 6) * 0.5 }));
+const REWARD = 18;
+
+type Phase = "m1tap" | "m1fix" | "m2order" | "m2fix" | "reward";
+
+function creditHaven(n: number) {
+  try {
+    const raw = localStorage.getItem("protege-haven-v1");
+    const s = raw ? JSON.parse(raw) : { flies: 0, lanterns: [], gardens: [], groves: [] };
+    s.flies = (s.flies ?? 0) + n;
+    s.lastSeen = Date.now();
+    localStorage.setItem("protege-haven-v1", JSON.stringify(s));
+  } catch {
+    /* no storage */
+  }
+}
+
+export default function LessonPage() {
+  const [phase, setPhase] = useState<Phase>("m1tap");
+  const [caught, setCaught] = useState<number | null>(null);
+  const [cards, setCards] = useState<Card[]>(STEP_START);
+  const [input, setInput] = useState("");
+  const [candles, setCandles] = useState(0);
+  const [gloam, setGloam] = useState("okay, the water cycle. rain falls because the clouds get too TIRED to hold the water. …right?");
+  const [emotion, setEmotion] = useState<"smug" | "rattled" | "glad" | "eureka">("smug");
+
+  const say = (t: string, e: typeof emotion) => {
+    setGloam(t);
+    setEmotion(e);
+  };
+
+  const tapWord = (i: number) => {
+    if (phase !== "m1tap") return;
+    if (i === LIE_WRONG) {
+      setCaught(i);
+      say("…clouds don't get tired? okay. then WHY does the rain actually fall? tell me.", "rattled");
+      setPhase("m1fix");
+    } else say("no, that bit's fine. keep looking.", "smug");
+  };
+
+  const fix1 = () => {
+    if (input.trim().length < 8) return;
+    if (LIE_KEYS.some((k) => input.toLowerCase().includes(k))) {
+      setCandles(1);
+      setInput("");
+      say("OH — the droplets grow HEAVY until they fall. one candle lit. now, my cards are jumbled…", "glad");
+      setPhase("m2order");
+    } else say("hmm, that's not the real reason yet. what happens to the little droplets?", "rattled");
+  };
+
+  const onReorder = (next: Card[]) => {
+    if (phase !== "m2order") return;
+    setCards(next);
+    if (next.every((c, i) => c.id === i)) {
+      say("that's the cycle! last thing — why do the clouds form way up high?", "glad");
+      setPhase("m2fix");
+    }
+  };
+
+  const fix2 = () => {
+    if (input.trim().length < 8) return;
+    if (STEP_KEYS.some((k) => input.toLowerCase().includes(k))) {
+      setCandles(2);
+      creditHaven(REWARD);
+      say("it's COLDER up high, so the vapor cools into clouds. …I actually get it now.", "eureka");
+      setPhase("reward");
+    } else say("not quite — what's different about being high up? (temperature…)", "glad");
+  };
+
+  return (
+    <div data-age-style="senior" lang="en" className="relative h-dvh w-full overflow-hidden bg-[#070d0c] text-ink">
+      {[0, 1, 2, 3].map((k) => (
+        <img key={k} src={`/art/senior/valley-${k}-lit.webp`} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+      ))}
+      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 110% at 50% 38%, transparent 40%, rgb(5 10 9 / 0.78) 100%)" }} />
+      {FLIES.map((f, i) => (
+        <span key={i} aria-hidden className="ls-fly pointer-events-none absolute rounded-full" style={{ left: `${f.x}%`, top: `${f.y}%`, width: 4, height: 4, background: "#d6ee8a", boxShadow: "0 0 10px 3px #d6ee8a", animationDuration: `${f.d}s`, animationDelay: `${f.delay}s` }} />
+      ))}
+
+      {/* candle meter */}
+      <div className="absolute left-1/2 top-5 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#6b5836]/50 bg-[#0c120e]/80 px-5 py-2 backdrop-blur">
+        {[0, 1].map((i) => (
+          <motion.span key={i} animate={{ color: candles > i ? "#f4c66a" : "#45505f", textShadow: candles > i ? "0 0 12px rgba(244,198,106,.8)" : "none" }} className="text-xl leading-none">
+            ✦
+          </motion.span>
+        ))}
+        <span className="text-xs text-ink-dim">the water cycle</span>
+      </div>
+
+      {/* Gloam */}
+      <div className="absolute bottom-6 left-6 z-10 flex items-end gap-3">
+        <motion.div animate={emotion === "eureka" ? { scale: [1, 1.12, 1] } : {}} transition={{ duration: 0.5 }} className="shrink-0 drop-shadow-[0_12px_16px_rgb(0_0_0/0.6)]">
+          <GloamSprite height={138} walking={false} />
+        </motion.div>
+        <AnimatePresence mode="wait">
+          <motion.div key={gloam} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-8 max-w-sm rounded-2xl rounded-bl-sm border border-line bg-panel/95 px-4 py-2.5 shadow-xl">
+            <p className={`text-sm leading-snug ${emotion === "eureka" ? "text-lantern" : "text-ink"}`}>{gloam}</p>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <div className="absolute left-1/2 top-[14%] z-10 w-full max-w-xl -translate-x-1/2 px-5 text-center">
+        <AnimatePresence mode="wait">
+          <motion.p key={phase} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="title mb-4 text-lg italic text-[#e8e0cf] drop-shadow-[0_2px_10px_rgb(0_0_0/0.8)]">
+            {phase === "m1tap" ? "Gloam's got it wrong. Tap the mistake." : phase === "m1fix" ? "You caught it — now tell it the truth." : phase === "m2order" ? "Drag the water cycle into order." : phase === "m2fix" ? "Explain the last link." : "The lesson is done."}
+          </motion.p>
+        </AnimatePresence>
+
+        {/* move 1: catch the lie */}
+        {(phase === "m1tap" || phase === "m1fix") && (
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
+            {LIE.map((w, i) => (
+              <button key={i} onClick={() => tapWord(i)} disabled={phase !== "m1tap"} className={`title rounded-lg px-1.5 text-xl italic transition ${caught === i ? "bg-[#7a1f26]/30 text-[#d98b8b] line-through decoration-[#d98b8b] decoration-2" : "text-[#e8e0cf]"} ${phase === "m1tap" ? "hover:bg-white/10" : "cursor-default"}`}>
+                {w}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* move 2: order the steps */}
+        {(phase === "m2order" || phase === "m2fix") && (
+          <Reorder.Group axis="y" values={cards} onReorder={onReorder} className="flex flex-col gap-2">
+            {cards.map((c, i) => (
+              <Reorder.Item key={c.id} value={c} drag={phase === "m2order"} whileDrag={{ scale: 1.03 }} className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left shadow-lg backdrop-blur ${phase === "m2order" ? "cursor-grab border-[#6b5836]/60 bg-[#120f0a]/85" : c.id === i ? "border-lantern/50 bg-[#1a140a]/85" : "border-line bg-[#0c120e]/85"}`}>
+                <span className="title text-sm font-bold text-lantern/80">{i + 1}</span>
+                <span className="text-sm text-ink">{c.text}</span>
+              </Reorder.Item>
+            ))}
+          </Reorder.Group>
+        )}
+
+        {/* the one typed line per move */}
+        {(phase === "m1fix" || phase === "m2fix") && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-5 flex max-w-md items-center gap-2 rounded-full border border-[#6b5836]/50 bg-[#120f0a]/85 p-1.5 pl-5 backdrop-blur">
+            <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (phase === "m1fix" ? fix1() : fix2())} autoFocus placeholder={phase === "m1fix" ? "So why does rain really fall?" : "Why do clouds form up high?"} className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-dim/60 focus:outline-none" />
+            <button onClick={() => (phase === "m1fix" ? fix1() : fix2())} disabled={input.trim().length < 8} className="rounded-full bg-lantern px-5 py-2 text-sm font-bold text-[#201604] transition hover:brightness-105 disabled:opacity-40">
+              Teach
+            </button>
+          </motion.div>
+        )}
+
+        {/* reward → the Haven */}
+        {phase === "reward" && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center">
+            <p className="title text-2xl italic text-lantern drop-shadow-[0_2px_14px_rgb(0_0_0/0.8)]">Both candles lit.</p>
+            <p className="mt-2 text-sm text-ink-dim">You taught the water cycle — and earned {REWARD} ✦ for your Haven.</p>
+            <Link href="/haven" className="mt-5 rounded-full bg-lantern px-6 py-2.5 text-sm font-bold text-[#201604] transition hover:brightness-105">
+              Go tend your Haven →
+            </Link>
+          </motion.div>
+        )}
+      </div>
+
+      <style>{`
+        @keyframes ls-fly { 0%,100%{transform:translate(0,0);opacity:.35} 50%{transform:translate(12px,-16px);opacity:.9} }
+        .ls-fly { animation-name: ls-fly; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+        @media (prefers-reduced-motion: reduce){ .ls-fly { animation: none !important } }
+      `}</style>
+    </div>
+  );
+}
