@@ -99,18 +99,26 @@ export default function TeachMovePage() {
         </AnimatePresence>
 
         {/* the sentence, as tappable chips */}
-        <motion.div animate={wrongTap ? { x: [0, -6, 6, 0] } : {}} transition={{ duration: 0.3 }} className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
+        <motion.div animate={wrongTap ? { x: [0, -7, 7, -5, 5, 0] } : {}} transition={{ duration: 0.38 }} className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2">
           {LIE.map((w, i) => {
             const isCaught = caught === i;
+            const live = phase === "lie";
             return (
-              <button
+              <motion.button
                 key={i}
                 onClick={() => tapWord(i)}
-                disabled={phase !== "lie"}
-                className={`title rounded-lg px-1.5 text-xl italic transition sm:text-2xl ${isCaught ? "bg-[#7a1f26]/30 text-[#d98b8b] line-through decoration-[#d98b8b] decoration-2" : "text-[#e8e0cf]"} ${phase === "lie" ? "hover:bg-white/10" : "cursor-default"}`}
+                disabled={!live}
+                whileHover={live ? { y: -3, backgroundColor: "rgba(255,255,255,0.1)" } : {}}
+                whileTap={live ? { scale: 0.88 } : {}}
+                animate={isCaught ? { scale: [1, 1.18, 1] } : {}}
+                transition={{ duration: 0.3 }}
+                className={`title relative rounded-lg px-1.5 text-xl italic sm:text-2xl ${isCaught ? "text-[#d98b8b]" : "text-[#e8e0cf]"} ${live ? "cursor-pointer" : "cursor-default"}`}
               >
                 {w}
-              </button>
+                {isCaught && (
+                  <motion.span aria-hidden className="pointer-events-none absolute inset-x-0.5 top-1/2 h-[2.5px] rounded-full bg-[#d98b8b]" style={{ transformOrigin: "left", boxShadow: "0 0 8px #d98b8b" }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.28, ease: "easeOut" }} />
+                )}
+              </motion.button>
             );
           })}
         </motion.div>
