@@ -7,14 +7,13 @@ async function main() {
   const shoot = (n: string) => p.screenshot({ path: path.join(process.cwd(), "screenshots", n) });
   await p.goto("http://localhost:3000/lesson", { waitUntil: "domcontentloaded", timeout: 60000 });
   await p.waitForTimeout(2500);
-  await shoot("lesson-start.png");
   await p.getByRole("button", { name: "TIRED", exact: true }).click();
-  await p.waitForTimeout(700);
-  await p.getByRole("textbox").fill("the little droplets keep merging and grow heavy until they are too big to float");
+  await p.waitForTimeout(600);
+  await p.getByRole("textbox").fill("the little droplets keep merging and grow heavy until they fall");
   await p.getByRole("button", { name: "Teach" }).click();
-  await p.waitForTimeout(900);
-  await shoot("lesson-m2.png"); // candle 1 lit, order move showing
+  await p.waitForTimeout(320);
+  await shoot("lesson-eureka.png"); // the eureka burst mid-flight
   await b.close();
-  console.log("wrote lesson-start / m2");
+  console.log("wrote lesson-eureka");
 }
 void main();
