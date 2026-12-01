@@ -31,10 +31,11 @@ export async function POST(request: Request) {
   const b = body.data;
 
   if (b.action === "code") {
-    // guessing codes is slowed down hard: 20 wrong codes from one place, then wait 10 minutes
-    // a whole class shares one school address, and little kids mistype codes: 60 wrong codes per 10 minutes before
-    // anyone is asked to wait (guessing codes gets nowhere at that pace, and a code only shows a class's nicknames)
-    if (struckOut(`join-wrong:${ip}`, 60)) return tooMany();
+    // guessing codes is slowed down, but a WHOLE SCHOOL shares one public IP, and 30+ nervous students all
+    // mistype the projected code at once — so this must tolerate a classroom's worth of fumbles. 200 wrong codes
+    // per 10 minutes before anyone waits (guessing gets nowhere at that pace, and a code only reveals a class's
+    // nickname list, nothing sensitive). Correct codes never count against this.
+    if (struckOut(`join-wrong:${ip}`, 200)) return tooMany();
     const c = await classByCode(b.code);
     if (!c) strike(`join-wrong:${ip}`, 10 * 60 * 1000);
     if (!c) return bad("That code isn't a class. Check it with your teacher (it looks like GLOW-42).", 404, "code_wrong");

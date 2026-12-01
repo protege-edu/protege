@@ -44,8 +44,11 @@ const Body = z.object({
  */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return forbidden();
-  // a real student types maybe 3 messages a minute; this only stops floods (every message costs Claude tokens)
-  if (!limit(`turn:${clientIp(request)}`, 240, 60 * 1000)) return tooMany();
+  // a whole class (30+ students) shares ONE school IP, and each may send up to the per-session cap (12/min) below,
+  // so a legit classroom can total well over 240/min in a burst. The real per-student guard is `turn-session`
+  // below, and the daily AI allowance caps actual token cost — so this per-IP line is just a flood backstop and
+  // must sit far above any real classroom. 3000/min tolerates ~40 active students; a single flooder is still caught.
+  if (!limit(`turn:${clientIp(request)}`, 3000, 60 * 1000)) return tooMany();
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "That message didn't come through right. Try sending it again." }, { status: 400 });
