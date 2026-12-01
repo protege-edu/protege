@@ -7,14 +7,15 @@ async function main() {
   p.on("pageerror", (e) => console.log("[pageerror]", e.message));
   const shoot = (n: string) => p.screenshot({ path: path.join(process.cwd(), "screenshots", n) });
   await p.goto("http://localhost:3000/haven", { waitUntil: "domcontentloaded", timeout: 60000 });
-  await p.waitForTimeout(2800);
-  await shoot("haven-start.png"); // the dark valley + one lantern
-  // plant a few lanterns across the dark
-  const spots = [[320, 440], [900, 420], [560, 540], [1000, 300], [200, 300]];
-  for (const [x, y] of spots) { await p.mouse.click(x, y); await p.waitForTimeout(700); }
-  await p.waitForTimeout(800);
-  await shoot("haven-grown.png"); // the sanctuary carved out of the dark
+  await p.waitForTimeout(2600);
+  await shoot("haven-start.png");
+  await p.waitForTimeout(9000); // let the dark tide creep in
+  await shoot("haven-tide.png");
+  const spots = [[320, 440], [900, 420], [560, 540], [1000, 300], [200, 320]];
+  for (const [x, y] of spots) { await p.mouse.click(x, y); await p.waitForTimeout(600); }
+  await p.waitForTimeout(700);
+  await shoot("haven-grown.png"); // dark pushed back, sanctuary lit
   await b.close();
-  console.log("wrote haven-start / grown");
+  console.log("wrote haven-start / tide / grown");
 }
 void main();

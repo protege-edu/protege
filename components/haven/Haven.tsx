@@ -17,6 +17,21 @@ function glowCanvas(size = 256, color = "255,255,255", soft = 0.0) {
   return c;
 }
 
+function fogCanvas(size = 512) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  if (!g) return c;
+  const grd = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grd.addColorStop(0, "rgba(4,7,11,0)");
+  grd.addColorStop(0.5, "rgba(4,7,11,0)");
+  grd.addColorStop(0.78, "rgba(3,6,10,0.72)");
+  grd.addColorStop(1, "rgba(2,4,8,0.98)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, size, size);
+  return c;
+}
+
 const DARK = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-dark.webp`);
 const LIT = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-lit.webp`);
 
@@ -93,6 +108,12 @@ export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace:
       litWorld.mask = maskSprite;
       const poolContainer = new PIXI.Container();
 
+      // the dark tide: a creeping dark that advances inward over time and is pushed back when you plant light
+      const fog = new PIXI.Sprite(tex(fogCanvas()));
+      fog.anchor.set(0.5);
+      app.stage.addChild(fog);
+      let tide = 0.35; // 0 = pushed to the edges, 1 = closing in
+
       const warmLayer = new PIXI.Container();
       warmLayer.filters = [new AdvancedBloomFilter({ threshold: 0.4, bloomScale: 0.9, blur: 8, quality: 4 })];
       app.stage.addChild(warmLayer);
@@ -107,12 +128,14 @@ export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace:
       const fit = () => {
         [...darkSprites, ...litSprites].forEach(fitSprite);
         maskRT.resize(Math.max(2, app.screen.width), Math.max(2, app.screen.height));
+        fog.position.set(app.screen.width / 2, app.screen.height / 2);
       };
       fit();
       const onResize = () => fit();
       window.addEventListener("resize", onResize);
 
       const plantLantern = (x: number, y: number) => {
+        tide = Math.max(0, tide - 0.13); // light pushes the dark back
         // reveal pool (grows into the mask)
         const pool = new PIXI.Sprite(revealTex);
         pool.anchor.set(0.5);
@@ -172,6 +195,11 @@ export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace:
         const dt = tk.deltaMS / 1000;
         // redraw the soft light-mask from the growing pools
         app.renderer.render({ container: poolContainer, target: maskRT, clear: true });
+        // the dark tide creeps in over time
+        tide = Math.min(1, tide + 0.015 * dt);
+        const base = Math.hypot(app.screen.width, app.screen.height) / 512;
+        fog.scale.set(base * (2.4 - tide * 1.7));
+        fog.alpha = 0.6 + tide * 0.4;
         for (let i = flies.length - 1; i >= 0; i--) {
           const f = flies[i];
           f.life += dt;
