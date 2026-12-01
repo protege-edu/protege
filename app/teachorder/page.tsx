@@ -80,18 +80,26 @@ export default function TeachOrderPage() {
         </AnimatePresence>
 
         <Reorder.Group axis="y" values={cards} onReorder={onReorder} className="flex flex-col gap-2">
-          {cards.map((c, i) => (
-            <Reorder.Item
-              key={c.id}
-              value={c}
-              drag={phase === "order"}
-              whileDrag={{ scale: 1.03 }}
-              className={`flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur ${phase === "order" ? "cursor-grab border-[#6b5836]/60 bg-[#120f0a]/85 active:cursor-grabbing" : c.id === i ? "border-lantern/50 bg-[#1a140a]/85" : "border-line bg-[#0c120e]/85"}`}
-            >
-              <span className="title text-sm font-bold text-lantern/80">{i + 1}</span>
-              <span className="text-sm text-ink">{c.text}</span>
-            </Reorder.Item>
-          ))}
+          {cards.map((c, i) => {
+            const placed = c.id === i;
+            const ordering = phase === "order";
+            return (
+              <Reorder.Item
+                key={c.id}
+                value={c}
+                drag={ordering}
+                whileHover={ordering ? { scale: 1.015, y: -1 } : {}}
+                whileDrag={{ scale: 1.05, rotate: -1.2, boxShadow: "0 20px 44px rgba(0,0,0,0.55)", cursor: "grabbing" }}
+                transition={{ type: "spring", stiffness: 520, damping: 34 }}
+                className={`flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur ${ordering ? (placed ? "cursor-grab border-lantern/55 bg-[#171206]/85" : "cursor-grab border-[#6b5836]/60 bg-[#120f0a]/85") : placed ? "border-lantern/50 bg-[#1a140a]/85" : "border-line bg-[#0c120e]/85"}`}
+              >
+                <motion.span className="title grid h-6 w-6 place-items-center rounded-full text-sm font-bold" animate={{ color: placed ? "#f4c66a" : "#8a7a58", backgroundColor: placed ? "rgba(244,198,106,0.14)" : "rgba(0,0,0,0)", scale: placed ? [1, 1.3, 1] : 1 }} transition={{ duration: 0.3 }}>
+                  {i + 1}
+                </motion.span>
+                <span className="text-sm text-ink">{c.text}</span>
+              </Reorder.Item>
+            );
+          })}
         </Reorder.Group>
 
         {phase === "explain" && (

@@ -54,6 +54,7 @@ export default function LessonPage() {
   const [emotion, setEmotion] = useState<"smug" | "rattled" | "glad" | "eureka">("smug");
   const [burstN, setBurstN] = useState(0);
   const [showBurst, setShowBurst] = useState(false);
+  const [wrongTap, setWrongTap] = useState(0); // bump to shake the sentence on a wrong guess
 
   const say = (t: string, e: typeof emotion) => {
     setGloam(t);
@@ -94,7 +95,10 @@ export default function LessonPage() {
       setCaught(i);
       say("…clouds don't get tired? okay. then WHY does the rain actually fall? tell me.", "rattled");
       setPhase("m1fix");
-    } else say("no, that bit's fine. keep looking.", "smug");
+    } else {
+      setWrongTap((n) => n + 1);
+      say("no, that bit's fine. keep looking.", "smug");
+    }
   };
 
   const fix1 = () => {
@@ -182,28 +186,64 @@ export default function LessonPage() {
           </motion.p>
         </AnimatePresence>
 
-        {/* move 1: catch the lie */}
-        {(phase === "m1tap" || phase === "m1fix") && (
-          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
-            {LIE.map((w, i) => (
-              <button key={i} onClick={() => tapWord(i)} disabled={phase !== "m1tap"} className={`title rounded-lg px-1.5 text-xl italic transition ${caught === i ? "bg-[#7a1f26]/30 text-[#d98b8b] line-through decoration-[#d98b8b] decoration-2" : "text-[#e8e0cf]"} ${phase === "m1tap" ? "hover:bg-white/10" : "cursor-default"}`}>
-                {w}
-              </button>
-            ))}
-          </div>
-        )}
+        <AnimatePresence mode="wait">
+          {/* move 1: catch the lie — tappable word-chips that lift on hover, press down, and get a drawn-on strike */}
+          {(phase === "m1tap" || phase === "m1fix") && (
+            <motion.div key="move1" initial={{ opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -44, filter: "blur(4px)" }} transition={{ type: "spring", stiffness: 260, damping: 26 }}>
+              <motion.div animate={wrongTap ? { x: [0, -7, 7, -5, 5, 0] } : {}} transition={{ duration: 0.38 }} className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2">
+                {LIE.map((w, i) => {
+                  const isCaught = caught === i;
+                  const live = phase === "m1tap";
+                  return (
+                    <motion.button
+                      key={i}
+                      onClick={() => tapWord(i)}
+                      disabled={!live}
+                      whileHover={live ? { y: -3, backgroundColor: "rgba(255,255,255,0.1)" } : {}}
+                      whileTap={live ? { scale: 0.88 } : {}}
+                      animate={isCaught ? { scale: [1, 1.18, 1] } : {}}
+                      transition={{ duration: 0.3 }}
+                      className={`title relative rounded-lg px-1.5 text-xl italic ${isCaught ? "text-[#d98b8b]" : "text-[#e8e0cf]"} ${live ? "cursor-pointer" : "cursor-default"}`}
+                    >
+                      {w}
+                      {isCaught && (
+                        <motion.span aria-hidden className="pointer-events-none absolute inset-x-0.5 top-1/2 h-[2.5px] rounded-full bg-[#d98b8b]" style={{ transformOrigin: "left", boxShadow: "0 0 8px #d98b8b" }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.28, ease: "easeOut" }} />
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </motion.div>
+            </motion.div>
+          )}
 
-        {/* move 2: order the steps */}
-        {(phase === "m2order" || phase === "m2fix") && (
-          <Reorder.Group axis="y" values={cards} onReorder={onReorder} className="flex flex-col gap-2">
-            {cards.map((c, i) => (
-              <Reorder.Item key={c.id} value={c} drag={phase === "m2order"} whileDrag={{ scale: 1.03 }} className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left shadow-lg backdrop-blur ${phase === "m2order" ? "cursor-grab border-[#6b5836]/60 bg-[#120f0a]/85" : c.id === i ? "border-lantern/50 bg-[#1a140a]/85" : "border-line bg-[#0c120e]/85"}`}>
-                <span className="title text-sm font-bold text-lantern/80">{i + 1}</span>
-                <span className="text-sm text-ink">{c.text}</span>
-              </Reorder.Item>
-            ))}
-          </Reorder.Group>
-        )}
+          {/* move 2: order the steps — cards lift to the cursor, tilt as they drag, and snap gold when they land in place */}
+          {(phase === "m2order" || phase === "m2fix") && (
+            <motion.div key="move2" initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}>
+              <Reorder.Group axis="y" values={cards} onReorder={onReorder} className="flex flex-col gap-2">
+                {cards.map((c, i) => {
+                  const placed = c.id === i;
+                  const ordering = phase === "m2order";
+                  return (
+                    <Reorder.Item
+                      key={c.id}
+                      value={c}
+                      drag={ordering}
+                      whileHover={ordering ? { scale: 1.015, y: -1 } : {}}
+                      whileDrag={{ scale: 1.05, rotate: -1.2, boxShadow: "0 20px 44px rgba(0,0,0,0.55)", cursor: "grabbing" }}
+                      transition={{ type: "spring", stiffness: 520, damping: 34 }}
+                      className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left shadow-lg backdrop-blur ${ordering ? (placed ? "cursor-grab border-lantern/55 bg-[#171206]/85" : "cursor-grab border-[#6b5836]/60 bg-[#120f0a]/85") : placed ? "border-lantern/50 bg-[#1a140a]/85" : "border-line bg-[#0c120e]/85"}`}
+                    >
+                      <motion.span className="title grid h-6 w-6 place-items-center rounded-full text-sm font-bold" animate={{ color: placed ? "#f4c66a" : "#8a7a58", backgroundColor: placed ? "rgba(244,198,106,0.14)" : "rgba(0,0,0,0)", scale: placed ? [1, 1.3, 1] : 1 }} transition={{ duration: 0.3 }}>
+                        {i + 1}
+                      </motion.span>
+                      <span className="text-sm text-ink">{c.text}</span>
+                    </Reorder.Item>
+                  );
+                })}
+              </Reorder.Group>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* the one typed line per move */}
         {(phase === "m1fix" || phase === "m2fix") && (
