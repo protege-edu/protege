@@ -137,7 +137,9 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
       const onResize = () => fit();
       window.addEventListener("resize", onResize);
 
+      const lanterns: { x: number; y: number }[] = [];
       const plantLantern = (x: number, y: number) => {
+        lanterns.push({ x, y });
         tide = Math.max(0, tide - 0.13); // light pushes the dark back
         // reveal pool (grows into the mask)
         const pool = new PIXI.Sprite(revealTex);
@@ -183,8 +185,10 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
         }
       };
 
-      // gardens produce fireflies over time (invest instead of spend), and breathe a few out for show
-      const gardens: { x: number; y: number }[] = [];
+      // gardens invest (produce fireflies slowly) — but a garden crowded by too many lanterns WILTS and dies, and
+      // you lose it. Light holds the dark; life needs room to breathe. That balance is the risk.
+      type Garden = { x: number; y: number; health: number; baseScale: number; sprite: InstanceType<typeof PIXI.Sprite> | null; glow: InstanceType<typeof PIXI.Sprite>; pool: InstanceType<typeof PIXI.Sprite> };
+      const gardens: Garden[] = [];
       const plantGarden = (x: number, y: number) => {
         tide = Math.max(0, tide - 0.05);
         const pool = new PIXI.Sprite(revealTex);
@@ -203,16 +207,19 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
         warmLayer.addChild(glow);
         gsap.to(glow, { alpha: 0.5, duration: 0.8 });
         gsap.to(glow.scale, { x: 0.68, y: 0.68, duration: 1, ease: "power2.out" });
+        let sprite: InstanceType<typeof PIXI.Sprite> | null = null;
+        let baseScale = 1;
         if (gardenTex) {
-          const g = new PIXI.Sprite(gardenTex);
-          g.anchor.set(0.5, 1);
-          g.position.set(x, y + 10);
-          g.scale.set(104 / g.texture.height);
-          g.alpha = 0;
-          lanternLayer.addChild(g);
-          gsap.to(g, { alpha: 1, duration: 0.5 });
+          sprite = new PIXI.Sprite(gardenTex);
+          sprite.anchor.set(0.5, 1);
+          sprite.position.set(x, y + 10);
+          baseScale = 104 / sprite.texture.height;
+          sprite.scale.set(baseScale);
+          sprite.alpha = 0;
+          lanternLayer.addChild(sprite);
+          gsap.to(sprite, { alpha: 1, duration: 0.5 });
         }
-        gardens.push({ x, y });
+        gardens.push({ x, y, health: 1, baseScale, sprite, glow, pool });
       };
 
       // start with one lantern so the haven isn't pure black
@@ -242,9 +249,36 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
         const base = Math.hypot(app.screen.width, app.screen.height) / 512;
         fog.scale.set(base * (2.4 - tide * 1.7));
         fog.alpha = 0.6 + tide * 0.4;
-        // gardens pay out, very slowly
-        if (gardens.length) {
-          prodAccum += gardens.length * PER_GARDEN_PER_SEC * dt;
+        // gardens: too many lanterns nearby -> wilt; room to breathe -> recover; dead -> lost
+        const CROWD_R2 = 175 * 175;
+        let alive = 0;
+        for (let i = gardens.length - 1; i >= 0; i--) {
+          const gd = gardens[i];
+          let near = 0;
+          for (const ln of lanterns) {
+            const dx = ln.x - gd.x;
+            const dy = ln.y - gd.y;
+            if (dx * dx + dy * dy < CROWD_R2) near++;
+          }
+          gd.health = Math.max(0, Math.min(1, gd.health + (near >= 3 ? -0.08 : 0.02) * dt));
+          if (gd.sprite) {
+            gd.sprite.tint = gd.health > 0.5 ? 0xffffff : 0xb59a66; // browns as it wilts
+            gd.sprite.scale.y = gd.baseScale * (0.72 + gd.health * 0.28); // droops
+          }
+          gd.glow.alpha = 0.5 * gd.health;
+          if (gd.health <= 0) {
+            const d = gd;
+            if (d.sprite) gsap.to(d.sprite, { alpha: 0, duration: 0.8, onComplete: () => d.sprite?.destroy() });
+            gsap.to(d.glow, { alpha: 0, duration: 0.8, onComplete: () => d.glow.destroy() });
+            gsap.to(d.pool, { alpha: 0, duration: 0.8, onComplete: () => d.pool.destroy() });
+            gardens.splice(i, 1);
+            continue;
+          }
+          alive++;
+        }
+        // living gardens pay out, very slowly
+        if (alive) {
+          prodAccum += alive * PER_GARDEN_PER_SEC * dt;
           if (prodAccum >= 1) {
             const n = Math.floor(prodAccum);
             prodAccum -= n;
