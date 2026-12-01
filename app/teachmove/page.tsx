@@ -68,8 +68,8 @@ export default function TeachMovePage() {
 
       {/* Gloam + its voice */}
       <div className="absolute bottom-6 left-6 z-10 flex items-end gap-3">
-        <motion.div animate={emotion === "eureka" ? { scale: [1, 1.12, 1] } : {}} transition={{ duration: 0.5 }} className="shrink-0 drop-shadow-[0_12px_16px_rgb(0_0_0/0.6)]">
-          <GloamSprite height={140} walking={false} />
+        <motion.div initial={false} animate={emotion === "eureka" ? { scale: [1, 1.12, 1] } : {}} transition={{ duration: 0.5 }} className="shrink-0 drop-shadow-[0_12px_16px_rgb(0_0_0/0.6)]">
+          <GloamSprite height={140} walking={false} emotion={emotion} />
         </motion.div>
         <AnimatePresence mode="wait">
           <motion.div key={gloam} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-8 max-w-sm rounded-2xl rounded-bl-sm border border-line bg-panel/95 px-4 py-2.5 shadow-xl">

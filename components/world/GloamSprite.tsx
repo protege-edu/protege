@@ -18,8 +18,18 @@ const SIZE: Record<string, [number, number]> = {
   "/art/senior/gloam2-leg-r.webp": [87, 76],
 };
 
-export function GloamSprite({ height = 200, walking = false }: { height?: number; walking?: boolean }) {
+export type GloamEmotion = "neutral" | "smug" | "rattled" | "eureka";
+// per-emotion face shaping: lid = eye openness (lower = wider), brow = lift, tilt = outer-brow angle, mouth = smile depth
+const FACE: Record<GloamEmotion, { lid: number; brow: number; tilt: number; mouth: number; open?: boolean }> = {
+  neutral: { lid: 0.9, brow: 0, tilt: 3, mouth: 0.5 },
+  smug: { lid: 1.3, brow: -2, tilt: -5, mouth: 0.18 },
+  rattled: { lid: 0.3, brow: 7, tilt: 5, mouth: 0, open: true },
+  eureka: { lid: 0.25, brow: 8, tilt: 4, mouth: 1.0 },
+};
+
+export function GloamSprite({ height = 200, walking = false, emotion = "neutral" }: { height?: number; walking?: boolean; emotion?: GloamEmotion }) {
   const { body, face, arms, legs, stalk, lantern } = R;
+  const E = FACE[emotion];
   const W = body.w;
   const H = body.h;
   const sb = stalk.base;
@@ -81,11 +91,15 @@ export function GloamSprite({ height = 200, walking = false }: { height?: number
           <circle cx={e[0]} cy={e[1] + 2} r={face.eyeR[1] * face.irisR} fill={face.iris} />
           <circle cx={e[0]} cy={e[1] + 2} r={face.eyeR[1] * 0.5} fill={face.irisDark} />
           <circle cx={e[0] - 6} cy={e[1] - 4} r={4} fill="#fff" opacity={0.85} />
-          <path d={`M ${e[0] - face.eyeR[0] - 2},${e[1] - 3} q ${face.eyeR[0]},${-face.eyeR[1] * 0.9} ${face.eyeR[0] * 2 + 4},0 l 0,-${face.eyeR[1]} l -${face.eyeR[0] * 2 + 4},0 Z`} fill={body.color} />
-          <line x1={e[0] - face.brow.length / 2} y1={e[1] - face.eyeR[1] - face.brow.above} x2={e[0] + face.brow.length / 2} y2={e[1] - face.eyeR[1] - face.brow.above - 3} stroke={face.brow.color} strokeWidth={face.brow.thick} strokeLinecap="round" />
+          <path d={`M ${e[0] - face.eyeR[0] - 2},${e[1] - 3} q ${face.eyeR[0]},${-face.eyeR[1] * E.lid} ${face.eyeR[0] * 2 + 4},0 l 0,-${face.eyeR[1]} l -${face.eyeR[0] * 2 + 4},0 Z`} fill={body.color} />
+          <line x1={e[0] - face.brow.length / 2} y1={e[1] - face.eyeR[1] - face.brow.above - E.brow} x2={e[0] + face.brow.length / 2} y2={e[1] - face.eyeR[1] - face.brow.above - E.brow - E.tilt} stroke={face.brow.color} strokeWidth={face.brow.thick} strokeLinecap="round" />
         </g>
       ))}
-      <path d={`M ${face.mouth[0] - face.mouthW / 2},${face.mouth[1]} q ${face.mouthW / 2},${face.mouthW * 0.5} ${face.mouthW},0`} fill="none" stroke={face.mouthColor} strokeWidth={5} strokeLinecap="round" />
+      {E.open ? (
+        <ellipse cx={face.mouth[0]} cy={face.mouth[1] + 6} rx={9} ry={11} fill={face.mouthColor} />
+      ) : (
+        <path d={`M ${face.mouth[0] - face.mouthW / 2},${face.mouth[1]} q ${face.mouthW / 2},${face.mouthW * E.mouth} ${face.mouthW},0`} fill="none" stroke={face.mouthColor} strokeWidth={5} strokeLinecap="round" />
+      )}
 
       <style>{`
         @keyframes gw-leg { 0%,100%{transform:rotate(-15deg)} 50%{transform:rotate(15deg)} }
