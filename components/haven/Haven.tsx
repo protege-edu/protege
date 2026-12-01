@@ -42,11 +42,12 @@ const LIT = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-lit.webp`);
  * soft light-mask; the strategy is where you spend your light. Budget-aware. onPlace()/canPlace gate spending.
  */
 type Mode = "lantern" | "garden";
+export type HavenSave = { lanterns: [number, number][]; gardens: [number, number][] };
 
-export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canPlace: (m: Mode) => boolean; onPlace: (m: Mode) => void; onProduce: (n: number) => void }) {
+export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }: { mode: Mode; canPlace: (m: Mode) => boolean; onPlace: (m: Mode) => void; onProduce: (n: number) => void; initial?: HavenSave | null; onChange?: (s: HavenSave) => void }) {
   const host = useRef<HTMLDivElement>(null);
-  const live = useRef({ mode, canPlace, onPlace, onProduce });
-  live.current = { mode, canPlace, onPlace, onProduce };
+  const live = useRef({ mode, canPlace, onPlace, onProduce, onChange });
+  live.current = { mode, canPlace, onPlace, onProduce, onChange };
 
   useEffect(() => {
     let destroyed = false;
@@ -222,8 +223,22 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
         gardens.push({ x, y, health: 1, baseScale, sprite, glow, pool });
       };
 
-      // start with one lantern so the haven isn't pure black
-      plantLantern(app.screen.width * 0.5, app.screen.height * 0.62);
+      const emitChange = () => {
+        const W = app.screen.width;
+        const Ht = app.screen.height;
+        live.current.onChange?.({
+          lanterns: lanterns.map((l) => [l.x / W, l.y / Ht]),
+          gardens: gardens.map((g) => [g.x / W, g.y / Ht]),
+        });
+      };
+
+      // restore a saved haven, or start with a single lantern so it isn't pure black
+      if (initial && (initial.lanterns.length || initial.gardens.length)) {
+        for (const [nx, ny] of initial.lanterns) plantLantern(nx * app.screen.width, ny * app.screen.height);
+        for (const [nx, ny] of initial.gardens) plantGarden(nx * app.screen.width, ny * app.screen.height);
+      } else {
+        plantLantern(app.screen.width * 0.5, app.screen.height * 0.62);
+      }
 
       app.stage.eventMode = "static";
       app.stage.hitArea = app.screen;
@@ -233,6 +248,7 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
         if (m === "lantern") plantLantern(e.global.x, e.global.y);
         else plantGarden(e.global.x, e.global.y);
         live.current.onPlace(m);
+        emitChange();
       });
 
       // gardens pay out VERY slowly, so it feels like a real investment, not free money (~6 fireflies / hour each,
@@ -272,6 +288,7 @@ export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canP
             gsap.to(d.glow, { alpha: 0, duration: 0.8, onComplete: () => d.glow.destroy() });
             gsap.to(d.pool, { alpha: 0, duration: 0.8, onComplete: () => d.pool.destroy() });
             gardens.splice(i, 1);
+            emitChange();
             continue;
           }
           alive++;
