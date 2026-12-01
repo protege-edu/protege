@@ -41,10 +41,12 @@ const LIT = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-lit.webp`);
  * costs fireflies (earned by teaching). The premium look is the painted valley + the dark→lit reveal through a
  * soft light-mask; the strategy is where you spend your light. Budget-aware. onPlace()/canPlace gate spending.
  */
-export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace: () => void }) {
+type Mode = "lantern" | "garden";
+
+export function Haven({ mode, canPlace, onPlace, onProduce }: { mode: Mode; canPlace: (m: Mode) => boolean; onPlace: (m: Mode) => void; onProduce: (n: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
-  const live = useRef({ canPlace, onPlace });
-  live.current = { canPlace, onPlace };
+  const live = useRef({ mode, canPlace, onPlace, onProduce });
+  live.current = { mode, canPlace, onPlace, onProduce };
 
   useEffect(() => {
     let destroyed = false;
@@ -71,10 +73,11 @@ export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace:
       const revealTex = tex(glowCanvas(256, "255,255,255", 0.15));
       const warmTex = tex(glowCanvas(256, "255,206,122"));
 
-      const [darkTex, litTex, lanternTex] = await Promise.all([
+      const [darkTex, litTex, lanternTex, gardenTex] = await Promise.all([
         Promise.all(DARK.map((s) => PIXI.Assets.load(s))),
         Promise.all(LIT.map((s) => PIXI.Assets.load(s))),
         PIXI.Assets.load("/art/senior/haven/lantern.webp").catch(() => null),
+        PIXI.Assets.load("/art/senior/haven/garden.webp").catch(() => null),
       ]);
       if (destroyed) return app.destroy(true);
 
@@ -180,16 +183,55 @@ export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace:
         }
       };
 
+      // gardens produce fireflies over time (invest instead of spend), and breathe a few out for show
+      const gardens: { x: number; y: number }[] = [];
+      const plantGarden = (x: number, y: number) => {
+        tide = Math.max(0, tide - 0.05);
+        const pool = new PIXI.Sprite(revealTex);
+        pool.anchor.set(0.5);
+        pool.position.set(x, y);
+        pool.scale.set(0.1);
+        poolContainer.addChild(pool);
+        gsap.to(pool.scale, { x: 0.8, y: 0.8, duration: 1, ease: "power2.out" });
+        const glow = new PIXI.Sprite(warmTex);
+        glow.anchor.set(0.5);
+        glow.position.set(x, y);
+        glow.scale.set(0.1);
+        glow.alpha = 0;
+        glow.tint = 0xbfe08a;
+        glow.blendMode = "add";
+        warmLayer.addChild(glow);
+        gsap.to(glow, { alpha: 0.5, duration: 0.8 });
+        gsap.to(glow.scale, { x: 0.68, y: 0.68, duration: 1, ease: "power2.out" });
+        if (gardenTex) {
+          const g = new PIXI.Sprite(gardenTex);
+          g.anchor.set(0.5, 1);
+          g.position.set(x, y + 10);
+          g.scale.set(104 / g.texture.height);
+          g.alpha = 0;
+          lanternLayer.addChild(g);
+          gsap.to(g, { alpha: 1, duration: 0.5 });
+        }
+        gardens.push({ x, y });
+      };
+
       // start with one lantern so the haven isn't pure black
       plantLantern(app.screen.width * 0.5, app.screen.height * 0.62);
 
       app.stage.eventMode = "static";
       app.stage.hitArea = app.screen;
       app.stage.on("pointertap", (e: { global: { x: number; y: number } }) => {
-        if (!live.current.canPlace()) return;
-        plantLantern(e.global.x, e.global.y);
-        live.current.onPlace();
+        const m = live.current.mode;
+        if (!live.current.canPlace(m)) return;
+        if (m === "lantern") plantLantern(e.global.x, e.global.y);
+        else plantGarden(e.global.x, e.global.y);
+        live.current.onPlace(m);
       });
+
+      // gardens pay out fireflies on a steady tick
+      const prodTimer = setInterval(() => {
+        if (gardens.length > 0) live.current.onProduce(gardens.length);
+      }, 2000);
 
       const tick = (tk: { deltaMS: number }) => {
         const dt = tk.deltaMS / 1000;
@@ -200,6 +242,17 @@ export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace:
         const base = Math.hypot(app.screen.width, app.screen.height) / 512;
         fog.scale.set(base * (2.4 - tide * 1.7));
         fog.alpha = 0.6 + tide * 0.4;
+        // gardens breathe out fireflies
+        if (gardens.length && Math.random() < 0.4) {
+          const gd = gardens[Math.floor(Math.random() * gardens.length)];
+          const s = new PIXI.Sprite(warmTex);
+          s.anchor.set(0.5);
+          s.scale.set(0.02 + Math.random() * 0.02);
+          s.tint = 0xd6ee8a;
+          s.position.set(gd.x + (Math.random() - 0.5) * 50, gd.y - 10);
+          flyLayer.addChild(s);
+          flies.push({ s, vx: (Math.random() - 0.5) * 20, vy: -22 - Math.random() * 28, life: 0, max: 2 + Math.random() * 2 });
+        }
         for (let i = flies.length - 1; i >= 0; i--) {
           const f = flies[i];
           f.life += dt;
@@ -217,6 +270,7 @@ export function Haven({ canPlace, onPlace }: { canPlace: () => boolean; onPlace:
       cleanup = () => {
         window.removeEventListener("resize", onResize);
         app.ticker.remove(tick);
+        clearInterval(prodTimer);
         app.destroy(true, { children: true });
       };
     })();

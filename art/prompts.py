@@ -268,6 +268,11 @@ HAVEN = {
         "standing alone, hand-painted gouache and oil, Spiritfarer and Studio Ghibli style, cozy warm light in a moody "
         "night, isolated on a plain flat dark teal background, no ground, no scene, no text, no watermark"
     ),
+    "haven_garden": (
+        "a small lush cluster of glowing bioluminescent night flowers and ferns in a mossy bed, soft warm golden-green "
+        "glow, a few fireflies gathering above it, hand-painted gouache and oil, Spiritfarer and Studio Ghibli style, "
+        "cozy magical night, isolated on a plain flat dark teal background, no scene, no text, no watermark"
+    ),
 }
 
 # THE MIND: the premium painted backdrop you see when you go inside Gloam's head (the belief-constellation floats on it).
