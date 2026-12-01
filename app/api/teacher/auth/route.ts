@@ -27,7 +27,10 @@ const Body = z.discriminatedUnion("action", [
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return forbidden();
-  if (!limit(`teacher-auth:${clientIp(request)}`, 20, 10 * 60 * 1000)) return tooMany();
+  // a whole staff (20+ teachers) can sign up from one school IP in the same meeting — with retries that blows past
+  // 20. The staff code (sign-up) and the password (sign-in) are the real guards; this is only a shared-IP flood
+  // backstop, so it must clear a real staff room. 100 per 10 min.
+  if (!limit(`teacher-auth:${clientIp(request)}`, 100, 10 * 60 * 1000)) return tooMany();
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return bad(body.error.issues[0]?.message ?? "Something's missing.");
   const b = body.data;
