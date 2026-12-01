@@ -1,25 +1,98 @@
 "use client";
 
-import { useState } from "react";
-import { Haven } from "@/components/haven/Haven";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Haven, type HavenSave } from "@/components/haven/Haven";
 import { Expedition } from "@/components/haven/Expedition";
 
 /**
- * The Haven — isolated dev route. Grow a sanctuary of light with fireflies earned by teaching. Now with an
- * economy: lanterns SPEND fireflies to hold the dark; gardens INVEST, making fireflies over time. Spend-now vs
- * invest = the strategy. Expeditions/buildings/persistence come next.
+ * The Haven — isolated dev route. Grow a sanctuary of light with fireflies earned by teaching. It now PERSISTS:
+ * your lanterns, gardens and fireflies are saved, and your gardens keep making fireflies while you're away, so you
+ * come back to a haven that grew. Lanterns spend to hold the dark; gardens invest (but wilt if over-lit);
+ * expeditions risk Gloam for loot.
  */
 type Mode = "lantern" | "garden";
 const COST: Record<Mode, number> = { lantern: 5, garden: 15 };
+const KEY = "protege-haven-v1";
+const PER_GARDEN_PER_SEC = 6 / 3600;
 
 export default function HavenPage() {
+  const [ready, setReady] = useState(false);
+  const [initial, setInitial] = useState<HavenSave | null>(null);
   const [flies, setFlies] = useState(40);
   const [mode, setMode] = useState<Mode>("lantern");
+  const [welcome, setWelcome] = useState<string | null>(null);
+  const buildings = useRef<HavenSave>({ lanterns: [], gardens: [] });
+  const fliesRef = useRef(40);
+  fliesRef.current = flies;
+
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ flies: fliesRef.current, ...buildings.current, lastSeen: Date.now() }));
+    } catch {
+      /* storage full / unavailable */
+    }
+  };
+
+  // load on mount, crediting offline garden production
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const s = JSON.parse(raw) as { flies?: number; lanterns?: [number, number][]; gardens?: [number, number][]; lastSeen?: number };
+        const elapsed = Math.max(0, (Date.now() - (s.lastSeen ?? Date.now())) / 1000);
+        const offline = Math.floor(elapsed * (s.gardens?.length ?? 0) * PER_GARDEN_PER_SEC);
+        const start = (s.flies ?? 0) + offline;
+        setFlies(start);
+        fliesRef.current = start;
+        const init = { lanterns: s.lanterns ?? [], gardens: s.gardens ?? [] };
+        setInitial(init);
+        buildings.current = init;
+        if (offline > 0) setWelcome(`While you were away, your gardens made ${offline} ✦`);
+      }
+    } catch {
+      /* corrupt save — start fresh */
+    }
+    setReady(true);
+  }, []);
+
+  // keep it saved
+  useEffect(() => {
+    if (!ready) return;
+    const id = setInterval(save, 10000);
+    const onHide = () => document.hidden && save();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("beforeunload", save);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("beforeunload", save);
+      save();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  useEffect(() => {
+    if (!welcome) return;
+    const t = setTimeout(() => setWelcome(null), 5000);
+    return () => clearTimeout(t);
+  }, [welcome]);
+
+  if (!ready) return <div data-age-style="senior" className="h-dvh bg-[#05080a]" />;
 
   return (
     <div data-age-style="senior" lang="en" className="relative h-dvh w-full overflow-hidden bg-[#05080a] text-ink">
-      <Haven mode={mode} canPlace={(m) => flies >= COST[m]} onPlace={(m) => setFlies((f) => f - COST[m])} onProduce={(n) => setFlies((f) => f + n)} />
-
+      <Haven
+        mode={mode}
+        initial={initial}
+        onChange={(s) => {
+          buildings.current = s;
+          save();
+        }}
+        canPlace={(m) => flies >= COST[m]}
+        onPlace={(m) => setFlies((f) => f - COST[m])}
+        onProduce={(n) => setFlies((f) => f + n)}
+      />
       <Expedition onReward={(n) => setFlies((f) => f + n)} />
 
       <div className="pointer-events-none absolute left-5 top-5 z-10 flex items-center gap-2 rounded-full border border-[#6b5836]/50 bg-[#0c120e]/80 px-4 py-2 backdrop-blur">
@@ -29,6 +102,14 @@ export default function HavenPage() {
         <span className="font-bold text-ink">{flies}</span>
         <span className="text-xs text-ink-dim">fireflies</span>
       </div>
+
+      <AnimatePresence>
+        {welcome && (
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute left-1/2 top-5 z-10 -translate-x-1/2 rounded-full border border-lantern/40 bg-[#1a140a]/90 px-5 py-2 text-sm text-lantern backdrop-blur">
+            {welcome}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 gap-2">
         {(["lantern", "garden"] as Mode[]).map((m) => {
