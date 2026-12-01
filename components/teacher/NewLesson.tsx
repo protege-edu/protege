@@ -21,9 +21,11 @@ export function NewLesson() {
   const router = useRouter();
   const calm = useCalmMotion();
   const fileInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [pasted, setPasted] = useState("");
   const [reading, setReading] = useState(false);
+  const [readStage, setReadStage] = useState<string | null>(null);
   const [sourceName, setSourceName] = useState("");
   const [parts, setParts] = useState<Part[] | null>(null);
   /** where each lesson starts (indexes into parts) */
@@ -62,23 +64,62 @@ export function NewLesson() {
     setUnitTitle(name === "Pasted text" ? "" : name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim());
   };
 
-  // the file is read right here in the browser (lib/teacher/read.ts): it never leaves this computer
+  // the file's TEXT is read right here in the browser (lib/teacher/read.ts). Any diagrams, charts or photos in it are
+  // then sent to Gloam's AI to be read into text too (lib/teacher/vision-client → /api/teacher/vision).
   const read = async (name: string, data: Uint8Array | string) => {
     setError(null);
     setReading(true);
+    setReadStage("Reading your file…");
     try {
       const { readMaterial } = await import("@/lib/teacher/read");
       const res = await readMaterial(name, data);
-      gotParts(typeof data === "string" ? "Pasted text" : name, res.sections);
+      let sections = res.sections;
+      if (res.images.length) {
+        const { describeIntoSections } = await import("@/lib/teacher/vision-client");
+        sections = await describeIntoSections(res.sections, res.images, typeof data === "string" ? "lesson" : name, (done, total) =>
+          setReadStage(`Reading diagrams and photos… (${done} of ${total})`),
+        );
+      }
+      if (!sections.length) throw new Error("We couldn't find anything to teach in that. Try a file with text or clearer pictures, or paste the text.");
+      gotParts(typeof data === "string" ? "Pasted text" : name, sections);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : "We couldn't read that. Try another file, or paste the text.");
     } finally {
       setReading(false);
+      setReadStage(null);
     }
   };
-  const readFile = async (file: File) =>
-    // (a Chromebook only has so much memory)
-    file.size > 100 * 1024 * 1024 ? setError("That file is over 100 MB. Try a smaller file, or paste the part you need.") : read(file.name, new Uint8Array(await file.arrayBuffer()));
+
+  // several snapped photos / image files at once: read them all together into one lesson
+  const readImages = async (files: File[]) => {
+    setError(null);
+    setReading(true);
+    setReadStage("Reading your photos…");
+    try {
+      const { describeIntoSections } = await import("@/lib/teacher/vision-client");
+      const images = await Promise.all(files.map(async (f) => ({ mediaType: f.type || "image/jpeg", data: new Uint8Array(await f.arrayBuffer()) })));
+      const sections = await describeIntoSections([], images, files[0].name, (done, total) => setReadStage(`Reading your photos… (${done} of ${total})`));
+      if (!sections.length) throw new Error("We couldn't read anything in those photos. Try a clearer, closer picture.");
+      gotParts(files.length === 1 ? files[0].name.replace(/\.[a-z0-9]+$/i, "") : `${files.length} photos`, sections);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "We couldn't read those photos. Try again.");
+    } finally {
+      setReading(false);
+      setReadStage(null);
+    }
+  };
+
+  const isImage = (f: File) => f.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|heic)$/i.test(f.name);
+  const chooseFiles = (list: FileList | File[]) => {
+    const files = [...list];
+    if (!files.length) return;
+    const over = files.find((f) => f.size > 100 * 1024 * 1024);
+    if (over) return setError("That file is over 100 MB. Try a smaller file, or paste the part you need.");
+    const images = files.filter(isImage);
+    if (images.length && images.length === files.length) void readImages(images);
+    else void readFile(files[0]);
+  };
+  const readFile = async (file: File) => read(file.name, new Uint8Array(await file.arrayBuffer()));
   const readPasted = () => (pasted.trim() ? read("pasted.txt", pasted) : setError("Paste some lesson text first."));
 
   const splitAt = (index: number) => setBreaks((b) => [...b, index]);
@@ -153,17 +194,22 @@ export function NewLesson() {
             onDrop={(e) => {
               e.preventDefault();
               setDragging(false);
-              const f = e.dataTransfer.files[0];
-              if (f) void readFile(f);
+              if (e.dataTransfer.files.length) chooseFiles(e.dataTransfer.files);
             }}
             className={`mt-3 flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-8 text-center ${dragging ? "border-accent bg-chip" : "border-line bg-panel"}`}
           >
-            <p className="text-md text-ink">{reading ? "Reading your file…" : sourceName && parts ? `Using: ${sourceName}` : "Drop a PDF, PowerPoint or Word file here, as long as you like"}</p>
-            <input ref={fileInput} type="file" accept=".pdf,.pptx,.docx,.txt,.md" className="sr-only" id="file" aria-label="Choose a lesson file (PDF, PowerPoint, Word or text)" onChange={(e) => e.target.files?.[0] && readFile(e.target.files[0])} />
-            <Button variant="quiet" onClick={() => fileInput.current?.click()} disabled={reading}>
-              {parts ? "Choose a different file" : "Choose a file"}
-            </Button>
-            <p className="text-xs text-ink-dim">Your file stays on this computer. It isn&apos;t uploaded anywhere.</p>
+            <p className="text-md text-ink">{reading ? (readStage ?? "Reading…") : sourceName && parts ? `Using: ${sourceName}` : "Drop a PDF, PowerPoint, Word file, or pictures here, as long as you like"}</p>
+            <input ref={fileInput} type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md,image/*" className="sr-only" id="file" aria-label="Choose a lesson file (PDF, PowerPoint, Word, text, or images)" onChange={(e) => e.target.files && chooseFiles(e.target.files)} />
+            <input ref={photoInput} type="file" accept="image/*" capture="environment" multiple className="sr-only" aria-label="Take a photo of your lesson" onChange={(e) => e.target.files && chooseFiles(e.target.files)} />
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button variant="quiet" onClick={() => fileInput.current?.click()} disabled={reading}>
+                {parts ? "Choose a different file" : "Choose a file"}
+              </Button>
+              <Button variant="quiet" onClick={() => photoInput.current?.click()} disabled={reading}>
+                Take a photo
+              </Button>
+            </div>
+            <p className="text-xs text-ink-dim">Your file stays on this device. If it has diagrams or photos, those pictures are sent to Gloam&apos;s AI to read them — nothing else leaves.</p>
           </div>
         ) : (
           <div className="mt-3">

@@ -23,14 +23,18 @@ For students, families and teachers. The full details are in the [data inventory
 
 When a student writes to Gloam, Protégé sends Claude the lesson, Gloam's instructions, and what the student
 wrote along with the recent conversation. It **never** sends the student's nickname or anything that says who
-they are. When a teacher adds a lesson, Claude gets the text they chose from their notes.
+they are. When a teacher adds a lesson, Claude gets the text they chose from their notes, and any diagrams,
+charts or photos in it, so Gloam can read what they show.
 
 Anthropic doesn't use what Protégé sends to train its AI.
 
 ## Lesson files
 
-When a teacher adds a PDF, PowerPoint or Word file, it's read in their own browser. The file is never uploaded:
-only the text they choose is sent to Protégé.
+When a teacher adds a PDF, PowerPoint or Word file, its text is read in their own browser and the file itself is
+never uploaded. If the file has **diagrams, charts or pictures** — or a teacher takes a photo of a lesson, the
+board or a textbook page — those pictures are sent to Claude so Gloam can read what they show and turn it into a
+lesson. Only the pictures and the text the teacher chose are sent, nothing that identifies a student, and
+Anthropic doesn't use any of it to train its AI.
 
 ## Voice typing
 

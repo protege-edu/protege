@@ -69,8 +69,10 @@ is sent anywhere for it. If the device has no such voice, the button doesn't app
 | Units: a name and the file's name, grouping the lessons made from one set of notes | Drafting long notes as several lessons, in order | The teacher | Never (the file's name stays in the database) | When the teacher deletes the unit (or its last lesson), or is removed |
 | Daily drafting count | Daily limits on lesson drafting. A count only. | Nobody in the app | Never | Counts older than 2 days are deleted every day |
 
-**Lesson files** (PDF, PowerPoint, Word) are read **in the teacher's browser**. The file is never uploaded.
-Only the text the teacher chooses is sent to Protégé (and from there to Claude, to draft the lesson).
+**Lesson files** (PDF, PowerPoint, Word, images) have their text read **in the teacher's browser**. The original
+file is never uploaded. The text the teacher chooses — and any diagrams, charts or photos in it, sent as images so
+Claude can read what they show — is sent to Protégé and from there to Claude, to draft the lesson. A teacher can
+also take a photo of a lesson, the board or a textbook page, read the same way.
 
 ## Schools
 

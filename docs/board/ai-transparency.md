@@ -31,7 +31,7 @@ It does three jobs:
 
 | Job | Sent | Never sent |
 |---|---|---|
-| Drafting a lesson | Instructions for drafting, and the notes text the teacher chose (files are read in the teacher's browser and never uploaded) | The teacher's name, email or account; the file itself |
+| Drafting a lesson | Instructions for drafting, the notes text the teacher chose, and any diagrams, charts or photos in it as images (the text is read in the teacher's browser; the original file is never uploaded) | The teacher's name, email or account; the original file |
 | Judging and replying to a student | Gloam's instructions, the lesson's ideas, the student's message, and the last few messages of that conversation | The student's nickname, id, class, teacher, sign-in details, accessibility settings, or anything else about who they are |
 
 The part of each request that's the same for the whole class (Gloam's instructions and the lesson) uses

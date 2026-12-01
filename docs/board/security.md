@@ -66,8 +66,9 @@ can be checked in the public code; the file to look at is named.
   student, per class, per teacher (lesson drafts) and for the whole service. They cap cost and abuse. When one
   is reached, nothing more is sent to Claude that day.
 - **Input validation:** every request body and every AI response is validated with Zod schemas.
-- **Lesson files** (PDF, Word, PowerPoint) are read in the teacher's browser. Files are never uploaded; only
-  the text the teacher picks is sent, up to a fixed size per lesson.
+- **Lesson files** (PDF, Word, PowerPoint, images) have their text read in the teacher's browser. The original
+  file is never uploaded; the text the teacher picks (up to a fixed size per lesson), plus any diagrams, charts
+  or photos in it as images, is sent so Claude can draft the lesson.
 
 ## Data protection
 

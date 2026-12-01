@@ -25,9 +25,9 @@ storybook meadow for kindergarten to a moody night valley for high school.
 
 ## 3. Add a lesson and approve it
 
-- **Add your notes:** a PDF, PowerPoint or Word file, or paste them in. Your file is read in your own browser
-  and never uploaded: only the text you pick goes to Gloam. Long notes are split into lessons at your headings,
-  and you can move the breaks.
+- **Add your notes:** a PDF, PowerPoint or Word file, a photo you snap, or paste them in. The text is read in
+  your own browser and the file never uploaded; any diagrams, charts or photos are sent to Gloam to read what
+  they show. Long notes are split into lessons at your headings, and you can move the breaks.
 - **Gloam drafts each lesson:** the key ideas, the wrong ideas students often have, the questions it will ask,
   and its story.
 - **Read it, change anything, and approve it.** Students only ever see lessons you approved.
