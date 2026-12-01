@@ -41,6 +41,12 @@ export async function mayTeach(studentId: string): Promise<boolean> {
   return mine <= DAILY.student && cls <= DAILY.class && all <= DAILY.all;
 }
 
+/** A one-off AI call that isn't tied to a student or teacher (e.g. a dev teaching-move demo): only against the
+ * whole-day budget, so it can never run up the bill past the global cap. (Counts it.) */
+export async function maySpendOne(): Promise<boolean> {
+  return (await bump("all")) <= DAILY.all;
+}
+
 /** A teacher drafting `lessons` lessons: allowed today? (Counts them.) */
 export async function mayDraft(teacherId: string, lessons = 1): Promise<boolean> {
   const [mine, all] = await Promise.all([bump(`drafts:${teacherId}`, lessons), bump("all", lessons * DRAFT_WEIGHT)]);

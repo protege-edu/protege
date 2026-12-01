@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { maySpendOne } from "@/lib/ai/allowance";
 import { judgeTargets } from "@/lib/ai/companion";
 import { seasons } from "@/lib/lesson/seasons";
 import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
@@ -30,6 +31,9 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "That request didn't look right." }, { status: 400 });
   }
+
+  // never run up the bill past the global daily budget (the brief: Claude's cost is always capped)
+  if (!(await maySpendOne())) return Response.json({ quality: "offline" });
 
   try {
     const quality = await judgeTargets(seasons, body.targets, body.message, body.gloamSaid);
