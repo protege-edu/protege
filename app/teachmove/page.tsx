@@ -83,7 +83,7 @@ export default function TeachMovePage() {
         <AnimatePresence mode="wait">
           {phase === "lie" && (
             <motion.p key="prompt" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="title mb-4 text-lg italic text-[#e8e0cf] drop-shadow-[0_2px_10px_rgb(0_0_0/0.8)]">
-              Gloam's got it wrong. Tap the mistake.
+              {"Gloam's got it wrong. Tap the mistake."}
             </motion.p>
           )}
           {phase === "fix" && (

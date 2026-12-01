@@ -34,8 +34,11 @@ export default function HavenPage() {
   const buildings = useRef<HavenSave>({ lanterns: [], gardens: [], groves: [] });
   const fliesRef = useRef(70);
   const mothsRef = useRef(0);
-  fliesRef.current = flies;
-  mothsRef.current = moths;
+  // keep the refs the interval-based save() reads in sync with state (in an effect, not during render)
+  useEffect(() => {
+    fliesRef.current = flies;
+    mothsRef.current = moths;
+  }, [flies, moths]);
 
   const save = () => {
     try {
@@ -45,6 +48,7 @@ export default function HavenPage() {
     }
   };
 
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time client-only load from localStorage; the `ready` gate below means SSR and the first client render match, so this is the correct pattern, not a cascading-render bug. */
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
@@ -68,6 +72,7 @@ export default function HavenPage() {
     }
     setReady(true);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!ready) return;
@@ -81,7 +86,7 @@ export default function HavenPage() {
       window.removeEventListener("beforeunload", save);
       save();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [ready]);
 
   useEffect(() => {
