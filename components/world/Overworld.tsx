@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deviceBudget } from "@/lib/perf/device";
 import { GloamSprite } from "./GloamSprite";
 
@@ -84,7 +84,6 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const [vh, setVh] = useState(720);
   const [g, setG] = useState({ x: START.x, y: START.y });
   const [walking, setWalking] = useState(false);
-  const [near, setNear] = useState<WObj | null>(null);
   const [entering, setEntering] = useState<WObj | null>(null);
   const [threshold, setThreshold] = useState<WObj | null>(null);
   const [flies, setFlies] = useState<{ x: number; y: number; size: number; dur: number; delay: number }[]>([]);
@@ -93,9 +92,13 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const keys = useRef<Set<string>>(new Set());
   const target = useRef<{ x: number; y: number } | null>(null);
   const pos = useRef({ x: START.x, y: START.y });
-  const reduced = useRef(false);
+  const reduced = useRef(false); // imperative reads (closures/effects); render uses reducedMotion state below
+  const [reducedMotion, setReducedMotion] = useState(false);
   const stepBtn = useRef<HTMLButtonElement>(null);
   const walkGrid = useRef<Grid | null>(null);
+
+  // what's within reach — derived from Gloam's position (no setState-in-effect)
+  const near = useMemo(() => OBJECTS.find((ob) => Math.hypot(ob.x - g.x, ob.y - g.y) < 150) ?? null, [g]);
 
   // load the walkability mask so water, forest and dark places become solid
   useEffect(() => {
@@ -119,8 +122,11 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
     if (threshold) stepBtn.current?.focus();
   }, [threshold]);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time client-only init: prefers-reduced-motion and the random particle fields can only be read/scattered on the client after mount, so these setStates are the correct pattern, not a cascading-render bug. */
   useEffect(() => {
-    reduced.current = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const rm = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    reduced.current = rm;
+    setReducedMotion(rm);
     const p = deviceBudget().particles;
     const n = Math.round(60 * p);
     setFlies(Array.from({ length: n }, () => ({ x: Math.random() * MAP_W, y: Math.random() * MAP_H, size: 2 + Math.random() * 3, dur: 3 + Math.random() * 4, delay: Math.random() * 5 })));
@@ -149,6 +155,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
       clearTimeout(introT);
     };
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // the roam loop (2D)
   useEffect(() => {
@@ -201,12 +208,6 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [entering]);
-
-  // what's within reach (by real 2D distance)
-  useEffect(() => {
-    const o = OBJECTS.find((ob) => Math.hypot(ob.x - g.x, ob.y - g.y) < 150) ?? null;
-    setNear((cur) => (cur?.id === o?.id ? cur : o));
-  }, [g]);
 
   // dive the camera in, then reveal the themed threshold card
   const enter = useCallback((o: WObj) => {
@@ -261,7 +262,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   ].sort((a, b) => a.y - b.y);
 
   const worldTransform = `translate(${-camX}px, ${-camY}px)${entering ? " scale(2.6)" : ""}`;
-  const bob = walking && !reduced.current;
+  const bob = walking && !reducedMotion;
 
   return (
     <div
@@ -277,7 +278,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
     >
       <div
         className="absolute left-0 top-0"
-        style={{ width: MAP_W, height: MAP_H, transform: worldTransform, transformOrigin: entering ? `${entering.x}px ${entering.y}px` : "center", transition: entering && !reduced.current ? "transform 0.95s cubic-bezier(0.5,0,0.2,1)" : "none", willChange: "transform" }}
+        style={{ width: MAP_W, height: MAP_H, transform: worldTransform, transformOrigin: entering ? `${entering.x}px ${entering.y}px` : "center", transition: entering && !reducedMotion ? "transform 0.95s cubic-bezier(0.5,0,0.2,1)" : "none", willChange: "transform" }}
       >
         {/* the painted top-down ground */}
         <img src="/art/senior/overmap.webp" alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full object-cover" onError={(e) => (e.currentTarget.style.display = "none")} />
@@ -295,7 +296,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
           if (d.kind === "gloam") {
             return (
               <div key="gloam" className="pointer-events-none absolute" style={{ left: d.x, top: d.y, transform: "translate(-50%, -100%)", zIndex: Math.round(d.y) }}>
-                <div className="drop-shadow-[0_10px_10px_rgb(0_0_0/0.5)]" style={{ animation: reduced.current ? undefined : bob ? "gloam-bob 0.4s ease-in-out infinite" : "gloam-idle 3.4s ease-in-out infinite" }}>
+                <div className="drop-shadow-[0_10px_10px_rgb(0_0_0/0.5)]" style={{ animation: reducedMotion ? undefined : bob ? "gloam-bob 0.4s ease-in-out infinite" : "gloam-idle 3.4s ease-in-out infinite" }}>
                   <GloamSprite height={150} walking={bob} />
                 </div>
               </div>
@@ -321,7 +322,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
       </div>
 
       {/* slow volumetric mist drifting across the valley */}
-      {!reduced.current && (
+      {!reducedMotion && (
         <>
           <div className="world-fog pointer-events-none absolute" style={{ left: "-20%", top: "12%", width: "60%", height: "48%", background: "radial-gradient(closest-side, rgb(142 197 220 / 0.1), transparent)", filter: "blur(28px)", zIndex: 11 }} />
           <div className="world-fog2 pointer-events-none absolute" style={{ right: "-16%", top: "40%", width: "54%", height: "46%", background: "radial-gradient(closest-side, rgb(120 160 150 / 0.09), transparent)", filter: "blur(30px)", zIndex: 11 }} />
@@ -332,7 +333,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(130% 120% at 50% 46%, transparent 38%, rgb(6 12 11 / 0.72) 100%)", zIndex: 12 }} />
 
       {/* Gloam's lantern lights the ground it stands on — a warm glow that follows it */}
-      {!reduced.current && (
+      {!reducedMotion && (
         <div className="world-lantern pointer-events-none absolute" style={{ left: g.x - camX, top: g.y - camY - 54, width: 520, height: 520, marginLeft: -260, marginTop: -260, background: "radial-gradient(circle, rgb(244 198 106 / 0.34) 0%, rgb(244 198 106 / 0.14) 34%, transparent 68%)", mixBlendMode: "screen", zIndex: 13 }} />
       )}
 
@@ -345,7 +346,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
       )}
 
       {/* fireflies burst from the place as the camera dives in */}
-      {entering && !reduced.current && (
+      {entering && !reducedMotion && (
         <div className="pointer-events-none absolute" style={{ left: entering.x - camX, top: entering.y - camY - entering.h / 2, zIndex: 46 }}>
           {BURST.map((p, i) => (
             <span key={i} className="world-burst absolute rounded-full" style={{ width: p.s, height: p.s, marginLeft: -p.s / 2, marginTop: -p.s / 2, background: "#f4e0a0", boxShadow: `0 0 ${p.s * 3}px ${p.s}px #f4c66a`, ["--a" as string]: `${p.a}deg`, ["--d" as string]: `${p.d}px` }} />
@@ -354,7 +355,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
       )}
 
       {/* the warm flash as the camera dives into a place */}
-      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at center, rgb(244 198 106 / 0.5), transparent 60%)", opacity: entering && !reduced.current ? 1 : 0, transition: "opacity 0.95s ease-in", zIndex: 50 }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at center, rgb(244 198 106 / 0.5), transparent 60%)", opacity: entering && !reducedMotion ? 1 : 0, transition: "opacity 0.95s ease-in", zIndex: 50 }} />
 
       {/* the threshold: a storybook beat for places, a combat intro for the doubt */}
       {threshold && threshold.kind === "foe" && (
@@ -363,7 +364,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
             <img src="/art/senior/props/foe.webp" alt="" aria-hidden draggable={false} className="world-foe h-44 w-auto drop-shadow-[0_0_28px_rgb(122_205_230/0.55)]" />
             <p className="mt-3 text-sm font-bold tracking-wide text-[#8ec5dc]">The doubt blocks your path.</p>
             <h2 className="title mt-4 max-w-2xl text-balance text-3xl font-bold italic leading-tight text-[#e8eef2] sm:text-4xl">{threshold.declare}</h2>
-            <p className="mx-auto mt-5 max-w-sm leading-relaxed text-ink-dim">Don't argue with it. Out-teach it — explain the truth to Gloam and the doubt comes apart.</p>
+            <p className="mx-auto mt-5 max-w-sm leading-relaxed text-ink-dim">{"Don't argue with it. Out-teach it"} — explain the truth to Gloam and the doubt comes apart.</p>
             <div className="mt-7 flex items-center justify-center gap-3">
               <button ref={stepBtn} onClick={() => onEnter?.(threshold.id)} className="rounded-full bg-lantern px-6 py-2.5 font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern">
                 Banish it
@@ -393,7 +394,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
       )}
 
       {/* arrival: the valley wakes from the dark as Gloam's lantern catches */}
-      <div className="pointer-events-none absolute inset-0" style={{ background: "#070d0c", opacity: intro ? 1 : 0, transition: reduced.current ? "none" : "opacity 1.9s ease-out", zIndex: 60 }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: "#070d0c", opacity: intro ? 1 : 0, transition: reducedMotion ? "none" : "opacity 1.9s ease-out", zIndex: 60 }} />
 
       {/* accessible description + on-screen hint */}
       <p className="sr-only" aria-live="polite">

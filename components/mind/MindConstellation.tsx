@@ -30,7 +30,10 @@ function glowCanvas(size = 128, color = "255,255,255") {
 export function MindConstellation({ stars, links, onSelect }: { stars: Star[]; links: Link[]; onSelect?: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const live = useRef({ stars, links, onSelect });
-  live.current = { stars, links, onSelect };
+  // synced in an effect so the Pixi loop reads the latest props without accessing a ref during render
+  useEffect(() => {
+    live.current = { stars, links, onSelect };
+  });
 
   useEffect(() => {
     let destroyed = false;
@@ -196,7 +199,7 @@ export function MindConstellation({ stars, links, onSelect }: { stars: Star[]; l
       cleanup();
     };
     // rebuild only on mount; star-state changes are read live each tick + via rebuild-on-demand below
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   return <div ref={host} className="absolute inset-0" />;

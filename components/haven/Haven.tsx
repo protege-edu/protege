@@ -47,7 +47,10 @@ export type HavenSave = { lanterns: [number, number][]; gardens: [number, number
 export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }: { mode: Mode; canPlace: (m: Mode) => boolean; onPlace: (m: Mode) => void; onProduce: (n: number) => void; initial?: HavenSave | null; onChange?: (s: HavenSave) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const live = useRef({ mode, canPlace, onPlace, onProduce, onChange });
-  live.current = { mode, canPlace, onPlace, onProduce, onChange };
+  // keep the Pixi loop reading the latest props/callbacks, synced in an effect (not during render)
+  useEffect(() => {
+    live.current = { mode, canPlace, onPlace, onProduce, onChange };
+  });
 
   useEffect(() => {
     let destroyed = false;

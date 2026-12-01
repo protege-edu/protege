@@ -31,7 +31,7 @@ function Burst({ x, y }: { x: number; y: number }) {
           className="absolute h-1.5 w-1.5 rounded-full"
           style={{ background: "#ffe6a8", boxShadow: "0 0 8px 2px #f4c66a" }}
           initial={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-          animate={{ opacity: 0, scale: 0.3, x: Math.cos((i / 20) * 6.283) * (90 + Math.random() * 60), y: Math.sin((i / 20) * 6.283) * (90 + Math.random() * 60) }}
+          animate={{ opacity: 0, scale: 0.3, x: Math.cos((i / 20) * 6.283) * (90 + (i % 5) * 15), y: Math.sin((i / 20) * 6.283) * (90 + ((i + 2) % 5) * 15) }}
           transition={{ duration: 0.9, ease: "easeOut" }}
         />
       ))}
@@ -48,12 +48,9 @@ export function CodexWorld({ scene, onDone }: { scene: string; onDone: () => voi
   const done = live.length === 0;
   const doneRef = useRef(false);
 
-  // Gloam roams the world while shadows remain
+  // Gloam roams the world while shadows remain (when done, it's centred declaratively in the render, below)
   useEffect(() => {
-    if (done) {
-      setGpos({ x: 46, y: 62 });
-      return;
-    }
+    if (done) return;
     const id = setInterval(() => setGpos({ x: 14 + Math.random() * 58, y: 60 + Math.random() * 20 }), 2800);
     return () => clearInterval(id);
   }, [done]);
@@ -92,7 +89,7 @@ export function CodexWorld({ scene, onDone }: { scene: string; onDone: () => voi
       ))}
 
       {/* Gloam, roaming the world it now believes in */}
-      <motion.div className="absolute" style={{ transform: "translate(-50%,-100%)" }} initial={{ left: "16%", top: "72%" }} animate={{ left: `${gpos.x}%`, top: `${gpos.y}%` }} transition={{ duration: 1.5, ease: "easeInOut" }}>
+      <motion.div className="absolute" style={{ transform: "translate(-50%,-100%)" }} initial={{ left: "16%", top: "72%" }} animate={{ left: `${done ? 46 : gpos.x}%`, top: `${done ? 62 : gpos.y}%` }} transition={{ duration: 1.5, ease: "easeInOut" }}>
         <motion.div key={cheerKey} animate={{ y: [0, -22, 0] }} transition={{ duration: 0.5, ease: "easeOut" }} className="drop-shadow-[0_12px_18px_rgb(0_0_0/0.6)]">
           <GloamSprite height={150} walking={!done} />
         </motion.div>
@@ -109,7 +106,7 @@ export function CodexWorld({ scene, onDone }: { scene: string; onDone: () => voi
       <AnimatePresence>
         {!done && (
           <motion.p key="hunt" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: 0.8 }} className="title absolute left-1/2 top-[8%] -translate-x-1/2 text-center text-lg italic text-[#e8e0cf] drop-shadow-[0_2px_10px_rgb(0_0_0/0.85)]">
-            Hunt down what's left of the lie — {live.length} {live.length === 1 ? "shadow" : "shadows"} still cling to it.
+            {"Hunt down what's left of the lie"} — {live.length} {live.length === 1 ? "shadow" : "shadows"} still cling to it.
           </motion.p>
         )}
       </AnimatePresence>

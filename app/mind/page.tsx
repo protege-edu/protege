@@ -36,8 +36,8 @@ export default function MindPage() {
     <div data-age-style="senior" lang="en" className="relative h-dvh w-full overflow-hidden bg-[#04050c] text-ink">
       <MindConstellation stars={STARS} links={LINKS} onSelect={(id) => console.log("[mind] selected", id)} />
       <div className="pointer-events-none absolute left-1/2 top-6 z-10 -translate-x-1/2 text-center">
-        <p className="title text-sm italic tracking-wide text-[#8ea6c2]">inside Gloam's head</p>
-        <h1 className="title mt-1 text-2xl font-bold text-[#e8eef6] drop-shadow-[0_2px_12px_rgb(0_0_0/0.8)]">What you've taught it</h1>
+        <p className="title text-sm italic tracking-wide text-[#8ea6c2]">{"inside Gloam's head"}</p>
+        <h1 className="title mt-1 text-2xl font-bold text-[#e8eef6] drop-shadow-[0_2px_12px_rgb(0_0_0/0.8)]">{"What you've taught it"}</h1>
       </div>
     </div>
   );
