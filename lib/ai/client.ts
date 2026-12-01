@@ -4,9 +4,18 @@ import type { z } from "zod";
 import { aiConfig } from "./config";
 import { inLine, type Priority } from "./queue";
 
+/** an image to send to the model (vision): base64 data + its type, e.g. "image/png" */
+export interface ImagePart {
+  type: "image";
+  mediaType: string;
+  data: string;
+}
+export type TextPart = { type: "text"; text: string };
+
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
-  content: string;
+  /** plain text, or a mix of text and images (for vision — reading a teacher's diagrams/photos) */
+  content: string | Array<TextPart | ImagePart>;
 }
 
 export interface Usage {
@@ -70,8 +79,19 @@ async function callModel<T>(opts: { messages: ChatMessage[]; schema: z.ZodType<T
   const api = claude();
   if (!api) return fail("unreachable", "no API key (set ANTHROPIC_API_KEY)");
 
-  const system = opts.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
-  const turns = opts.messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+  const system = opts.messages
+    .filter((m) => m.role === "system")
+    .map((m) => (typeof m.content === "string" ? m.content : m.content.map((p) => (p.type === "text" ? p.text : "")).join("")))
+    .join("\n\n");
+  const turns = opts.messages
+    .filter((m) => m.role !== "system")
+    .map((m) => ({
+      role: m.role as "user" | "assistant",
+      content:
+        typeof m.content === "string"
+          ? m.content
+          : m.content.map((p) => (p.type === "text" ? { type: "text" as const, text: p.text } : { type: "image" as const, source: { type: "base64" as const, media_type: p.mediaType as "image/png" | "image/jpeg" | "image/gif" | "image/webp", data: p.data } })),
+    }));
 
   try {
     const res = await api.messages.parse(

@@ -29,9 +29,10 @@ secondaire.
 
 ## 3. Ajoutez une leçon et approuvez-la
 
-- **Ajoutez vos notes** : un fichier PDF, PowerPoint ou Word, ou collez-les. Votre fichier est lu dans votre
-  propre navigateur et n'est jamais téléversé : seul le texte que vous choisissez va à Gloam. Les longues notes
-  sont coupées en leçons à vos titres, et vous pouvez déplacer les coupures.
+- **Ajoutez vos notes** : un fichier PDF, PowerPoint ou Word, une photo que vous prenez, ou collez-les. Le texte
+  est lu dans votre propre navigateur et le fichier n'est jamais téléversé ; les schémas, graphiques ou photos
+  sont envoyés à Gloam pour qu'il lise ce qu'ils montrent. Les longues notes sont coupées en leçons à vos titres,
+  et vous pouvez déplacer les coupures.
 - **Gloam prépare chaque leçon** : les idées clés, les erreurs que les élèves font souvent, les questions qu'il
   posera, et son histoire.
 - **Lisez-la, changez ce que vous voulez, puis approuvez-la.** Les élèves ne voient jamais que des leçons

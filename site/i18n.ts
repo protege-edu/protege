@@ -62,7 +62,7 @@ const en = {
   desk: {
     title: "Zero grading. A clear picture of every student.",
     steps: [
-      { h: "Bring your own lesson", p: "Add your notes, slides, a PDF or a Word file. The file never leaves your computer: only the text you pick goes to Gloam. It drafts the lesson: the key ideas, the mistakes students usually make, and the questions it will ask." },
+      { h: "Bring your own lesson", p: "Add your notes, slides, a PDF, a Word file, or a photo you snap. The text is read on your computer; any diagrams, charts or photos are sent to Gloam to read what they show. It drafts the lesson: the key ideas, the mistakes students usually make, and the questions it will ask." },
       { h: "You approve it", p: "Read Gloam's draft, change anything, and approve it. Students only ever see a lesson you approved." },
       { h: "Watch the candles light up", p: "Each student's candles show which ideas they explained well, and where they're stuck. \"What the class thinks\" shows the mistakes many students said out loud. Candles are Gloam's estimate, never a mark, and you can correct any of them." },
     ],
@@ -206,7 +206,7 @@ const fr: SiteCopy = {
   desk: {
     title: "Zéro correction. Une vue claire de chaque élève.",
     steps: [
-      { h: "Apportez votre propre leçon", p: "Ajoutez vos notes, vos diapos, un PDF ou un fichier Word. Le fichier ne quitte jamais votre ordinateur : seul le texte que vous choisissez va à Gloam. Il prépare la leçon : les idées clés, les erreurs que les élèves font souvent, et les questions qu'il posera." },
+      { h: "Apportez votre propre leçon", p: "Ajoutez vos notes, vos diapos, un PDF, un fichier Word, ou une photo que vous prenez. Le texte est lu sur votre ordinateur ; les schémas, graphiques ou photos sont envoyés à Gloam pour qu'il lise ce qu'ils montrent. Il prépare la leçon : les idées clés, les erreurs que les élèves font souvent, et les questions qu'il posera." },
       { h: "Vous l'approuvez", p: "Lisez l'ébauche de Gloam, changez ce que vous voulez, puis approuvez-la. Les élèves ne voient jamais qu'une leçon que vous avez approuvée." },
       { h: "Regardez les bougies s'allumer", p: "Les bougies de chaque élève montrent les idées bien expliquées, et où ça bloque. « Ce que pense la classe » montre les erreurs que plusieurs élèves ont dites. Les bougies sont une estimation de Gloam, jamais une note, et vous pouvez toutes les corriger." },
     ],

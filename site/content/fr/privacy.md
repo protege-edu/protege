@@ -33,8 +33,11 @@ Anthropic n'utilise pas ce que Protégé lui envoie pour entraîner son IA.
 
 ## Les fichiers de leçon
 
-Quand un enseignant ajoute un fichier PDF, PowerPoint ou Word, il est lu dans son propre navigateur. Le
-fichier n'est jamais téléversé : seul le texte choisi est envoyé à Protégé.
+Quand un enseignant ajoute un fichier PDF, PowerPoint ou Word, son texte est lu dans son propre navigateur et le
+fichier lui-même n'est jamais téléversé. Si le fichier contient des **schémas, graphiques ou photos** — ou si un
+enseignant prend une photo d'une leçon, du tableau ou d'une page de manuel, ces images sont envoyées à Claude
+pour que Gloam lise ce qu'elles montrent. Seuls les images et le texte choisi sont envoyés, rien qui identifie un
+élève, et Anthropic ne s'en sert pas pour entraîner son IA.
 
 ## La dictée vocale
 

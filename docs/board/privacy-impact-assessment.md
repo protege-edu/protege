@@ -65,8 +65,10 @@ any account information are never sent. Many turns use hand-written lines and se
 4. The result is saved in the **Turso** database (AWS US East, Virginia, USA).
 5. The teacher signs in from any browser to see their class.
 
-When a teacher drafts a lesson, their file is read in their own browser. Only the text they choose goes to the
-app and then to Claude, which drafts the lesson. The teacher reviews and approves it before students see it.
+When a teacher drafts a lesson, their file's text is read in their own browser. The text they choose, and any
+diagrams, charts or photos in it (sent as images so Claude can read what they show), go to the app and then to
+Claude, which drafts the lesson. The original file is never uploaded. The teacher reviews and approves the draft
+before students see it.
 
 Voice typing and read-aloud (optional) run on the student's own device. No audio leaves the device.
 
