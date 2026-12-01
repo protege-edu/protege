@@ -41,8 +41,8 @@ const LIT = [0, 1, 2, 3].map((k) => `/art/senior/valley-${k}-lit.webp`);
  * costs fireflies (earned by teaching). The premium look is the painted valley + the dark→lit reveal through a
  * soft light-mask; the strategy is where you spend your light. Budget-aware. onPlace()/canPlace gate spending.
  */
-type Mode = "lantern" | "garden";
-export type HavenSave = { lanterns: [number, number][]; gardens: [number, number][] };
+type Mode = "lantern" | "garden" | "grove";
+export type HavenSave = { lanterns: [number, number][]; gardens: [number, number][]; groves: [number, number][] };
 
 export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }: { mode: Mode; canPlace: (m: Mode) => boolean; onPlace: (m: Mode) => void; onProduce: (n: number) => void; initial?: HavenSave | null; onChange?: (s: HavenSave) => void }) {
   const host = useRef<HTMLDivElement>(null);
@@ -74,11 +74,12 @@ export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }:
       const revealTex = tex(glowCanvas(256, "255,255,255", 0.15));
       const warmTex = tex(glowCanvas(256, "255,206,122"));
 
-      const [darkTex, litTex, lanternTex, gardenTex] = await Promise.all([
+      const [darkTex, litTex, lanternTex, gardenTex, groveTex] = await Promise.all([
         Promise.all(DARK.map((s) => PIXI.Assets.load(s))),
         Promise.all(LIT.map((s) => PIXI.Assets.load(s))),
         PIXI.Assets.load("/art/senior/haven/lantern.webp").catch(() => null),
         PIXI.Assets.load("/art/senior/haven/garden.webp").catch(() => null),
+        PIXI.Assets.load("/art/senior/haven/grove.webp").catch(() => null),
       ]);
       if (destroyed) return app.destroy(true);
 
@@ -223,19 +224,47 @@ export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }:
         gardens.push({ x, y, health: 1, baseScale, sprite, glow, pool });
       };
 
+      // moth groves draw moths FAST — but only in the DARK (no lantern nearby). They don't light the valley and
+      // they don't wilt; they belong to the dark. Place them in the risky edges, away from your light.
+      const groves: { x: number; y: number }[] = [];
+      const plantGrove = (x: number, y: number) => {
+        const glow = new PIXI.Sprite(warmTex);
+        glow.anchor.set(0.5);
+        glow.position.set(x, y);
+        glow.scale.set(0.1);
+        glow.alpha = 0;
+        glow.tint = 0x9a7fe0;
+        glow.blendMode = "add";
+        warmLayer.addChild(glow);
+        gsap.to(glow, { alpha: 0.42, duration: 0.8 });
+        gsap.to(glow.scale, { x: 0.5, y: 0.5, duration: 1, ease: "power2.out" });
+        if (groveTex) {
+          const g = new PIXI.Sprite(groveTex);
+          g.anchor.set(0.5, 1);
+          g.position.set(x, y + 10);
+          g.scale.set(108 / g.texture.height);
+          g.alpha = 0;
+          lanternLayer.addChild(g);
+          gsap.to(g, { alpha: 1, duration: 0.5 });
+        }
+        groves.push({ x, y });
+      };
+
       const emitChange = () => {
         const W = app.screen.width;
         const Ht = app.screen.height;
         live.current.onChange?.({
           lanterns: lanterns.map((l) => [l.x / W, l.y / Ht]),
           gardens: gardens.map((g) => [g.x / W, g.y / Ht]),
+          groves: groves.map((g) => [g.x / W, g.y / Ht]),
         });
       };
 
       // restore a saved haven, or start with a single lantern so it isn't pure black
-      if (initial && (initial.lanterns.length || initial.gardens.length)) {
+      if (initial && (initial.lanterns.length || initial.gardens.length || initial.groves.length)) {
         for (const [nx, ny] of initial.lanterns) plantLantern(nx * app.screen.width, ny * app.screen.height);
         for (const [nx, ny] of initial.gardens) plantGarden(nx * app.screen.width, ny * app.screen.height);
+        for (const [nx, ny] of initial.groves) plantGrove(nx * app.screen.width, ny * app.screen.height);
       } else {
         plantLantern(app.screen.width * 0.5, app.screen.height * 0.62);
       }
@@ -246,7 +275,8 @@ export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }:
         const m = live.current.mode;
         if (!live.current.canPlace(m)) return;
         if (m === "lantern") plantLantern(e.global.x, e.global.y);
-        else plantGarden(e.global.x, e.global.y);
+        else if (m === "garden") plantGarden(e.global.x, e.global.y);
+        else plantGrove(e.global.x, e.global.y);
         live.current.onPlace(m);
         emitChange();
       });
@@ -255,6 +285,7 @@ export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }:
       // only ever spends them. onProduce hands up whole moths, accumulated so fractions aren't lost.
       let prodAccum = 0;
       const PER_GARDEN_PER_SEC = 1.5 / 3600;
+      const PER_GROVE_PER_SEC = 3 / 3600; // groves draw moths faster, but only in the dark
 
       const tick = (tk: { deltaMS: number }) => {
         const dt = tk.deltaMS / 1000;
@@ -293,14 +324,41 @@ export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }:
           }
           alive++;
         }
-        // living gardens pay out, very slowly
-        if (alive) {
-          prodAccum += alive * PER_GARDEN_PER_SEC * dt;
+        // groves draw moths fast, but only in the dark (no lantern within range)
+        let dimGroves = 0;
+        const GROVE_R2 = 180 * 180;
+        for (const gr of groves) {
+          let lit = false;
+          for (const ln of lanterns) {
+            const dx = ln.x - gr.x;
+            const dy = ln.y - gr.y;
+            if (dx * dx + dy * dy < GROVE_R2) {
+              lit = true;
+              break;
+            }
+          }
+          if (!lit) dimGroves++;
+        }
+        // living gardens + dark groves draw moths, slowly
+        const mothRate = alive * PER_GARDEN_PER_SEC + dimGroves * PER_GROVE_PER_SEC;
+        if (mothRate > 0) {
+          prodAccum += mothRate * dt;
           if (prodAccum >= 1) {
             const n = Math.floor(prodAccum);
             prodAccum -= n;
             live.current.onProduce(n);
           }
+        }
+        // dark groves breathe out pale moths
+        if (dimGroves && Math.random() < 0.3) {
+          const gr = groves[Math.floor(Math.random() * groves.length)];
+          const s = new PIXI.Sprite(warmTex);
+          s.anchor.set(0.5);
+          s.scale.set(0.015 + Math.random() * 0.02);
+          s.tint = 0xb9a0ec;
+          s.position.set(gr.x + (Math.random() - 0.5) * 50, gr.y - 10);
+          flyLayer.addChild(s);
+          flies.push({ s, vx: (Math.random() - 0.5) * 18, vy: -16 - Math.random() * 22, life: 0, max: 2.5 + Math.random() * 2 });
         }
         // gardens breathe out fireflies
         if (gardens.length && Math.random() < 0.4) {
