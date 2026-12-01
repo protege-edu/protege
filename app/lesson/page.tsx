@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, Reorder } from "motion/react";
 import { GloamSprite } from "@/components/world/GloamSprite";
+import { EurekaBurst } from "@/components/teach/EurekaBurst";
 
 /**
  * A whole mini-lesson in one loop (isolated dev route) — the vision, connected. You teach one concept with a
@@ -51,10 +52,16 @@ export default function LessonPage() {
   const [candles, setCandles] = useState(0);
   const [gloam, setGloam] = useState("okay, the water cycle. rain falls because the clouds get too TIRED to hold the water. …right?");
   const [emotion, setEmotion] = useState<"smug" | "rattled" | "glad" | "eureka">("smug");
+  const [burstN, setBurstN] = useState(0);
+  const [showBurst, setShowBurst] = useState(false);
 
   const say = (t: string, e: typeof emotion) => {
     setGloam(t);
     setEmotion(e);
+  };
+  const fireEureka = () => {
+    setBurstN((n) => n + 1);
+    setShowBurst(true);
   };
 
   const tapWord = (i: number) => {
@@ -71,6 +78,7 @@ export default function LessonPage() {
     if (LIE_KEYS.some((k) => input.toLowerCase().includes(k))) {
       setCandles(1);
       setInput("");
+      fireEureka();
       say("OH — the droplets grow HEAVY until they fall. one candle lit. now, my cards are jumbled…", "glad");
       setPhase("m2order");
     } else say("hmm, that's not the real reason yet. what happens to the little droplets?", "rattled");
@@ -90,6 +98,7 @@ export default function LessonPage() {
     if (STEP_KEYS.some((k) => input.toLowerCase().includes(k))) {
       setCandles(2);
       creditHaven(REWARD);
+      fireEureka();
       say("it's COLDER up high, so the vapor cools into clouds. …I actually get it now.", "eureka");
       setPhase("reward");
     } else say("not quite — what's different about being high up? (temperature…)", "glad");
@@ -178,6 +187,8 @@ export default function LessonPage() {
           </motion.div>
         )}
       </div>
+
+      {showBurst && <EurekaBurst key={burstN} onDone={() => setShowBurst(false)} />}
 
       <style>{`
         @keyframes ls-fly { 0%,100%{transform:translate(0,0);opacity:.35} 50%{transform:translate(12px,-16px);opacity:.9} }
