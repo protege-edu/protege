@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { GloamSprite } from "@/components/world/GloamSprite";
+import * as sfx from "@/components/codex/sound";
 
 /**
  * A teaching MOVE (isolated dev route) — proving teaching isn't just typing. "Catch the lie": Gloam says something
@@ -31,11 +32,13 @@ export default function TeachMovePage() {
   const tapWord = (i: number) => {
     if (phase !== "lie") return;
     if (i === WRONG) {
+      sfx.strike();
       setCaught(i);
       setEmotion("rattled");
       setGloam("…wait. “closer”? that's… not the reason? okay. then WHY does it get hotter? tell me.");
       setPhase("fix");
     } else {
+      sfx.miss();
       setWrongTap(true);
       setEmotion("smug");
       setGloam("nope, that part's fine. the Professor was very confident. keep looking.");
