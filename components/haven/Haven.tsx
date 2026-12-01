@@ -251,10 +251,10 @@ export function Haven({ mode, canPlace, onPlace, onProduce, initial, onChange }:
         emitChange();
       });
 
-      // gardens pay out VERY slowly, so it feels like a real investment, not free money (~6 fireflies / hour each,
-      // accumulated so fractions aren't lost). The real payoff is offline, once the Haven persists across a year.
+      // gardens draw MOTHS (a collectible), slowly — NOT fireflies. Fireflies come ONLY from teaching; the Haven
+      // only ever spends them. onProduce hands up whole moths, accumulated so fractions aren't lost.
       let prodAccum = 0;
-      const PER_GARDEN_PER_SEC = 6 / 3600;
+      const PER_GARDEN_PER_SEC = 1.5 / 3600;
 
       const tick = (tk: { deltaMS: number }) => {
         const dt = tk.deltaMS / 1000;
