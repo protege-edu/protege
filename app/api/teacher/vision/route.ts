@@ -11,6 +11,9 @@ import { bad, requireTeacher } from "@/lib/teacher/api";
  * trouble it returns empty descriptions so lesson creation always falls back to the text it already has.
  */
 
+// reading several images is a few batched Claude calls — don't let Vercel's default limit cut it off
+export const maxDuration = 60;
+
 const MAX_IMAGES = 24;
 
 const Body = z.object({
