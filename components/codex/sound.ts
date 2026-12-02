@@ -81,6 +81,13 @@ export function lock() {
   tone(1318.51, 0.035, 0.2, 0.03, "sine"); // E6
 }
 
+/** an ascending 'ding' for a combo — the pitch climbs a semitone per step, so a streak sounds like it's building */
+export function ding(step: number) {
+  const freq = 523.25 * Math.pow(2, Math.min(14, Math.max(0, step)) / 12); // from C5, up a semitone each hit
+  tone(freq, 0, 0.17, 0.05, "triangle");
+  tone(freq * 2, 0.02, 0.13, 0.028, "sine");
+}
+
 /** a bright thread landing when two ideas connect — a quick rising pair + a shimmer */
 export function connect() {
   tone(587.33, 0.0, 0.3, 0.055, "triangle"); // D5
