@@ -38,6 +38,7 @@ export default function SparPage() {
   const chargeRef = useRef(0);
   const comboRef = useRef(0);
   const phaseRef = useRef<"spar" | "finish" | "judging" | "won">("spar");
+  const freezeRef = useRef(0); // hit-stop seconds remaining
 
   const [motes, setMotes] = useState<Mote[]>([]);
   const [shots, setShots] = useState<Shot[]>([]);
@@ -50,6 +51,7 @@ export default function SparPage() {
   const [prof, setProf] = useState("Summer is simply when the Earth swings CLOSER to the Sun. I taught Gloam that. Don't embarrass yourself.");
   const [gloam, setGloam] = useState("");
   const [shake, setShake] = useState(0);
+  const [profLunge, setProfLunge] = useState(0);
   const [stagger, setStagger] = useState(false);
   const [input, setInput] = useState("");
   const [burst, setBurst] = useState(0);
@@ -60,7 +62,10 @@ export default function SparPage() {
   /* eslint-disable react-hooks/purity -- spawns a RANDOM idea-mote; the RNG and the id counter ARE the point of a game spawn */
   const spawnMote = () => {
     const truth = Math.random() < 0.52;
-    const m: Mote = { id: nextId++, label: truth ? pick(TRUE) : pick(LIE), truth, x: 10 + Math.random() * 80, y: 24 + Math.random() * 52, vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.5) * 6 };
+    const taken = new Set(motesRef.current.map((m) => m.label));
+    const pool = (truth ? TRUE : LIE).filter((l) => !taken.has(l));
+    const label = pool.length ? pick(pool) : pick(truth ? TRUE : LIE);
+    const m: Mote = { id: nextId++, label, truth, x: 12 + Math.random() * 76, y: 34 + Math.random() * 44, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 7 };
     motesRef.current.push(m);
     setMotes((l) => [...l, m]);
   };
@@ -96,7 +101,7 @@ export default function SparPage() {
   // the whole real-time loop: drift motes, fall shots, spawn, write transforms imperatively
   useEffect(() => {
     arena.current?.setHeal(0);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- seed the first motes on mount (client-only game init)
+     
     for (let i = 0; i < 6; i++) spawnMote();
     let raf = 0;
     let last = 0;
@@ -108,18 +113,43 @@ export default function SparPage() {
       const H = stage.current?.clientHeight ?? 0;
       const live = phaseRef.current === "spar";
       const speed = 1 + chargeRef.current / 90; // the arena gets more frantic as you near winning
+      const frozen = freezeRef.current > 0; // hit-stop: a brief freeze on impact makes a hit LAND
+      if (frozen) freezeRef.current -= dt;
+      const mv = frozen ? 0 : 1;
 
-      for (const m of motesRef.current) {
-        m.x += m.vx * dt * speed;
-        m.y += m.vy * dt * speed;
+      const ms = motesRef.current;
+      for (const m of ms) {
+        m.x += m.vx * dt * speed * mv;
+        m.y += m.vy * dt * speed * mv;
         if (m.x < 6 || m.x > 94) m.vx *= -1;
-        if (m.y < 20 || m.y > 80) m.vy *= -1;
+        if (m.y < 32 || m.y > 82) m.vy *= -1;
         m.x = clamp(m.x, 6, 94);
-        m.y = clamp(m.y, 20, 80);
+        m.y = clamp(m.y, 32, 82);
+      }
+      // soft repulsion so two motes never stack on top of each other
+      for (let i = 0; i < ms.length; i++)
+        for (let j = i + 1; j < ms.length; j++) {
+          const a = ms[i];
+          const bb = ms[j];
+          const dx = bb.x - a.x;
+          const dy = (bb.y - a.y) * 0.55;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 130 && d2 > 0.01) {
+            const d = Math.sqrt(d2);
+            const push = (1 - d / 11.4) * 0.7;
+            const nx = dx / d;
+            const ny = dy / d;
+            a.x = clamp(a.x - nx * push, 6, 94);
+            a.y = clamp(a.y - ny * push, 32, 82);
+            bb.x = clamp(bb.x + nx * push, 6, 94);
+            bb.y = clamp(bb.y + ny * push, 32, 82);
+          }
+        }
+      for (const m of ms) {
         const el = moteNodes.current.get(m.id);
         if (el) el.style.transform = `translate(-50%,-50%) translate(${(m.x / 100) * W}px, ${(m.y / 100) * H}px)`;
       }
-      if (live && motesRef.current.length < 6) spawnMote();
+      if (live && !frozen && ms.length < 6) spawnMote();
 
       // the Professor hurls lies, faster as the lantern fills
       if (live && chargeRef.current > 12) {
@@ -130,11 +160,12 @@ export default function SparPage() {
           const s: Shot = { id: nextId++, label: pick(SHOTS), x: 46 + Math.random() * 8, y: 16, vx: -8 - Math.random() * 6, vy: 20 + Math.random() * 8 };
           shotsRef.current.push(s);
           setShots((l) => [...l, s]);
+          setProfLunge((p) => p + 1); // he lunges forward when he hurls a lie
         }
       }
       for (const s of shotsRef.current) {
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
+        s.x += s.vx * dt * mv;
+        s.y += s.vy * dt * mv;
         const el = shotNodes.current.get(s.id);
         if (el) el.style.transform = `translate(-50%,-50%) translate(${(s.x / 100) * W}px, ${(s.y / 100) * H}px)`;
         if (s.y > 80) hitByShot(s.id);
@@ -156,13 +187,17 @@ export default function SparPage() {
       setBest((b) => Math.max(b, c));
       setComboPop((p) => p + 1);
       sfx.ding(c);
+      freezeRef.current = Math.min(0.1, 0.04 + c * 0.004); // hit-stop grows with the streak
       const next = chargeRef.current + 16 + Math.min(10, c * 1.6); // combo pays
       setCh(next);
       setGloam(pick(GOOD));
       const id = nextId++;
       setStreaks((s) => [...s, { id, x: m.x, y: m.y }]);
       setTimeout(() => setStreaks((s) => s.filter((k) => k.id !== id)), 500);
-      if (c > 0 && c % 5 === 0) arena.current?.strike(m.x / 100, m.y / 100); // combo milestone fireworks
+      if (c > 0 && c % 5 === 0) {
+        arena.current?.strike(m.x / 100, m.y / 100); // combo milestone fireworks
+        setShake((s) => s + 1);
+      }
       if (chargeRef.current >= 100) breakShield();
     } else {
       comboRef.current = 0;
@@ -184,6 +219,8 @@ export default function SparPage() {
   const breakShield = () => {
     setPhase("finish");
     setStagger(true);
+    freezeRef.current = 0.16; // a long hit-stop on the shatter
+    setShake((s) => s + 1);
     arena.current?.setHeal(1);
     arena.current?.strike(0.5, 0.42);
     arena.current?.strike(0.36, 0.3);
@@ -253,15 +290,19 @@ export default function SparPage() {
       <motion.div ref={stage} animate={shake ? { x: [0, -11, 11, -7, 7, 0] } : {}} transition={{ duration: 0.4 }} className="absolute inset-0">
         <DuelArena ref={arena} />
 
-        {/* the Professor */}
-        <motion.div animate={stagger ? { y: [0, -10, 70], opacity: [1, 1, 0.2], rotate: [0, -5, -12] } : { y: [0, -6, 0] }} transition={stagger ? { duration: 1.3 } : { duration: 4, repeat: Infinity }} className="pointer-events-none absolute left-1/2 top-[5%] z-10 -translate-x-1/2">
-          <svg width="148" height="148" viewBox="0 0 100 100" aria-hidden>
-            <path d="M50 8 C36 8 30 20 30 34 C22 40 18 60 20 82 L80 82 C82 60 78 40 70 34 C70 20 64 8 50 8 Z" fill="#0b1016" stroke="#223040" strokeWidth="1.5" />
-            <circle cx="42" cy="36" r="3.4" fill={stagger ? "#8ec5dc" : "#e58f8f"} style={{ filter: "drop-shadow(0 0 7px currentColor)" }} />
-            <circle cx="58" cy="36" r="3.4" fill={stagger ? "#8ec5dc" : "#e58f8f"} style={{ filter: "drop-shadow(0 0 7px currentColor)" }} />
-          </svg>
+        {/* the Professor — looms, lunges when he hurls a lie, staggers when the shield breaks */}
+        <motion.div animate={stagger ? { y: [0, -10, 90], opacity: [1, 1, 0.12], rotate: [0, -5, -15] } : { y: [0, -7, 0] }} transition={stagger ? { duration: 1.3 } : { duration: 4.5, repeat: Infinity }} className="pointer-events-none absolute left-1/2 top-[1%] z-10 -translate-x-1/2">
+          <motion.div key={profLunge} animate={{ y: [0, 16, 0], scaleY: [1, 1.07, 1], scaleX: [1, 0.95, 1] }} transition={{ duration: 0.45, ease: "easeOut" }}>
+            <svg width="176" height="200" viewBox="0 0 100 114" aria-hidden style={{ filter: "drop-shadow(0 10px 26px rgb(0 0 0 / 0.65))" }}>
+              <ellipse cx="50" cy="40" rx="31" ry="27" fill={stagger ? "#13202a" : "#1a0a12"} opacity="0.55" style={{ filter: "blur(7px)" }} />
+              <path d="M50 6 C34 6 27 20 27 36 C17 44 13 74 16 104 L84 104 C87 74 83 44 73 36 C73 20 66 6 50 6 Z" fill="#0a0f15" stroke={stagger ? "#2a4455" : "#2a1824"} strokeWidth="1.5" />
+              <path d="M50 6 C40 6 33 14 31 26 L69 26 C67 14 60 6 50 6 Z" fill="#05080c" />
+              <circle cx="42" cy="34" r="3.6" fill={stagger ? "#8ec5dc" : "#ff5f6d"} style={{ filter: "drop-shadow(0 0 9px currentColor)" }} />
+              <circle cx="58" cy="34" r="3.6" fill={stagger ? "#8ec5dc" : "#ff5f6d"} style={{ filter: "drop-shadow(0 0 9px currentColor)" }} />
+            </svg>
+          </motion.div>
         </motion.div>
-        <div className="pointer-events-none absolute left-1/2 top-[27%] z-10 w-full max-w-lg -translate-x-1/2 px-5 text-center">
+        <div className="pointer-events-none absolute left-1/2 top-[19%] z-10 w-full max-w-lg -translate-x-1/2 px-5 text-center">
           <AnimatePresence mode="wait">
             <motion.p key={prof} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="title text-lg italic text-[#e6b4b4] drop-shadow-[0_2px_10px_rgb(0_0_0/0.9)]">
               {prof}
@@ -336,7 +377,7 @@ export default function SparPage() {
         </div>
 
         {/* prompt */}
-        <div className="pointer-events-none absolute left-1/2 top-[14%] z-20 -translate-x-1/2 text-center">
+        <div className="pointer-events-none absolute bottom-[13%] left-1/2 z-20 -translate-x-1/2 text-center">
           <p className="title text-sm italic text-[#cdd6c7] drop-shadow-[0_2px_8px_rgb(0_0_0/0.9)]">
             {phase === "spar" ? "Feed Gloam the TRUE ideas. Slash the lies he throws. Keep the streak." : phase === "won" ? "The Professor is beaten — out-taught." : ""}
           </p>
