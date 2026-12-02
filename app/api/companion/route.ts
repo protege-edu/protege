@@ -17,6 +17,10 @@ import { classPaused, maySeeStudent } from "@/lib/student/auth";
 import { lessonRecap } from "@/lib/lesson";
 import { getApprovedLesson, playedBy } from "@/lib/teacher/lessons";
 
+// a teaching turn holds the connection open while Claude thinks (up to the 30s AI timeout, and slower under load).
+// Vercel's default function limit can be as low as 10s, which would cut a slow reply off — give it the Hobby max.
+export const maxDuration = 60;
+
 const Body = z.object({
   sessionId: z.string().min(1),
   message: z.string().trim().min(1).max(600),

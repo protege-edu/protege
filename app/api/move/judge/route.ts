@@ -12,6 +12,8 @@ import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/requ
  * and we load the teacher's approved blueprint instead.
  */
 
+export const maxDuration = 60; // one Claude call; don't let Vercel's default limit cut a slow one off
+
 const CONCEPT_IDS = ["tilt", "angle", "daylight", "distance", "hemispheres"] as const;
 
 const Body = z.object({
