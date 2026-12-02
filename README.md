@@ -191,6 +191,7 @@ Protégé is two free services and one paid one. Accounts on all of them must be
    | `TURSO_DATABASE_URL` | the Turso URL |
    | `TURSO_AUTH_TOKEN` | the Turso token |
    | `CRON_SECRET` | any long random password (it protects the daily clean-up) |
+   | `ADMIN_PASSWORD` | a hard password only you know (it unlocks `/admin`, the dashboard below) |
 
    Deploy. `vercel.json` makes the build set up the database tables first (`npm run db:migrate`) and runs the
    daily clean-up. In **Settings → Functions**, pick the region closest to the database (Washington, D.C.,
@@ -201,6 +202,14 @@ Protégé is two free services and one paid one. Accounts on all of them must be
 
 Never put a key or token in a file in the repository, or in a chat. If one leaks, make a new one and replace
 it in Vercel.
+
+## Admin dashboard (`/admin`)
+
+A dark, standalone console for whoever runs this Protégé: live counts, graphs of the whole history (built from
+the raw timestamps, so it reaches back as far as the data goes — not just the last couple of days), and tables
+of every school, class, teacher, the most active students, what classes struggle with, and a live activity feed.
+It's separate from the teacher side and locked behind one password: set `ADMIN_PASSWORD` in Vercel (a hard one,
+only you), redeploy, then open `/admin`. If `ADMIN_PASSWORD` isn't set, the page stays shut and says so.
 
 ## Google sign-in (optional)
 
