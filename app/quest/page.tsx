@@ -20,6 +20,8 @@ export default function QuestPage() {
   const [ready, setReady] = useState(false);
   const [duel, setDuel] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [sweep, setSweep] = useState(0);
+  const [showSweep, setShowSweep] = useState(false);
 
   /* eslint-disable react-hooks/set-state-in-effect -- one-time client-only load from localStorage; the `ready` gate below means SSR and the first client render match, so this is correct, not a cascading-render bug. */
   useEffect(() => {
@@ -57,6 +59,9 @@ export default function QuestPage() {
       }
       return null;
     });
+    setSweep((s) => s + 1); // a wave of light washes over the valley as you return
+    setShowSweep(true);
+    setTimeout(() => setShowSweep(false), 1500);
   };
 
   if (!ready) return <div data-age-style="senior" className="h-dvh bg-[#0d1613]" />;
@@ -80,6 +85,9 @@ export default function QuestPage() {
           doubts banished: {cleared.length}
         </div>
       )}
+
+      {/* the valley floods with warm light as you return victorious */}
+      {showSweep && <motion.div key={sweep} aria-hidden className="pointer-events-none absolute inset-0 z-40" style={{ background: "radial-gradient(circle at 50% 50%, rgb(244 206 122 / 0.5), transparent 62%)" }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0.85, 0] }} transition={{ duration: 1.5, ease: "easeOut" }} />}
 
       <AnimatePresence>
         {toast && (
