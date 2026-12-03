@@ -78,7 +78,7 @@ function solid(grid: Grid | null, x: number, y: number) {
 // fireflies that burst outward when the camera dives into a place
 const BURST = Array.from({ length: 20 }, (_, i) => ({ a: (i * 360) / 20, d: 120 + (i % 4) * 44, s: 4 + (i % 3) * 2 }));
 
-export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
+export function Overworld({ onEnter, cleared = [] }: { onEnter?: (id: string) => void; cleared?: string[] }) {
   const host = useRef<HTMLDivElement>(null);
   const [vw, setVw] = useState(1280);
   const [vh, setVh] = useState(720);
@@ -97,8 +97,10 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   const stepBtn = useRef<HTMLButtonElement>(null);
   const walkGrid = useRef<Grid | null>(null);
 
+  // the doubts you've already banished are gone from the valley; everything else remains
+  const objects = useMemo(() => OBJECTS.filter((o) => !(o.kind === "foe" && cleared.includes(o.id))), [cleared]);
   // what's within reach — derived from Gloam's position (no setState-in-effect)
-  const near = useMemo(() => OBJECTS.find((ob) => Math.hypot(ob.x - g.x, ob.y - g.y) < 150) ?? null, [g]);
+  const near = useMemo(() => objects.find((ob) => Math.hypot(ob.x - g.x, ob.y - g.y) < 150) ?? null, [g, objects]);
 
   // load the walkability mask so water, forest and dark places become solid
   useEffect(() => {
@@ -257,7 +259,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
   type Draw = { kind: "scenery" | "obj" | "gloam"; x: number; y: number; data?: unknown };
   const drawables: Draw[] = [
     ...SCENERY.map((s) => ({ kind: "scenery" as const, x: s.x, y: s.y, data: s })),
-    ...OBJECTS.map((o) => ({ kind: "obj" as const, x: o.x, y: o.y, data: o })),
+    ...objects.map((o) => ({ kind: "obj" as const, x: o.x, y: o.y, data: o })),
     { kind: "gloam" as const, x: g.x, y: g.y },
   ].sort((a, b) => a.y - b.y);
 
@@ -329,8 +331,8 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
         </>
       )}
 
-      {/* night settles on the far edges, so the world feels revealed around you */}
-      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(130% 120% at 50% 46%, transparent 38%, rgb(6 12 11 / 0.72) 100%)", zIndex: 12 }} />
+      {/* night settles on the far edges — and lifts a little with every doubt you banish, so the valley brightens */}
+      <div className="pointer-events-none absolute inset-0 transition-opacity duration-1000" style={{ background: "radial-gradient(130% 120% at 50% 46%, transparent 38%, rgb(6 12 11 / 0.72) 100%)", opacity: Math.max(0.3, 1 - cleared.length * 0.22), zIndex: 12 }} />
 
       {/* Gloam's lantern lights the ground it stands on — a warm glow that follows it */}
       {!reducedMotion && (
@@ -366,7 +368,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
             <h2 className="title mt-4 max-w-2xl text-balance text-3xl font-bold italic leading-tight text-[#e8eef2] sm:text-4xl">{threshold.declare}</h2>
             <p className="mx-auto mt-5 max-w-sm leading-relaxed text-ink-dim">{"Don't argue with it. Out-teach it"} — explain the truth to Gloam and the doubt comes apart.</p>
             <div className="mt-7 flex items-center justify-center gap-3">
-              <button ref={stepBtn} onClick={() => onEnter?.(threshold.id)} className="rounded-full bg-lantern px-6 py-2.5 font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern">
+              <button ref={stepBtn} onClick={() => { onEnter?.(threshold.id); leave(); }} className="rounded-full bg-lantern px-6 py-2.5 font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern">
                 Banish it
               </button>
               <button onClick={leave} className="rounded-full border border-line px-5 py-2.5 text-ink-dim transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
@@ -382,7 +384,7 @@ export function Overworld({ onEnter }: { onEnter?: (id: string) => void }) {
             <h2 className="title text-4xl font-bold text-ink">{threshold.title}</h2>
             <p className="mx-auto mt-4 max-w-sm leading-relaxed text-ink-dim">{threshold.beat}</p>
             <div className="mt-7 flex items-center justify-center gap-3">
-              <button ref={stepBtn} onClick={() => onEnter?.(threshold.id)} className="rounded-full bg-lantern px-6 py-2.5 font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern">
+              <button ref={stepBtn} onClick={() => { onEnter?.(threshold.id); leave(); }} className="rounded-full bg-lantern px-6 py-2.5 font-bold text-[#201604] shadow-[0_6px_24px_rgb(244_198_106/0.35)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern">
                 Step inside
               </button>
               <button onClick={leave} className="rounded-full border border-line px-5 py-2.5 text-ink-dim transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
