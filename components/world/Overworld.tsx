@@ -63,21 +63,8 @@ const SCENERY = [
 
 const hit = (vec: { x: number; y: number }) => `${vec.x},${vec.y}`;
 
-// tree trunks are solid too (bushes you can brush through); a small circle at each base
-const TREE_BLOCK = SCENERY.filter((s) => !s.bush).map((s) => ({ x: s.x, y: s.y - 6, r: 20 }));
-
 // where Gloam wakes: an open spot in the meadow, clear of every place
 const START = { x: 820, y: 900 };
-
-// the walkability grid, sampled from overmap-mask.png (grass + path = 1, water/forest/dark = 0)
-type Grid = { w: number; h: number; data: Uint8Array };
-function solid(grid: Grid | null, x: number, y: number) {
-  if (TREE_BLOCK.some((t) => (x - t.x) ** 2 + (y - t.y) ** 2 < t.r * t.r)) return true;
-  if (!grid) return false; // before the mask loads, only trees block
-  const ix = Math.max(0, Math.min(grid.w - 1, Math.floor((x / MAP_W) * grid.w)));
-  const iy = Math.max(0, Math.min(grid.h - 1, Math.floor((y / MAP_H) * grid.h)));
-  return grid.data[iy * grid.w + ix] === 0;
-}
 
 // fireflies that burst outward when the camera dives into a place
 const BURST = Array.from({ length: 20 }, (_, i) => ({ a: (i * 360) / 20, d: 120 + (i % 4) * 44, s: 4 + (i % 3) * 2 }));
@@ -99,7 +86,6 @@ export function Overworld({ onEnter, cleared = [] }: { onEnter?: (id: string) =>
   const reduced = useRef(false); // imperative reads (closures/effects); render uses reducedMotion state below
   const [reducedMotion, setReducedMotion] = useState(false);
   const stepBtn = useRef<HTMLButtonElement>(null);
-  const walkGrid = useRef<Grid | null>(null);
 
   // banished doubts are gone from the valley; a gated boss stays hidden until its prerequisites are cleared
   const objects = useMemo(
@@ -109,23 +95,6 @@ export function Overworld({ onEnter, cleared = [] }: { onEnter?: (id: string) =>
   // what's within reach — derived from Gloam's position (no setState-in-effect)
   const near = useMemo(() => objects.find((ob) => Math.hypot(ob.x - g.x, ob.y - g.y) < 150) ?? null, [g, objects]);
 
-  // load the walkability mask so water, forest and dark places become solid
-  useEffect(() => {
-    const im = new Image();
-    im.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = im.width;
-      c.height = im.height;
-      const ctx = c.getContext("2d");
-      if (!ctx) return;
-      ctx.drawImage(im, 0, 0);
-      const px = ctx.getImageData(0, 0, im.width, im.height).data;
-      const data = new Uint8Array(im.width * im.height);
-      for (let i = 0; i < data.length; i++) data[i] = px[i * 4] > 127 ? 1 : 0;
-      walkGrid.current = { w: im.width, h: im.height, data };
-    };
-    im.src = "/art/senior/overmap-mask.png";
-  }, []);
 
   useEffect(() => {
     if (threshold) stepBtn.current?.focus();
@@ -201,13 +170,10 @@ export function Overworld({ onEnter, cleared = [] }: { onEnter?: (id: string) =>
         if (stepX || stepY) {
           const ox = pos.current.x;
           const oy = pos.current.y;
-          const nx = Math.max(60, Math.min(MAP_W - 60, ox + stepX));
-          const ny = Math.max(140, Math.min(MAP_H - 60, oy + stepY));
-          // slide along walls: take each axis only if the ground there isn't solid
-          if (!solid(walkGrid.current, nx, oy)) pos.current.x = nx;
-          if (!solid(walkGrid.current, pos.current.x, ny)) pos.current.y = ny;
+          // free roam — a lantern-creature glides over the whole valley, so no invisible hitbox ever traps it
+          pos.current.x = Math.max(60, Math.min(MAP_W - 60, ox + stepX));
+          pos.current.y = Math.max(140, Math.min(MAP_H - 60, oy + stepY));
           moving = pos.current.x !== ox || pos.current.y !== oy;
-          if (target.current && !moving) target.current = null; // walked into a wall: stop trying
           setG({ x: pos.current.x, y: pos.current.y });
         }
       }
@@ -322,9 +288,13 @@ export function Overworld({ onEnter, cleared = [] }: { onEnter?: (id: string) =>
           const o = d.data as WObj;
           const active = near?.id === o.id;
           const menace = o.kind === "foe" && active; // the doubt looms when you come close
+          const boss = o.id === "foe-boss";
           return (
             <div key={o.id} className="pointer-events-none absolute" style={{ left: d.x, top: d.y, transform: `translate(-50%, -100%)${menace ? " scale(1.16)" : ""}`, transformOrigin: "bottom center", transition: "transform 0.5s ease-out", zIndex: Math.round(d.y) }}>
-              <img src={srcOf(o.kind)} alt="" aria-hidden draggable={false} className={`w-auto drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)] ${o.kind === "foe" ? "world-foe" : ""}`} style={{ height: o.h, filter: menace ? "brightness(1.3) drop-shadow(0 0 18px rgb(122 205 230 / 0.95))" : active ? "brightness(1.12)" : "none", transition: "filter 0.4s ease-out" }} onError={(e) => (e.currentTarget.style.display = "none")} />
+              {o.kind === "foe" && (
+                <span aria-hidden className="world-beacon pointer-events-none absolute left-1/2 top-full -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: boss ? 300 : 180, height: boss ? 300 : 180, background: `radial-gradient(circle, ${boss ? "rgb(255 70 70 / 0.45)" : "rgb(210 60 60 / 0.32)"}, transparent 66%)` }} />
+              )}
+              <img src={srcOf(o.kind)} alt="" aria-hidden draggable={false} className={`relative w-auto drop-shadow-[0_8px_10px_rgb(0_0_0/0.45)] ${o.kind === "foe" ? "world-foe" : ""}`} style={{ height: o.h, filter: menace ? "brightness(1.3) drop-shadow(0 0 18px rgb(122 205 230 / 0.95))" : o.kind === "foe" ? `brightness(${boss ? 1.1 : 1}) drop-shadow(0 0 14px rgb(${boss ? "255 70 70" : "210 70 70"} / 0.6))` : active ? "brightness(1.12)" : "none", transition: "filter 0.4s ease-out" }} onError={(e) => (e.currentTarget.style.display = "none")} />
             </div>
           );
         })}
@@ -424,6 +394,9 @@ export function Overworld({ onEnter, cleared = [] }: { onEnter?: (id: string) =>
         .world-fly { animation-name: world-fly; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
         @keyframes world-foe { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-8px) scale(1.03)} }
         .world-foe { animation: world-foe 2.4s ease-in-out infinite; }
+        @keyframes world-beacon { 0%,100%{opacity:.5} 50%{opacity:1} }
+        .world-beacon { animation: world-beacon 2.2s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce){ .world-beacon { animation: none } }
         @keyframes world-mote { 0%{transform:translateY(0);opacity:0} 20%{opacity:.7} 80%{opacity:.5} 100%{transform:translateY(-46px);opacity:0} }
         .world-mote { animation-name: world-mote; animation-timing-function: linear; animation-iteration-count: infinite; }
         @keyframes lantern-breathe { 0%,100%{opacity:.82;transform:scale(1)} 50%{opacity:1;transform:scale(1.06)} }
