@@ -56,4 +56,14 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-0-dark.webp",
     metaKey: "constellation.meta.v1",
   },
+  {
+    slug: "spire",
+    title: "Spire",
+    genre: "stacker",
+    blurb: "Stack slabs of light into a spire that pierces the night. Don't miss.",
+    status: "live",
+    accent: "#9fd8ff",
+    art: "/art/senior/journey-1-dark.webp",
+    metaKey: "spire.meta.v1",
+  },
 ];
