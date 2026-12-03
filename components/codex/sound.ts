@@ -109,3 +109,21 @@ export function resolve() {
   tone(783.99, 0.26, 1.2, 0.05, "sine"); // G5
   noise(0.0, 0.6, 0.03, 3000, 6000); // a shimmer of dust
 }
+
+/**
+ * A low sustained hum whose pitch and gain climb with the super-meter fill (0..1), so the lantern audibly
+ * "charges up" and the ready moment FEELS available. Short pulses, called as the meter crosses thresholds.
+ */
+export function hum(level: number) {
+  const l = Math.min(1, Math.max(0, level));
+  const base = 70 + l * 90; // 70Hz empty → 160Hz full
+  tone(base, 0, 0.32, 0.03 + l * 0.05, "sine");
+  tone(base * 1.5, 0.02, 0.26, 0.015 + l * 0.03, "triangle");
+}
+
+/** a heavy bass thud + noise for the boss ground-slam (big low cutoff sweep ~70→40) */
+export function slam() {
+  tone(90, 0, 0.5, 0.11, "sine");
+  tone(55, 0.02, 0.6, 0.09, "sine");
+  noise(0, 0.45, 0.12, 70, 40);
+}
