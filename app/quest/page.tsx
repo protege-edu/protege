@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Overworld } from "@/components/world/Overworld";
 import { Spar } from "@/components/duel/Spar";
+import { conceptFor } from "@/lib/duel/concepts";
 
 /**
  * THE QUEST — the world and the duel, one loop. You walk Gloam through the painted valley (Overworld); reach a doubt
@@ -55,7 +56,7 @@ export default function QuestPage() {
         } catch {
           /* no storage */
         }
-        flash("The doubt is banished. The valley brightens.");
+        flash(d === "foe-boss" ? "The Professor is undone. The whole valley is yours." : "The doubt is banished. The valley brightens.", d === "foe-boss" ? 5000 : 3400);
       }
       return null;
     });
@@ -74,7 +75,7 @@ export default function QuestPage() {
       <AnimatePresence>
         {duel && (
           <motion.div key="duel" initial={{ opacity: 0, scale: 1.18 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.1 }} transition={{ duration: 0.5, ease: "easeOut" }} className="absolute inset-0 z-50">
-            <Spar onWin={win} onFlee={() => setDuel(null)} />
+            <Spar concept={conceptFor(duel)} onWin={win} onFlee={() => setDuel(null)} />
           </motion.div>
         )}
       </AnimatePresence>

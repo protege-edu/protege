@@ -6,6 +6,7 @@ import { DuelArena, type DuelArenaHandle } from "@/components/duel/DuelArena";
 import { GloamSprite } from "@/components/world/GloamSprite";
 import { EurekaBurst } from "@/components/teach/EurekaBurst";
 import { Shatter } from "@/components/duel/Shatter";
+import { CONCEPTS, GLOAM_GOOD, type DuelConcept } from "@/lib/duel/concepts";
 import * as sfx from "@/components/codex/sound";
 
 /**
@@ -21,15 +22,9 @@ type Mote = { id: number; label: string; truth: boolean; x: number; y: number; v
 type Shot = { id: number; label: string; x: number; y: number; vx: number; vy: number };
 type Streak = { id: number; x: number; y: number };
 
-const TRUE = ["the axis is tilted", "we lean toward the Sun", "light hits more directly", "the tilt is ~23.5°", "longer days in summer", "direct light = more heat", "our half tips sunward", "steeper noon sun"];
-const LIE = ["closer to the Sun", "a big stretched orbit", "the Sun burns hotter", "we speed up in July", "summer = closest point", "the campfire gets near", "the Sun swells up"];
-const SHOTS = ["CLOSER!", "the CAMPFIRE!", "it's DISTANCE!", "HOTTER sun!", "we SPEED UP!"];
-const TAUNT = ["Yes — the campfire!", "Closer is hotter. Obvious.", "Feed me that one again.", "You're coming around.", "The orbit stretches, I'm certain."];
-const GOOD = ["yes — THAT.", "ohh, the tilt.", "more… more.", "it's brightening!", "that's real, keep going.", "I can feel it clicking."];
-
 let nextId = 1;
 
-export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => void }) {
+export function Spar({ onWin, onFlee, concept = CONCEPTS.foe1 }: { onWin?: () => void; onFlee?: () => void; concept?: DuelConcept }) {
   const arena = useRef<DuelArenaHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const motesRef = useRef<Mote[]>([]);
@@ -50,7 +45,7 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
   const [best, setBest] = useState(0);
   const [comboPop, setComboPop] = useState(0);
   const [phase, setPhase] = useState<"spar" | "finish" | "judging" | "won">("spar");
-  const [prof, setProf] = useState("Summer is simply when the Earth swings CLOSER to the Sun. I taught Gloam that. Don't embarrass yourself.");
+  const [prof, setProf] = useState(concept.declare);
   const [gloam, setGloam] = useState("");
   const [shake, setShake] = useState(0);
   const [profLunge, setProfLunge] = useState(0);
@@ -68,8 +63,9 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
   const spawnMote = () => {
     const truth = Math.random() < 0.52;
     const taken = new Set(motesRef.current.map((m) => m.label));
-    const pool = (truth ? TRUE : LIE).filter((l) => !taken.has(l));
-    const label = pool.length ? pick(pool) : pick(truth ? TRUE : LIE);
+    const base = truth ? concept.trueIdeas : concept.lieIdeas;
+    const pool = base.filter((l) => !taken.has(l));
+    const label = pool.length ? pick(pool) : pick(base);
     const m: Mote = { id: nextId++, label, truth, x: 12 + Math.random() * 76, y: 34 + Math.random() * 44, vx: (Math.random() - 0.5) * 4.5, vy: (Math.random() - 0.5) * 4 };
     motesRef.current.push(m);
     setMotes((l) => [...l, m]);
@@ -158,12 +154,12 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
       }
       if (live && !frozen && ms.length < 6) spawnMote();
 
-      if (live && chargeRef.current > 20 && chargeRef.current < 84) {
+      if (live && chargeRef.current > (concept.hard ? 14 : 20) && chargeRef.current < (concept.hard ? 90 : 84)) {
         shotT += dt;
-        const every = Math.max(3.4, 6 - chargeRef.current / 30);
+        const every = concept.hard ? Math.max(2.4, 5 - chargeRef.current / 36) : Math.max(3.4, 6 - chargeRef.current / 30);
         if (shotT > every) {
           shotT = 0;
-          const s: Shot = { id: nextId++, label: pick(SHOTS), x: 44 + Math.random() * 10, y: 15, vx: -6 - Math.random() * 5, vy: 15 + Math.random() * 6 };
+          const s: Shot = { id: nextId++, label: pick(concept.shots), x: 44 + Math.random() * 10, y: 15, vx: -6 - Math.random() * 5, vy: 15 + Math.random() * (concept.hard ? 9 : 6) };
           shotsRef.current.push(s);
           setShots((l) => [...l, s]);
           setProfLunge((p) => p + 1);
@@ -197,7 +193,7 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
       freezeRef.current = Math.min(0.1, 0.04 + c * 0.004);
       const next = chargeRef.current + 16 + Math.min(10, c * 1.6);
       setCh(next);
-      setGloam(pick(GOOD));
+      setGloam(pick(GLOAM_GOOD));
       const id = nextId++;
       setStreaks((s) => [...s, { id, x: m.x, y: m.y }]);
       setTimeout(() => setStreaks((s) => s.filter((k) => k.id !== id)), 500);
@@ -212,7 +208,7 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
       setCh(chargeRef.current - 14);
       sfx.miss();
       setShake((s) => s + 1);
-      setProf(pick(TAUNT));
+      setProf(pick(concept.taunts));
       setGloam("augh — that's his LIE, that HURT. streak gone.");
     }
   };
@@ -235,7 +231,7 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
     arena.current?.strike(0.5, 0.42);
     sfx.flare();
     setProf("No — the world is bending BACK… what did you DO?");
-    setGloam("the shield's cracking — SAY IT. why is it really summer? one line, make it land.");
+    setGloam(`the shield's cracking — SAY IT. ${concept.ask} one line, make it land.`);
   };
 
   const finish = async () => {
@@ -243,7 +239,7 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
     setPhase("judging");
     let quality: string | null = "offline";
     try {
-      const res = await fetch("/api/move/judge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ targets: ["tilt", "angle", "distance"], message: input.trim(), gloamSaid: "why is it really summer?" }) });
+      const res = await fetch("/api/duel/judge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ truth: concept.truth, misconception: concept.misconception, message: input.trim() }) });
       quality = (await res.json()).quality;
     } catch {
       quality = "offline";
@@ -256,8 +252,8 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
       setBurst((n) => n + 1);
       setShowBurst(true);
       setLevel((l) => l + 1);
-      setProf("…the tilt. It was the tilt the whole time. I taught it wrong for YEARS.");
-      setGloam("WE WON. the campfire's ash. you out-taught the Professor.");
+      setProf(concept.winEnemy);
+      setGloam(concept.winGloam);
       setPhase("won");
     } else if (quality === "offline") {
       setGloam("mmf — my head's fuzzy, say it once more?");
@@ -265,7 +261,7 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
     } else {
       sfx.miss();
       setProf("Ha! Even you can't say why. Perhaps I was right.");
-      setGloam(quality === "partial" ? "that's PART of it — but WHY does the tilt make heat? land it." : "that's not the real reason yet. the tilt does WHAT?");
+      setGloam(quality === "partial" ? "that's PART of it — but you're missing the WHY. land it." : "that's not the real reason yet. what's the actual mechanism?");
       setPhase("finish");
     }
   };
@@ -286,7 +282,7 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
     setStagger(false);
     setInput("");
     setPhase("spar");
-    setProf("Back for more? Summer is DISTANCE. The campfire never lies.");
+    setProf(concept.declare);
     setGloam("");
     arena.current?.setHeal(0);
     for (let i = 0; i < 6; i++) spawnMote();
@@ -400,7 +396,7 @@ export function Spar({ onWin, onFlee }: { onWin?: () => void; onFlee?: () => voi
 
         {(phase === "finish" || phase === "judging") && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }} className="absolute bottom-7 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 items-center gap-2 rounded-full border border-[#6b5836]/50 bg-[#120f0a]/90 p-1.5 pl-5 backdrop-blur">
-            <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && finish()} disabled={judging} autoFocus placeholder="Say why it's really summer…" className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-dim/60 focus:outline-none disabled:opacity-60" />
+            <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && finish()} disabled={judging} autoFocus placeholder={concept.prompt} className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-dim/60 focus:outline-none disabled:opacity-60" />
             <button onClick={finish} disabled={judging || input.trim().split(/\s+/).length < 2} className="rounded-full bg-lantern px-5 py-2 text-sm font-bold text-[#201604] transition hover:brightness-105 disabled:opacity-40">
               {judging ? "…" : "Strike"}
             </button>
