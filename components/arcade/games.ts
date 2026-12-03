@@ -31,9 +31,10 @@ export const GAMES: ArcadeGame[] = [
     title: "Nightsong",
     genre: "rhythm",
     blurb: "The valley hums. Strike the light on the beat and the night sings back.",
-    status: "workshop",
+    status: "live",
     accent: "#9fd8ff",
     art: "/art/senior/valley-2-dark.webp",
+    metaKey: "nightsong.meta.v1",
   },
   {
     slug: "glidepath",
