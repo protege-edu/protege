@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { DuelArena, type DuelArenaHandle } from "@/components/duel/DuelArena";
 import { GloamSprite } from "@/components/world/GloamSprite";
 import { EurekaBurst } from "@/components/teach/EurekaBurst";
+import { Shatter } from "@/components/duel/Shatter";
 import * as sfx from "@/components/codex/sound";
 
 /**
@@ -56,6 +57,9 @@ export default function SparPage() {
   const [input, setInput] = useState("");
   const [burst, setBurst] = useState(0);
   const [showBurst, setShowBurst] = useState(false);
+  const [shatterN, setShatterN] = useState(0);
+  const [showShatter, setShowShatter] = useState(false);
+  const [level, setLevel] = useState(1);
 
   useEffect(() => void (phaseRef.current = phase), [phase]);
 
@@ -219,11 +223,12 @@ export default function SparPage() {
   const breakShield = () => {
     setPhase("finish");
     setStagger(true);
-    freezeRef.current = 0.16; // a long hit-stop on the shatter
+    freezeRef.current = 0.22; // a long hit-stop on the shatter
     setShake((s) => s + 1);
+    setShatterN((n) => n + 1);
+    setShowShatter(true); // the glass-shatter cinematic
     arena.current?.setHeal(1);
     arena.current?.strike(0.5, 0.42);
-    arena.current?.strike(0.36, 0.3);
     sfx.flare();
     setProf("No — the world is bending BACK… what did you DO?");
     setGloam("the shield's cracking — SAY IT. why is it really summer? one line, make it land.");
@@ -246,8 +251,9 @@ export default function SparPage() {
       sfx.resolve();
       setBurst((n) => n + 1);
       setShowBurst(true);
+      setLevel((l) => l + 1); // Gloam's lantern grows
       setProf("…the tilt. It was the tilt the whole time. I taught it wrong for YEARS.");
-      setGloam("WE WON. the campfire's ash. you out-taught the Professor. (Lantern grew.)");
+      setGloam("WE WON. the campfire's ash. you out-taught the Professor.");
       setPhase("won");
     } else if (quality === "offline") {
       setGloam("mmf — my head's fuzzy, say it once more?");
@@ -322,8 +328,8 @@ export default function SparPage() {
               key={m.id}
               ref={(el) => void (el && moteNodes.current.set(m.id, el))}
               onClick={() => grab(m)}
-              className="spar-mote absolute left-0 top-0 z-20 max-w-[150px] rounded-full border border-[#cfe0b0]/30 bg-[#0c130e]/70 px-3.5 py-2 text-center text-sm font-bold text-[#eef4e2] backdrop-blur-sm transition-transform hover:scale-[1.14] active:scale-95"
-              style={{ boxShadow: "0 0 18px 4px rgb(214 238 138 / 0.18), inset 0 0 12px rgb(214 238 138 / 0.08)", willChange: "transform" }}
+              className="spar-mote absolute left-0 top-0 z-20 max-w-[160px] rounded-full border border-[#cfe0b0]/35 px-4 py-2.5 text-center text-sm font-bold text-[#f2f7ea] backdrop-blur-sm transition-transform hover:scale-[1.16] active:scale-90"
+              style={{ background: "radial-gradient(circle at 50% 32%, rgb(214 238 138 / 0.17), rgb(10 18 12 / 0.82) 72%)", boxShadow: "0 0 28px 6px rgb(214 238 138 / 0.22), inset 0 0 16px rgb(214 238 138 / 0.12)", textShadow: "0 1px 6px rgb(0 0 0 / 0.85)", willChange: "transform" }}
             >
               {m.label}
             </button>
@@ -383,9 +389,9 @@ export default function SparPage() {
           </p>
         </div>
 
-        {/* finisher */}
+        {/* finisher — rises after the shatter cinematic lands */}
         {(phase === "finish" || phase === "judging") && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="absolute bottom-7 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 items-center gap-2 rounded-full border border-[#6b5836]/50 bg-[#120f0a]/90 p-1.5 pl-5 backdrop-blur">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }} className="absolute bottom-7 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 items-center gap-2 rounded-full border border-[#6b5836]/50 bg-[#120f0a]/90 p-1.5 pl-5 backdrop-blur">
             <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && finish()} disabled={judging} autoFocus placeholder="Say why it's really summer…" className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-dim/60 focus:outline-none disabled:opacity-60" />
             <button onClick={finish} disabled={judging || input.trim().split(/\s+/).length < 2} className="rounded-full bg-lantern px-5 py-2 text-sm font-bold text-[#201604] transition hover:brightness-105 disabled:opacity-40">
               {judging ? "…" : "Strike"}
@@ -393,14 +399,24 @@ export default function SparPage() {
           </motion.div>
         )}
 
-        {/* won → go again */}
+        {/* won → the lantern grows, then go again */}
         {phase === "won" && (
-          <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.6 }} onClick={again} className="absolute bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-lantern px-7 py-3 font-bold text-[#201604] shadow-[0_8px_30px_rgb(244_198_106/0.4)] transition hover:brightness-105">
-            Spar again →
-          </motion.button>
+          <>
+            <motion.div initial={{ opacity: 0, scale: 0.7, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: 0.3, type: "spring", stiffness: 200, damping: 16 }} className="pointer-events-none absolute left-1/2 top-[38%] z-30 -translate-x-1/2 text-center">
+              <motion.div animate={{ filter: ["brightness(1)", "brightness(1.5)", "brightness(1)"] }} transition={{ duration: 1.2, repeat: Infinity }} className="text-5xl">
+                🏮
+              </motion.div>
+              <div className="title mt-2 text-2xl font-bold italic text-lantern drop-shadow-[0_2px_14px_rgb(244_198_106/0.6)]">Gloam&rsquo;s lantern grew</div>
+              <div className="mt-1 text-sm font-bold uppercase tracking-widest text-[#d6ee8a]">Lantern level {level}</div>
+            </motion.div>
+            <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.8 }} onClick={again} className="absolute bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-lantern px-7 py-3 font-bold text-[#201604] shadow-[0_8px_30px_rgb(244_198_106/0.4)] transition hover:brightness-105">
+              Spar again →
+            </motion.button>
+          </>
         )}
       </motion.div>
 
+      {showShatter && <Shatter key={shatterN} cx={50} cy={42} onDone={() => setShowShatter(false)} />}
       {showBurst && <EurekaBurst key={burst} onDone={() => setShowBurst(false)} />}
 
       <style>{`
