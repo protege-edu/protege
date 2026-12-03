@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Lanternfall } from "@/components/arcade/Lanternfall";
+import { ArcadeHome } from "@/components/arcade/ArcadeHome";
 
-export const metadata: Metadata = { title: "Lanternfall · Protégé arcade" };
+export const metadata: Metadata = { title: "Arcade · Protégé" };
 
-/** The arcade — pure fun, no teaching. Lanternfall: a light-vs-shadow brawler in the night valley. */
+/** The arcade home — a shelf of games, all pure fun, no teaching. */
 export default function ArcadePage() {
-  return <Lanternfall />;
+  return <ArcadeHome />;
 }

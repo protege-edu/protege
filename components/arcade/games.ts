@@ -1,0 +1,56 @@
+// The arcade's shelf. Add a game here and it shows up on the home screen.
+// Keep each game isolated under its own /arcade/<slug> route; this is just the catalogue.
+
+export type GameStatus = "live" | "workshop";
+
+export interface ArcadeGame {
+  slug: string; // route: /arcade/<slug>
+  title: string;
+  genre: string; // short, plain
+  blurb: string; // one line, Gloam-world flavour
+  status: GameStatus;
+  accent: string; // hex, the game's signature light
+  art: string; // backdrop under public/
+  /** localStorage key holding the game's meta, so the shelf can show a best-score ribbon */
+  metaKey?: string;
+}
+
+export const GAMES: ArcadeGame[] = [
+  {
+    slug: "lanternfall",
+    title: "Lanternfall",
+    genre: "arena brawler",
+    blurb: "Drive Gloam through the shadow, dash-chain, and build a supernova of light.",
+    status: "live",
+    accent: "#ffd27a",
+    art: "/art/senior/valley-1-dark.webp",
+    metaKey: "lanternfall.meta.v1",
+  },
+  {
+    slug: "nightsong",
+    title: "Nightsong",
+    genre: "rhythm",
+    blurb: "The valley hums. Strike the light on the beat and the night sings back.",
+    status: "workshop",
+    accent: "#9fd8ff",
+    art: "/art/senior/valley-2-dark.webp",
+  },
+  {
+    slug: "glidepath",
+    title: "Glidepath",
+    genre: "flow racer",
+    blurb: "Ride a falling ribbon of light downhill. Don't touch the dark.",
+    status: "workshop",
+    accent: "#d6ee8a",
+    art: "/art/senior/journey-2-dark.webp",
+  },
+  {
+    slug: "constellation",
+    title: "Constellation",
+    genre: "puzzle",
+    blurb: "Join the sleeping stars into a shape only you can see.",
+    status: "workshop",
+    accent: "#e6b8ff",
+    art: "/art/senior/journey-0-dark.webp",
+  },
+];
