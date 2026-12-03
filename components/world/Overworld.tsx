@@ -25,6 +25,7 @@ interface WObj {
   h: number;
   beat: string; // a hand-written line shown on the threshold (never AI)
   declare?: string; // a foe's loud wrong belief, slammed on the encounter card (never AI)
+  needs?: string[]; // foe ids that must be banished before this one appears (a boss gate)
 }
 // placed across the wider world: an open meadow on the left, the deep forest on the right
 const OBJECTS: WObj[] = [
@@ -35,6 +36,9 @@ const OBJECTS: WObj[] = [
   { id: "p2", x: 2200, y: 1200, kind: "shrine", title: "The Long Dark", h: 150, beat: "The air goes quiet and cold. Gloam lifts its lantern a little higher. “Stay close. Teach loudly.”" },
   { id: "cave1", x: 2520, y: 820, kind: "cave", title: "The deep cave", h: 230, beat: "Cold breath rolls from the mouth of the cave. Gloam's lantern flickers — and holds." },
   { id: "p3", x: 2800, y: 1400, kind: "shrine", title: "The Campfire Lie", h: 150, beat: "Embers still glow here. Gloam sits down. “Right. Tell me the story again, the true way this time.”" },
+  { id: "foe2", x: 2300, y: 1120, kind: "foe", title: "The Tired Clouds", h: 150, beat: "A grey fog coils up, grumbling about the rain. It believes something wrong — and loudly. Set it right.", declare: "“Rain falls because the clouds get TIRED and heavy and just give up holding the water.”" },
+  { id: "foe3", x: 2720, y: 560, kind: "foe", title: "The Heavier Lie", h: 150, beat: "A squat, smug shadow drops a stone, then a pebble, nodding to itself. It is certain it knows. It does not.", declare: "“A heavy bowling ball falls FASTER than a light marble. Heavier means faster.”" },
+  { id: "foe-boss", x: 1500, y: 1360, kind: "foe", title: "The Professor, Unmasked", h: 210, beat: "The air itself goes cold. The one who taught Gloam every lie steps out of the dark — and he is not afraid. Finish this.", declare: "“I taught ALL of it. I'll mix every lie I know. You will crumble.”", needs: ["foe1", "foe2", "foe3"] },
 ];
 const SHRINE_SRC = "/art/senior/shrine.webp";
 const srcOf = (k: Kind) => (k === "shrine" ? SHRINE_SRC : `/art/senior/props/${k}.webp`);
@@ -97,8 +101,11 @@ export function Overworld({ onEnter, cleared = [] }: { onEnter?: (id: string) =>
   const stepBtn = useRef<HTMLButtonElement>(null);
   const walkGrid = useRef<Grid | null>(null);
 
-  // the doubts you've already banished are gone from the valley; everything else remains
-  const objects = useMemo(() => OBJECTS.filter((o) => !(o.kind === "foe" && cleared.includes(o.id))), [cleared]);
+  // banished doubts are gone from the valley; a gated boss stays hidden until its prerequisites are cleared
+  const objects = useMemo(
+    () => OBJECTS.filter((o) => !(o.kind === "foe" && cleared.includes(o.id)) && (!o.needs || o.needs.every((n) => cleared.includes(n)))),
+    [cleared],
+  );
   // what's within reach — derived from Gloam's position (no setState-in-effect)
   const near = useMemo(() => objects.find((ob) => Math.hypot(ob.x - g.x, ob.y - g.y) < 150) ?? null, [g, objects]);
 
