@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Ember } from "@/components/arcade/Ember";
+import { Lanternfall } from "@/components/arcade/Lanternfall";
 
-export const metadata: Metadata = { title: "Ember · Protégé arcade" };
+export const metadata: Metadata = { title: "Lanternfall · Protégé arcade" };
 
-/** The arcade — pure fun, no teaching. One game, Ember, done well. */
+/** The arcade — pure fun, no teaching. Lanternfall: a light-vs-shadow brawler in the night valley. */
 export default function ArcadePage() {
-  return <Ember />;
+  return <Lanternfall />;
 }
