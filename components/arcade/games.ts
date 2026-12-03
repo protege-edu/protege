@@ -50,9 +50,10 @@ export const GAMES: ArcadeGame[] = [
     slug: "constellation",
     title: "Constellation",
     genre: "puzzle",
-    blurb: "Join the sleeping stars into a shape only you can see.",
-    status: "workshop",
-    accent: "#e6b8ff",
+    blurb: "Trace the sleeping stars into one unbroken line and wake the shape.",
+    status: "live",
+    accent: "#9fd8ff",
     art: "/art/senior/journey-0-dark.webp",
+    metaKey: "constellation.meta.v1",
   },
 ];
