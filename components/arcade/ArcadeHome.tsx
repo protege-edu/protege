@@ -69,18 +69,24 @@ export function ArcadeHome() {
         </header>
 
         {/* shelf */}
-        <div className="grid flex-1 content-start gap-5 md:grid-cols-[1.35fr_1fr]">
-          {live.map((g) => (
-            <HeroTile key={g.slug} game={g} reduce={!!reduce} />
-          ))}
-          <div className="flex flex-col gap-3">
-            <p style={DISPLAY} className="text-[13px] tracking-[0.15em] text-[#6f669a] uppercase">
-              in the workshop
-            </p>
-            {soon.map((g) => (
-              <WorkshopRow key={g.slug} game={g} />
+        <div className="flex flex-1 flex-col gap-7">
+          <div className="grid gap-5 md:grid-cols-2">
+            {live.map((g) => (
+              <HeroTile key={g.slug} game={g} reduce={!!reduce} />
             ))}
           </div>
+          {soon.length > 0 && (
+            <div className="flex flex-col gap-3">
+              <p style={DISPLAY} className="text-[13px] tracking-[0.15em] text-[#6f669a] uppercase">
+                in the workshop
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {soon.map((g) => (
+                  <WorkshopRow key={g.slug} game={g} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <footer className="mt-8 shrink-0 text-[13px] text-[#6f669a]">
