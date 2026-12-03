@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { DuelArena, type DuelArenaHandle } from "@/components/duel/DuelArena";
 import { GloamSprite } from "@/components/world/GloamSprite";
@@ -40,6 +40,7 @@ export default function SparPage() {
   const comboRef = useRef(0);
   const phaseRef = useRef<"spar" | "finish" | "judging" | "won">("spar");
   const freezeRef = useRef(0); // hit-stop seconds remaining
+  const hoverRef = useRef<number | null>(null); // the mote the pointer is over — held still so it's clickable
 
   const [motes, setMotes] = useState<Mote[]>([]);
   const [shots, setShots] = useState<Shot[]>([]);
@@ -69,7 +70,7 @@ export default function SparPage() {
     const taken = new Set(motesRef.current.map((m) => m.label));
     const pool = (truth ? TRUE : LIE).filter((l) => !taken.has(l));
     const label = pool.length ? pick(pool) : pick(truth ? TRUE : LIE);
-    const m: Mote = { id: nextId++, label, truth, x: 12 + Math.random() * 76, y: 34 + Math.random() * 44, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 7 };
+    const m: Mote = { id: nextId++, label, truth, x: 12 + Math.random() * 76, y: 34 + Math.random() * 44, vx: (Math.random() - 0.5) * 4.5, vy: (Math.random() - 0.5) * 4 };
     motesRef.current.push(m);
     setMotes((l) => [...l, m]);
   };
@@ -96,7 +97,7 @@ export default function SparPage() {
     if (phaseRef.current !== "spar") return;
     comboRef.current = 0;
     setCombo(0);
-    setCh(chargeRef.current - 10);
+    setCh(chargeRef.current - 6);
     sfx.miss();
     setShake((s) => s + 1);
     setGloam("ow — his lie got through!");
@@ -116,13 +117,15 @@ export default function SparPage() {
       const W = stage.current?.clientWidth ?? 0;
       const H = stage.current?.clientHeight ?? 0;
       const live = phaseRef.current === "spar";
-      const speed = 1 + chargeRef.current / 90; // the arena gets more frantic as you near winning
+      const speed = 1 + chargeRef.current / 220; // a gentle ramp — motes stay clickable, never frantic
       const frozen = freezeRef.current > 0; // hit-stop: a brief freeze on impact makes a hit LAND
       if (frozen) freezeRef.current -= dt;
       const mv = frozen ? 0 : 1;
+      const hov = hoverRef.current;
 
       const ms = motesRef.current;
       for (const m of ms) {
+        if (m.id === hov) continue; // the mote you're reaching for holds perfectly still
         m.x += m.vx * dt * speed * mv;
         m.y += m.vy * dt * speed * mv;
         if (m.x < 6 || m.x > 94) m.vx *= -1;
@@ -130,23 +133,28 @@ export default function SparPage() {
         m.x = clamp(m.x, 6, 94);
         m.y = clamp(m.y, 32, 82);
       }
-      // soft repulsion so two motes never stack on top of each other
+      // GENTLE separation so motes don't stack — a soft nudge, never a bounce (that was the click-jitter), and the
+      // hovered mote is never moved at all
       for (let i = 0; i < ms.length; i++)
         for (let j = i + 1; j < ms.length; j++) {
           const a = ms[i];
           const bb = ms[j];
           const dx = bb.x - a.x;
-          const dy = (bb.y - a.y) * 0.55;
+          const dy = (bb.y - a.y) * 0.6;
           const d2 = dx * dx + dy * dy;
-          if (d2 < 130 && d2 > 0.01) {
+          if (d2 < 115 && d2 > 0.01) {
             const d = Math.sqrt(d2);
-            const push = (1 - d / 11.4) * 0.7;
+            const push = (1 - d / 10.7) * 0.2; // gentle, no oscillation
             const nx = dx / d;
             const ny = dy / d;
-            a.x = clamp(a.x - nx * push, 6, 94);
-            a.y = clamp(a.y - ny * push, 32, 82);
-            bb.x = clamp(bb.x + nx * push, 6, 94);
-            bb.y = clamp(bb.y + ny * push, 32, 82);
+            if (a.id !== hov) {
+              a.x = clamp(a.x - nx * push, 6, 94);
+              a.y = clamp(a.y - ny * push, 32, 82);
+            }
+            if (bb.id !== hov) {
+              bb.x = clamp(bb.x + nx * push, 6, 94);
+              bb.y = clamp(bb.y + ny * push, 32, 82);
+            }
           }
         }
       for (const m of ms) {
@@ -155,13 +163,13 @@ export default function SparPage() {
       }
       if (live && !frozen && ms.length < 6) spawnMote();
 
-      // the Professor hurls lies, faster as the lantern fills
-      if (live && chargeRef.current > 12) {
+      // the Professor hurls lies — but he backs off near the end, so the final push to fill the lantern is winnable
+      if (live && chargeRef.current > 20 && chargeRef.current < 84) {
         shotT += dt;
-        const every = Math.max(2.0, 4.6 - chargeRef.current / 26);
+        const every = Math.max(3.4, 6 - chargeRef.current / 30);
         if (shotT > every) {
           shotT = 0;
-          const s: Shot = { id: nextId++, label: pick(SHOTS), x: 46 + Math.random() * 8, y: 16, vx: -8 - Math.random() * 6, vy: 20 + Math.random() * 8 };
+          const s: Shot = { id: nextId++, label: pick(SHOTS), x: 44 + Math.random() * 10, y: 15, vx: -6 - Math.random() * 5, vy: 15 + Math.random() * 6 };
           shotsRef.current.push(s);
           setShots((l) => [...l, s]);
           setProfLunge((p) => p + 1); // he lunges forward when he hurls a lie
@@ -183,6 +191,7 @@ export default function SparPage() {
 
   const grab = (m: Mote) => {
     if (phaseRef.current !== "spar") return;
+    hoverRef.current = null;
     removeMote(m.id);
     if (m.truth) {
       const c = comboRef.current + 1;
@@ -206,7 +215,7 @@ export default function SparPage() {
     } else {
       comboRef.current = 0;
       setCombo(0);
-      setCh(chargeRef.current - 20);
+      setCh(chargeRef.current - 14);
       sfx.miss();
       setShake((s) => s + 1);
       setProf(pick(TAUNT));
@@ -217,7 +226,8 @@ export default function SparPage() {
   const deflect = (id: number) => {
     removeShot(id);
     sfx.strike();
-    arena.current?.strike(0.5, 0.3);
+    freezeRef.current = Math.max(freezeRef.current, 0.04);
+    if (phaseRef.current === "spar") setCh(chargeRef.current + 3); // slashing his lie out of the air HELPS you
   };
 
   const breakShield = () => {
@@ -318,7 +328,12 @@ export default function SparPage() {
 
         {/* streaks: a true idea flying to the lantern */}
         {streaks.map((s) => (
-          <motion.span key={s.id} aria-hidden className="pointer-events-none absolute z-20 h-2.5 w-2.5 rounded-full bg-[#ffe6a8]" style={{ left: 0, top: 0, boxShadow: "0 0 12px 4px #f4c66a" }} initial={{ x: `${s.x}%`, y: `${s.y}%`, opacity: 1, scale: 1 }} animate={{ left: "9%", top: "80%", opacity: 0, scale: 0.4 }} transition={{ duration: 0.5, ease: "easeIn" }} />
+          <Fragment key={s.id}>
+            {/* a ring pops where you grabbed it… */}
+            <motion.span aria-hidden className="pointer-events-none absolute z-20 rounded-full border-2 border-[#d6ee8a]" style={{ left: `${s.x}%`, top: `${s.y}%`, translateX: "-50%", translateY: "-50%" }} initial={{ width: 8, height: 8, opacity: 0.9 }} animate={{ width: 96, height: 96, opacity: 0 }} transition={{ duration: 0.45, ease: "easeOut" }} />
+            {/* …and a mote of light flies to the lantern */}
+            <motion.span aria-hidden className="pointer-events-none absolute z-20 h-2.5 w-2.5 rounded-full bg-[#ffe6a8]" style={{ left: 0, top: 0, boxShadow: "0 0 12px 4px #f4c66a" }} initial={{ x: `${s.x}%`, y: `${s.y}%`, opacity: 1, scale: 1 }} animate={{ left: "9%", top: "80%", opacity: 0, scale: 0.4 }} transition={{ duration: 0.5, ease: "easeIn" }} />
+          </Fragment>
         ))}
 
         {/* idea-motes — glowing, neutral (the skill is reading the idea, not the colour) */}
@@ -327,7 +342,9 @@ export default function SparPage() {
             <button
               key={m.id}
               ref={(el) => void (el && moteNodes.current.set(m.id, el))}
-              onClick={() => grab(m)}
+              onPointerEnter={() => void (hoverRef.current = m.id)}
+              onPointerLeave={() => void (hoverRef.current === m.id && (hoverRef.current = null))}
+              onPointerDown={() => grab(m)}
               className="spar-mote absolute left-0 top-0 z-20 max-w-[160px] rounded-full border border-[#cfe0b0]/35 px-4 py-2.5 text-center text-sm font-bold text-[#f2f7ea] backdrop-blur-sm transition-transform hover:scale-[1.16] active:scale-90"
               style={{ background: "radial-gradient(circle at 50% 32%, rgb(214 238 138 / 0.17), rgb(10 18 12 / 0.82) 72%)", boxShadow: "0 0 28px 6px rgb(214 238 138 / 0.22), inset 0 0 16px rgb(214 238 138 / 0.12)", textShadow: "0 1px 6px rgb(0 0 0 / 0.85)", willChange: "transform" }}
             >
@@ -342,7 +359,7 @@ export default function SparPage() {
             ref={(el) => void (el && shotNodes.current.set(s.id, el))}
             onClick={() => deflect(s.id)}
             aria-label={`Deflect: ${s.label}`}
-            className="absolute left-0 top-0 z-20 rounded-full border border-[#e58f8f]/60 bg-[#2a0f12]/80 px-3 py-1.5 text-sm font-bold italic text-[#f0b8b8] transition-transform hover:scale-110"
+            className="spar-shot absolute left-0 top-0 z-20 rounded-full border border-[#ff6d6d]/70 bg-[#2a0f12]/85 px-3.5 py-1.5 text-sm font-bold italic text-[#ffc0c0] transition-transform hover:scale-125"
             style={{ boxShadow: "0 0 16px 4px rgb(197 51 51 / 0.4)", willChange: "transform" }}
           >
             {s.label}
@@ -422,6 +439,8 @@ export default function SparPage() {
       <style>{`
         @keyframes spar-bob { 0%,100%{ filter: brightness(1) } 50%{ filter: brightness(1.25) } }
         .spar-mote { animation: spar-bob 2.4s ease-in-out infinite; }
+        @keyframes spar-shot { 0%,100%{ box-shadow: 0 0 14px 4px rgb(255 70 70 / 0.35) } 50%{ box-shadow: 0 0 22px 7px rgb(255 70 70 / 0.65) } }
+        .spar-shot { animation: spar-shot 0.7s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce){ .spar-mote { animation: none } }
       `}</style>
     </div>
