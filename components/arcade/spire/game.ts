@@ -102,6 +102,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const lanternTex = glowTexture(PIXI, 90, "255,210,122", 0.3);
   const sparkTex = glowTexture(PIXI, 28, "255,246,216", 0.5);
   const ringTex = ringTexture(PIXI, 256, "255,236,190");
+  await PIXI.Assets.load("/art/arcade/gloam.webp").catch(() => {});
+  const gloamPaintTex = PIXI.Texture.from("/art/arcade/gloam.webp");
 
   // valley + stars live in the world so they recede as the spire climbs
   const bgUrl = "/art/senior/valley-1-dark.webp";
@@ -129,11 +131,11 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   gLant.anchor.set(0.5);
   gLant.position.set(0, -14);
   gLant.scale.set(0.7);
-  const gBody = new PIXI.Graphics();
-  gBody.circle(0, 0, 13).fill({ color: 0x1b1630 }).circle(0, 0, 13).stroke({ color: 0x6f8fd8, width: 1.6, alpha: 0.7 });
-  const gEyes = new PIXI.Graphics();
-  gEyes.ellipse(-4.5, -1, 1.7, 2).fill({ color: 0xeaf2ff }).ellipse(4.5, -1, 1.7, 2).fill({ color: 0xeaf2ff });
-  gloamC.addChild(gLant, gGlow, gBody, gEyes);
+  // the hand-painted Gloam rides the summit (facing the camera), lit by the glow + lantern behind it
+  const gPaint = new PIXI.Sprite(gloamPaintTex);
+  gPaint.anchor.set(0.5, 0.56); // body centre sits below the image centre (its lantern is up top)
+  gPaint.scale.set(56 / (gloamPaintTex.height || 609));
+  gloamC.addChild(gGlow, gLant, gPaint);
   tower.addChild(gloamC);
 
   // starfield in world (above)
