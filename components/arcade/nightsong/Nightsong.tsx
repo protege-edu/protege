@@ -181,9 +181,20 @@ export function Nightsong() {
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-4">
             <div className="flex flex-col">
               <span className="text-[13px] text-[#8a82a8]">combo</span>
-              <span className="text-[34px] leading-none font-bold tabular-nums" style={{ color: `rgb(${Math.round(159 + heat * 96)},${Math.round(216 - heat * 6)},${Math.round(255 - heat * 133)})` }}>
+              <motion.span
+                key={tier}
+                initial={reduce ? false : { scale: 1 }}
+                animate={reduce ? {} : { scale: [1.35, 1] }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
+                className="text-[34px] leading-none font-bold tabular-nums"
+                style={{
+                  color: `rgb(${Math.round(159 + heat * 96)},${Math.round(216 - heat * 6)},${Math.round(255 - heat * 133)})`,
+                  textShadow: heat > 0 ? `0 0 ${Math.round(6 + heat * 18)}px rgba(255,210,122,${0.25 + heat * 0.4})` : "none",
+                  transformOrigin: "left center",
+                }}
+              >
                 {combo}
-              </span>
+              </motion.span>
             </div>
             <div className="flex flex-col items-center">
               <span className="text-[26px] leading-none font-bold tabular-nums text-[#ffe6a8]">{score.toLocaleString()}</span>

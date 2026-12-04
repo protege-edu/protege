@@ -101,6 +101,19 @@ export function Glidepath() {
       {/* ---------- playing HUD + steer zones ---------- */}
       {phase === "playing" && (
         <>
+          {/* flow bloom: a warm vignette that breathes in as flow climbs, echoing the canvas. Off for reduced-motion. */}
+          {!reduce && (
+            <div
+              className="pointer-events-none absolute inset-0 z-[4]"
+              aria-hidden
+              style={{
+                opacity: flow,
+                boxShadow: "inset 0 0 160px 20px rgba(255,200,120,0.28)",
+                transition: "opacity 120ms linear",
+              }}
+            />
+          )}
+
           {/* steer zones (touch/mouse). keyboard A/D or arrows also work. */}
           <div className="absolute inset-0 z-[5] flex" aria-hidden>
             <div className="h-full flex-1 [touch-action:none]" onPointerDown={steer(-1)} onPointerUp={steer(0)} onPointerLeave={steer(0)} onPointerCancel={steer(0)} />

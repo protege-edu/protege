@@ -50,6 +50,16 @@ interface Spark {
   vx: number;
   vy: number;
   life: number;
+  life0: number;
+  s: PixiNS.Sprite;
+}
+// A speed-line streak: a short bright dash that rushes down past Gloam, more of them the faster the flow.
+interface Streak {
+  x: number;
+  y: number;
+  len: number;
+  life: number;
+  life0: number;
   s: PixiNS.Sprite;
 }
 
@@ -81,6 +91,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const shadowTex = glowTexture(PIXI, 128, "18,12,28", 0.5);
   const rimTex = glowTexture(PIXI, 150, "92,78,140", 0.62);
   const sparkTex = glowTexture(PIXI, 26, "255,246,216", 0.5);
+  // a long soft dash for speed-lines: tall + thin so a stretched sprite reads as a streak of motion
+  const streakTex = glowTexture(PIXI, 24, "198,224,255", 0.2);
 
   // ---- valley backdrop (static, dim, far below the light) ----
   const bgUrl = "/art/senior/valley-1-dark.webp";
@@ -92,10 +104,19 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   // ---- layers ----
   const world = new PIXI.Container();
   const obstacleLayer = new PIXI.Container();
+  const streakLayer = new PIXI.Container(); // speed-lines, behind the light so they rush past
   const lightFx = new PIXI.Container(); // bloom: trail, motes, gloam, sparks
-  world.addChild(bg, obstacleLayer, lightFx);
+  world.addChild(bg, streakLayer, obstacleLayer, lightFx);
   app.stage.addChild(world);
   if (budget.bloom) lightFx.filters = [new filters.AdvancedBloomFilter({ threshold: 0.22, bloomScale: 1.3, blur: 9, quality: budget.tier === "high" ? 5 : 4 })];
+
+  // flow vignette + crash flash: full-screen overlays OUTSIDE the shaking world so they don't jitter.
+  // Vignette darkens the edges as flow climbs, pulling the eye into the rushing centre (gated by !reduced).
+  const vignette = new PIXI.Graphics();
+  vignette.alpha = 0;
+  const flash = new PIXI.Graphics();
+  flash.alpha = 0;
+  app.stage.addChild(vignette, flash);
 
   // trail ribbon
   const ribbon = new PIXI.Graphics();
@@ -130,6 +151,15 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       bg.scale.set(sc);
       bg.position.set(VW / 2, VH / 2);
     }
+    // crash flash fills the screen; its alpha is animated per-frame
+    flash.clear().rect(0, 0, VW, VH).fill({ color: 0xff6b5a });
+    // vignette: a dark frame drawn as a thick stroke that feathers inward (a ring of rectangles)
+    vignette.clear();
+    const band = Math.max(VW, VH) * 0.26;
+    for (let i = 0; i < 6; i++) {
+      const t = i / 5;
+      vignette.rect(0, 0, VW, VH).stroke({ width: band * (1 - t), color: 0x05040a, alpha: 0.16, alignment: 0 });
+    }
   }
   layout();
   app.renderer.on("resize", layout);
@@ -138,6 +168,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const obstacles: Obstacle[] = [];
   const motes: Mote[] = [];
   const sparks: Spark[] = [];
+  const streaks: Streak[] = [];
   const trail: { x: number; y: number }[] = [];
   let gloamX = VW / 2;
   let gloamVX = 0;
@@ -146,7 +177,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   let running = false;
   let over = false;
 
-  let speed = 420; // px/s downward scroll
+  let speed = 400; // px/s downward scroll
   let distance = 0; // metres
   let score = 0;
   let glow = 1; // light / health
@@ -157,13 +188,22 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   let spawnAcc = 0;
   let moteAcc = 0;
   let hudAcc = 0;
+  let streakAcc = 0; // paces speed-line emission
+  let hitStop = 0; // freezes the sim for a few frames on a crash so the impact lands
+  let flashA = 0; // crash flash alpha (eased down each frame)
+  let flareCd = 0; // whoosh cooldown so sfx.flare fires on big skims, not every frame
+  let flowPulse = 0; // brief bump when a near-miss lands, for a screen "breathe"
+  const SPAWN_SAFE = 0.78; // doubles must leave this fraction of width clear between the pair → always a gap
 
   const obPool: Obstacle[] = [];
   const motePool: Mote[] = [];
+  const streakPool: Streak[] = [];
 
-  function spawnObstacle() {
+  function spawnObstacle(forceX?: number) {
     const r = 24 + Math.random() * 40;
-    const x = MARGIN + r + Math.random() * (VW - 2 * MARGIN - 2 * r);
+    const lo = MARGIN + r;
+    const span = VW - 2 * MARGIN - 2 * r;
+    const x = forceX !== undefined ? clamp(forceX, lo, lo + Math.max(0, span)) : lo + Math.random() * Math.max(0, span);
     let o = obPool.pop();
     if (!o) {
       const s = new PIXI.Sprite(shadowTex);
@@ -183,6 +223,28 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     o.s.scale.set(sc * 1.3);
     o.rim.scale.set((r * 2) / 150 * 1.5);
     obstacles.push(o);
+    return o;
+  }
+
+  // a speed-line: a stretched dash spawned near the top at a random x, rushing down past Gloam.
+  function spawnStreak() {
+    const x = MARGIN * 0.4 + Math.random() * (VW - MARGIN * 0.8);
+    let s = streakPool.pop();
+    if (!s) {
+      const sp = new PIXI.Sprite(streakTex);
+      sp.anchor.set(0.5);
+      streakLayer.addChild(sp);
+      s = { x, y: -40, len: 1, life: 1, life0: 1, s: sp };
+    } else {
+      s.s.visible = true;
+    }
+    s.x = x;
+    s.y = -40 - Math.random() * 80;
+    s.len = 1;
+    s.life = 0.5 + Math.random() * 0.3;
+    s.life0 = s.life;
+    s.s.scale.x = 0.5;
+    streaks.push(s);
   }
 
   function spawnMote() {
@@ -203,16 +265,17 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     motes.push(m);
   }
 
-  function addSpark(x: number, y: number, tint: number) {
-    const n = Math.round(6 * budget.particles);
+  function addSpark(x: number, y: number, tint: number, burst = 1) {
+    const n = Math.round(6 * burst * budget.particles);
     for (let i = 0; i < n; i++) {
       const s = new PIXI.Sprite(sparkTex);
       s.anchor.set(0.5);
       s.tint = tint;
       lightFx.addChild(s);
       const a = Math.random() * Math.PI * 2;
-      const sp = 80 + Math.random() * 160;
-      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, s });
+      const sp = (80 + Math.random() * 160) * (0.8 + 0.5 * burst);
+      const life = 0.5 + Math.random() * 0.25 * burst;
+      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, life0: life, s });
     }
   }
 
@@ -220,7 +283,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     if (over) return;
     over = true;
     running = false;
-    sfx.strike();
+    // the light going out: a low fade, not a buzzer (strike already fired on the impact itself)
     sfx.miss();
     onEvent({ t: "over", distance: Math.round(distance), score: Math.round(score) });
   }
@@ -228,9 +291,23 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   function step(dt: number) {
     if (!running || over) return;
 
-    // difficulty ramp with distance
-    const ramp = 1 + Math.min(1.4, distance / 2200);
-    const targetSpeed = 420 * ramp * (1 + flow * 0.5);
+    // hit-stop: on a crash the whole sim freezes for a few frames so the impact has weight. We still ease the
+    // flash + shake below (via a tiny slice of time) so the screen reacts, but the world stops rushing.
+    if (hitStop > 0) {
+      hitStop -= dt;
+      flashA *= Math.exp(-dt / 0.09);
+      flash.alpha = reduced ? 0 : flashA;
+      if (shake > 0.1) {
+        shake *= Math.exp(-dt / 0.12);
+        world.position.set((Math.random() - 0.5) * shake * (reduced ? 0 : 1), (Math.random() - 0.5) * shake * (reduced ? 0 : 1));
+      }
+      return;
+    }
+
+    // difficulty ramp with distance. Slower, later cap so ~30s in isn't a wall; flow adds less raw speed so the
+    // flow state reads as BRIGHTER and juicier rather than simply faster-and-deadlier.
+    const ramp = 1 + Math.min(1.25, distance / 2800);
+    const targetSpeed = 400 * ramp * (1 + flow * 0.38);
     speed += (targetSpeed - speed) * (1 - Math.exp(-dt / 0.6));
 
     // steering
@@ -247,27 +324,52 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     while (trail.length && trail[trail.length - 1].y > VH + 30) trail.pop();
     if (trail.length > 90) trail.length = 90;
 
-    // flow decays; glow slowly regenerates
-    flow = clamp(flow - dt * 0.14, 0, 1);
-    glow = clamp(glow + dt * 0.012, 0, 1);
+    // flow decays (gentler, so a skilled player can actually SUSTAIN the flow state between skims); glow slowly
+    // regenerates a touch faster so one mistake isn't near-permanent.
+    flow = clamp(flow - dt * 0.11, 0, 1);
+    glow = clamp(glow + dt * 0.02, 0, 1);
     if (invuln > 0) invuln -= dt;
+    if (flareCd > 0) flareCd -= dt;
+    if (flowPulse > 0) flowPulse = Math.max(0, flowPulse - dt * 4);
 
     // distance + score
     distance += (speed * dt) / PPM;
     score += dt * (10 + flow * 40);
 
-    // spawn obstacles + motes (rate scales with speed)
+    // spawn obstacles + motes. The interval floor is a bit higher (0.3 vs 0.26) and the double-spawn now places the
+    // second blob on the OPPOSITE side with a guaranteed clear lane, so a pair is a weave, never an unavoidable wall.
     spawnAcc += dt;
-    const obEvery = clamp(0.62 - distance / 6000, 0.26, 0.62);
+    const obEvery = clamp(0.66 - distance / 6500, 0.3, 0.66);
     if (spawnAcc >= obEvery) {
       spawnAcc = 0;
-      spawnObstacle();
-      if (Math.random() < 0.35) spawnObstacle();
+      const first = spawnObstacle();
+      const doubleChance = clamp(0.12 + distance / 9000, 0.12, 0.42);
+      if (Math.random() < doubleChance) {
+        // keep a real gap: put the partner on the far side of the lane from the first
+        const onLeft = first.x < VW / 2;
+        const safe = (VW - 2 * MARGIN) * (1 - SPAWN_SAFE);
+        const partnerX = onLeft ? VW - MARGIN - Math.random() * safe : MARGIN + Math.random() * safe;
+        spawnObstacle(partnerX);
+      }
     }
     moteAcc += dt;
     if (moteAcc >= 0.5) {
       moteAcc = 0;
       if (Math.random() < 0.8) spawnMote();
+    }
+
+    // speed-lines: emission rate climbs steeply with flow so the flow state FEELS fast. Off entirely under
+    // reduced-motion, and the count is implicitly particle-budgeted (it's gated by flow + capped below).
+    if (!reduced && budget.particles > 0) {
+      streakAcc += dt;
+      const rate = (6 + flow * flow * 46) * budget.particles; // streaks/sec, ramps hard in the flow
+      const interval = 1 / rate;
+      let guard = 0;
+      while (streakAcc >= interval && streaks.length < 70 * budget.particles && guard++ < 6) {
+        streakAcc -= interval;
+        spawnStreak();
+      }
+      if (streakAcc > 0.25) streakAcc = 0;
     }
 
     // obstacles move + collide + near-miss
@@ -282,6 +384,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       const dy = o.y - GLOAM_Y;
       const dist = Math.hypot(dx, dy);
       const hitR = o.r + 17;
+      // near-miss window widens a little with flow so a confident player is rewarded for staying in the pocket.
+      const skimBand = 36 + flow * 12;
       if (!o.passed) {
         if (dist < hitR) {
           // crash
@@ -289,25 +393,37 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
             glow = clamp(glow - 0.34, 0, 1);
             flow = 0;
             combo = 0;
-            invuln = 0.75;
-            shake = 16;
+            invuln = 0.85;
+            shake = 20;
+            hitStop = reduced ? 0 : 0.085; // freeze the world for ~5 frames so the hit lands
+            flashA = 0.5;
             gloamVX = -Math.sign(dx || 1) * 460;
-            addSpark(gloamX, GLOAM_Y, 0x8a6bd0);
+            // shadow burst: dark debris thrown from the blob, plus a cold spark ring off Gloam
+            addSpark(o.x, o.y, 0x241830, 2.2);
+            addSpark(gloamX, GLOAM_Y, 0x8a6bd0, 1.6);
+            sfx.strike();
             o.passed = true;
             if (glow <= 0) {
               endRun();
               return;
             }
           }
-        } else if (Math.abs(dy) < o.r && dist < hitR + 34) {
-          // near-miss: skimmed its edge as it passed Gloam's line
+        } else if (Math.abs(dy) < o.r + 6 && dist < hitR + skimBand) {
+          // near-miss: skimmed its edge as it passed Gloam's line. The closer the skim, the bigger the reward.
           o.passed = true;
           combo++;
-          flow = clamp(flow + 0.09, 0, 1);
-          glow = clamp(glow + 0.012, 0, 1);
-          score += 15 + combo * 2;
-          shake = Math.max(shake, 3);
-          addSpark(o.x - Math.sign(dx) * o.r, GLOAM_Y, 0xffe6a8);
+          const closeness = clamp(1 - (dist - hitR) / skimBand, 0, 1); // 1 = razor-thin skim
+          flow = clamp(flow + 0.08 + closeness * 0.05, 0, 1);
+          glow = clamp(glow + 0.012 + closeness * 0.01, 0, 1);
+          score += 15 + combo * 2 + Math.round(closeness * 15);
+          shake = Math.max(shake, reduced ? 0 : 2 + closeness * 3);
+          flowPulse = Math.min(1, flowPulse + 0.5 + closeness * 0.5);
+          addSpark(o.x - Math.sign(dx) * o.r, GLOAM_Y, 0xffe6a8, 0.7 + closeness);
+          // satisfying whoosh on a good skim — but cooled-down so it's an accent, not a per-frame buzz
+          if (flareCd <= 0 && (closeness > 0.45 || combo % 4 === 0)) {
+            sfx.flare();
+            flareCd = 0.5;
+          }
           onEvent({ t: "nearmiss", combo });
         }
       }
@@ -347,7 +463,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       sp.y += sp.vy * dt;
       sp.vy += 220 * dt;
       sp.s.position.set(sp.x, sp.y);
-      sp.s.alpha = clamp(sp.life / 0.5, 0, 1);
+      sp.s.alpha = clamp(sp.life / sp.life0, 0, 1);
       if (sp.life <= 0) {
         lightFx.removeChild(sp.s);
         sp.s.destroy();
@@ -355,25 +471,58 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       }
     }
 
+    // speed-lines: fall faster than the world (they read as motion past Gloam), stretch along their travel,
+    // and brighten with flow. Pooled, never destroyed.
+    for (let i = streaks.length - 1; i >= 0; i--) {
+      const st = streaks[i];
+      st.life -= dt;
+      const vy = speed * (1.5 + flow * 1.1);
+      st.y += vy * dt;
+      st.s.position.set(st.x, st.y);
+      st.s.scale.set(0.5, 1.2 + flow * 2.6); // taller dash the faster the flow
+      const fade = clamp(st.life / st.life0, 0, 1);
+      st.s.alpha = fade * (0.12 + flow * 0.5);
+      if (st.life <= 0 || st.y > VH + 60) {
+        st.s.visible = false;
+        streaks.splice(i, 1);
+        streakPool.push(st);
+      }
+    }
+
     // ---- draw ----
-    // Gloam bank + glow with flow
+    // Gloam bank + glow with flow. The lantern swells with flow (its light is the flow state) and a near-miss
+    // gives it an extra pop via flowPulse.
     gloamC.position.set(gloamX, GLOAM_Y);
     gloamC.rotation = clamp(gloamVX / 2600, -0.3, 0.3);
     gloamC.alpha = invuln > 0 ? 0.5 + Math.sin(invuln * 40) * 0.3 : 1;
-    const lanternScale = 1 + flow * 0.5 + glow * 0.1;
+    const lanternScale = 1 + flow * 0.6 + glow * 0.1 + flowPulse * 0.25;
     lantern.scale.set(lanternScale);
+    lantern.alpha = 0.85 + flow * 0.15;
+    gloamGlow.scale.set(1 + flow * 0.35);
 
-    // ribbon of light through the trail, tapering + warming with flow
+    // ribbon of light through the trail, tapering + warming + WIDENING with flow. At high flow it goes gold and
+    // nearly doubles in width, so the trail itself sells the flow state.
     ribbon.clear();
-    const warm = Math.round(flow * 255);
     const col = (255 << 16) | ((210 + Math.round(flow * 40)) << 8) | (122 + Math.round((1 - flow) * 80));
+    const wideBoost = 1 + flow * 0.9 + flowPulse * 0.4;
     for (let i = 0; i < trail.length - 1; i++) {
       const a = trail[i];
       const b = trail[i + 1];
       const f = 1 - i / trail.length;
-      ribbon.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 16 * f + 2, color: col, alpha: f * (0.5 + flow * 0.4), cap: "round" });
+      ribbon.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: (16 * f + 2) * wideBoost, color: col, alpha: f * (0.5 + flow * 0.45), cap: "round" });
     }
-    void warm;
+
+    // flow vignette: edges darken as flow climbs, pulling focus into the rush. A gentle pulse at very high flow.
+    // Gated by !reduced (no motion/brightness swings for reduced-motion users).
+    if (!reduced) {
+      const pulse = flow > 0.66 ? Math.sin(distance * 0.12) * 0.06 : 0;
+      vignette.alpha = flow * 0.55 + flowPulse * 0.12 + pulse;
+    } else {
+      vignette.alpha = 0;
+    }
+    // crash flash eases toward 0 (hit-stop branch handles it while frozen)
+    flashA *= Math.exp(-dt / 0.16);
+    flash.alpha = reduced ? 0 : flashA;
 
     // camera shake
     if (shake > 0.1) {
@@ -419,17 +568,29 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       obstacles.length = 0;
       motes.length = 0;
       sparks.length = 0;
+      streaks.length = 0;
       trail.length = 0;
       obstacleLayer.removeChildren();
+      streakLayer.removeChildren();
+      streakPool.length = 0;
       gloamX = VW / 2;
       gloamVX = 0;
-      speed = 420;
+      speed = 400;
       distance = 0;
       score = 0;
       glow = 1;
       flow = 0;
       combo = 0;
       invuln = 0;
+      shake = 0;
+      hitStop = 0;
+      flashA = 0;
+      flareCd = 0;
+      flowPulse = 0;
+      streakAcc = 0;
+      flash.alpha = 0;
+      vignette.alpha = 0;
+      world.position.set(0, 0);
       running = true;
       app.ticker.start();
     },

@@ -14,6 +14,7 @@ export const MOVE = {
   squash: 0.08, // 8% squash/stretch at full speed
   lanternLagMs: 90, // spring lag of the lantern head
   lanternStiff: 150, // spring stiffness (critically-damped feel)
+  speedPerLvl: 0.07, // "Lumen: speed" upgrade: +7% max speed per level (was a dead card — wired in movement.ts)
 } as const;
 
 // ---- DASH (clutch verb + chain hook) ----
@@ -21,7 +22,7 @@ export const DASH = {
   distance: 190, // px covered
   duration: 0.14, // s
   iFrames: 0.2, // whole dash + 60ms
-  cooldown: 0.7, // s
+  cooldown: 0.62, // s — a shade snappier so dash feels like a reliable clutch verb (was 0.7)
   minBetween: 0.18, // floor so chain can't infinite-dash
   refundFrac: 0.4, // dash-through a shadow refunds 40% of cooldown
 } as const;
@@ -57,19 +58,19 @@ export const XP = {
 export type EnemyKind = "creeper" | "wisp" | "hulk" | "splitter" | "gloomhound" | "bossAdd";
 
 export const ENEMY: Record<EnemyKind, { hp: number; speed: number; radius: number; drop: number; color: number }> = {
-  creeper: { hp: 10, speed: 70, radius: 22, drop: 1, color: 0x2a1836 },
-  wisp: { hp: 8, speed: 180, radius: 16, drop: 1, color: 0x1f2240 },
+  creeper: { hp: 10, speed: 66, radius: 22, drop: 1, color: 0x2a1836 },
+  wisp: { hp: 8, speed: 172, radius: 16, drop: 1, color: 0x1f2240 },
   hulk: { hp: 40, speed: 55, radius: 42, drop: 3, color: 0x241028 },
   splitter: { hp: 24, speed: 90, radius: 26, drop: 2, color: 0x301a3a },
   gloomhound: { hp: 14, speed: 220, radius: 18, drop: 1, color: 0x14233a },
-  bossAdd: { hp: 8, speed: 190, radius: 16, drop: 1, color: 0x1f2240 },
+  bossAdd: { hp: 8, speed: 185, radius: 16, drop: 1, color: 0x1f2240 },
 };
 
 // unlock times (seconds into the run)
-export const UNLOCK = { creeper: 0, wisp: 45, hulk: 90, splitter: 150, gloomhound: 210 } as const;
+export const UNLOCK = { creeper: 0, wisp: 50, hulk: 95, splitter: 150, gloomhound: 210 } as const;
 
 // spawn interval ramps from easy → frantic over the run
-export const SPAWN = { startInterval: 1.4, endInterval: 0.35 } as const;
+export const SPAWN = { startInterval: 1.6, endInterval: 0.35 } as const;
 
 // elite waves + boss timing
 export const ELITE_TIMES = [120, 240] as const;

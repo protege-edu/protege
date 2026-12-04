@@ -3,7 +3,8 @@
 
 import { BLAZE, BOLT, ORBIT, BLAST, OVERCHARGE, SUPER, ARENA } from "./config";
 import type { GameState } from "./state";
-import { addShake, hitStop, screenFlash, slowmo } from "./juice";
+import { addShake, hitStop, screenFlash, slowmo, camPunch } from "./juice";
+import { burstSparks } from "./collision";
 import * as sfx from "@/components/codex/sound";
 
 /** find the nearest active enemy within range of (x,y); returns index or -1. */
@@ -255,10 +256,15 @@ function fireSupernova(g: GameState) {
   g.superCharge = 0;
   g.lastHumThreshold = 0;
   g.superSweep = SUPER.sweepTime;
-  screenFlash(g, 0.9);
-  hitStop(g, 120);
-  addShake(g, 12);
+  // THE moment: a held flash, a deep freeze, a camera punch, and the valley floods with light
+  screenFlash(g, 1);
+  hitStop(g, g.reduced ? 0 : 200);
+  addShake(g, 16);
+  camPunch(g, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+  // the supernova is literally you burning everything you've built — slam the valley to full light
+  g.lightPower = Math.min(1, g.lightPower + 0.35);
   sfx.resolve();
+  sfx.flare();
   g.emit({ t: "super", frac: 0 });
 
   // expanding ring-beam kills normal shadows, big damage to elites/boss
@@ -266,7 +272,13 @@ function fireSupernova(g: GameState) {
   const p = g.pools;
   const start = performance.now();
   const killed = new Set<number>();
+  // a triple gold-and-white ring for depth, plus a shockwave of sparks at the core
   ringFx(g, g.gx, g.gy, maxR, 0xffffff);
+  if (!g.reduced) {
+    ringFx(g, g.gx, g.gy, maxR * 0.8, 0xffd27a);
+    ringFx(g, g.gx, g.gy, maxR * 0.55, 0xfff2c8);
+    burstSparks(g, g.gx, g.gy, 28, 0xfff2c8);
+  }
   const tick = () => {
     const e = (performance.now() - start) / (SUPER.sweepTime * 1000);
     const r = maxR * e;
@@ -285,11 +297,14 @@ function fireSupernova(g: GameState) {
       if (d <= r && !killed.has(-1 as unknown as number)) {
         killed.add(-1 as unknown as number);
         g.boss.hp -= SUPER.eliteDamage;
-        g.boss.flash = 0.2;
+        g.boss.flash = 0.3;
+        hitStop(g, g.reduced ? 0 : 120);
+        addShake(g, 10);
       }
     }
     if (e >= 1) g.app.ticker.remove(tick);
   };
   g.app.ticker.add(tick);
-  if (!g.reduced) slowmo(g, 0.1);
+  // let the sweep breathe — a touch of slow-mo so the valley re-light reads
+  if (!g.reduced) slowmo(g, 0.25);
 }
