@@ -64,6 +64,9 @@ export function spawnEnemy(g: GameState, kind: EnemyKind, x: number, y: number):
     p.erim[slot] = rim;
     g.layers.shadows.addChildAt(rim, 0);
   }
+  // bind the painted creature for this kind (hulk-ish = the big beast, the rest = the small wisp)
+  const spawnPaint = def.radius >= 34 ? g.tex.shadowBig : g.tex.shadowSmall;
+  if (spawnPaint) s.texture = spawnPaint;
   const sc = def.radius / 40;
   s.scale.set(sc);
   s.tint = def.color;
@@ -225,11 +228,18 @@ export function stepEnemies(g: GameState, dt: number) {
     const rim = p.erim[i];
     if (s) {
       s.position.set(p.ex[i], p.ey[i]);
-      s.rotation += dt * 0.4;
-      s.tint = p.eflash[i] > 0 ? 0xffffff : ENEMY[kind].color;
       const pulse = 1 + Math.sin(performance.now() / 300 + i) * 0.04;
-      const base = p.eradius[i] / 40;
-      s.scale.set(base * pulse);
+      const paint = p.eradius[i] >= 34 ? g.tex.shadowBig : g.tex.shadowSmall;
+      if (paint) {
+        // painted creature: keep it upright (gentle sway, not a spin), its own colours, white on hit
+        s.rotation = Math.sin(performance.now() / 600 + i) * 0.1;
+        s.tint = 0xffffff;
+        s.scale.set(((p.eradius[i] * 2 * 1.5) / (paint.height || 300)) * pulse * (p.eflash[i] > 0 ? 1.08 : 1));
+      } else {
+        s.rotation += dt * 0.4;
+        s.tint = p.eflash[i] > 0 ? 0xffffff : ENEMY[kind].color;
+        s.scale.set((p.eradius[i] / 40) * pulse);
+      }
     }
     if (rim) rim.position.set(p.ex[i], p.ey[i]);
   }
@@ -253,10 +263,14 @@ function spawnBoss(g: GameState) {
   b.flash = 0;
 
   const cont = new g.PIXI.Container();
-  const maw = new g.PIXI.Sprite(g.tex.shadow);
+  const maw = new g.PIXI.Sprite(g.tex.bossMaw ?? g.tex.shadow);
   maw.anchor.set(0.5);
-  maw.scale.set(5);
-  maw.tint = 0x15081e;
+  if (g.tex.bossMaw) {
+    maw.scale.set(560 / (g.tex.bossMaw.height || 1020)); // the painted shadow-maw as THE DROWN
+  } else {
+    maw.scale.set(5);
+    maw.tint = 0x15081e;
+  }
   cont.addChild(maw);
   // phase-3 tendril, drawn as a glowing swept line so the player can read and weave through it
   const tendril = new g.PIXI.Graphics();
