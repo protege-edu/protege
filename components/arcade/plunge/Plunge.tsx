@@ -39,8 +39,11 @@ export function Plunge() {
   const [lives, setLives] = useState(3);
   const [intensity, setIntensity] = useState(0);
   const [banked, setBanked] = useState<{ id: number; amount: number } | null>(null);
+  const [lost, setLost] = useState<{ id: number; amount: number } | null>(null);
   const [result, setResult] = useState<{ score: number; depth: number; newBest: boolean } | null>(null);
   const bankId = useRef(0);
+  const lostId = useRef(0);
+  const haulRef = useRef(0); // last haul the HUD saw, so a hit can show what the dark ate
 
   /* eslint-disable react-hooks/set-state-in-effect -- one-time client read of saved best */
   useEffect(() => {
@@ -52,6 +55,7 @@ export function Plunge() {
     if (e.t === "hud") {
       setDepth(e.depth);
       setHaul(e.haul);
+      haulRef.current = e.haul;
       setMult(e.mult);
       setScore(e.score);
       setLives(e.lives);
@@ -61,6 +65,12 @@ export function Plunge() {
       setBanked({ id: bankId.current, amount: e.amount });
     } else if (e.t === "hit") {
       setLives(e.lives);
+      // the dark just ate whatever was un-banked — show it tearing away
+      if (haulRef.current >= 1) {
+        lostId.current += 1;
+        setLost({ id: lostId.current, amount: haulRef.current });
+      }
+      haulRef.current = 0;
     } else if (e.t === "over") {
       const { meta: next, newBest } = recordRun(metaRef.current, e.score, e.depth);
       setMeta(next);
@@ -85,6 +95,8 @@ export function Plunge() {
     setLives(3);
     setIntensity(0);
     setBanked(null);
+    setLost(null);
+    haulRef.current = 0;
     setResult(null);
     const game = await makeGame({ host: host.current, reduced: !!reduce, onEvent });
     api.current = game;
@@ -139,33 +151,58 @@ export function Plunge() {
             >
               {haul.toLocaleString()}
             </motion.div>
-            <div className="mt-1 text-[16px] font-bold tabular-nums" style={{ color: col }}>×{mult.toFixed(1)}</div>
+            <motion.div
+              animate={reduce ? undefined : { scale: 1 + intensity * 0.1 }}
+              transition={{ duration: 0.2 }}
+              className="mt-1 text-[16px] font-bold tabular-nums"
+              style={{ color: col, textShadow: `0 0 ${intensity * 14}px ${col}` }}
+            >
+              ×{mult.toFixed(1)}
+            </motion.div>
             <AnimatePresence>
               {banked && (
                 <motion.div
                   key={banked.id}
-                  initial={{ opacity: 0, y: 0 }}
-                  animate={{ opacity: 1, y: -40 }}
+                  initial={{ opacity: 0, y: 0, scale: reduce ? 1 : 1.25 }}
+                  animate={{ opacity: 1, y: -40, scale: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.8 }}
                   className="absolute -top-2 text-[20px] font-bold text-[#9fd8ff]"
+                  style={{ textShadow: "0 0 16px rgb(159 216 255 / 0.7)" }}
                 >
                   +{banked.amount.toLocaleString()} banked
                 </motion.div>
               )}
             </AnimatePresence>
+            <AnimatePresence>
+              {lost && (
+                <motion.div
+                  key={lost.id}
+                  initial={{ opacity: 1, y: 0, scale: 1 }}
+                  animate={reduce ? { opacity: 0 } : { opacity: 0, y: 70, scale: 0.6, rotate: 8 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.65, ease: "easeIn" }}
+                  className="absolute top-0 text-[44px] font-bold tabular-nums text-[#ff6b7e]"
+                  style={{ ...DISPLAY, textShadow: "0 0 24px rgb(209 58 82 / 0.8)" }}
+                >
+                  −{lost.amount.toLocaleString()}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          {/* BANK button */}
+          {/* BANK button — pulses more insistently the more you're risking (cash out!) */}
           <div className="absolute inset-x-0 bottom-7 z-20 flex justify-center">
-            <button
+            <motion.button
               onClick={bank}
               disabled={haul < 1}
-              className="pointer-events-auto rounded-full px-10 py-3 text-[18px] font-semibold transition-all disabled:opacity-35"
-              style={{ backgroundColor: haul >= 1 ? "#9fd8ff" : "#2a3350", color: "#06101e", boxShadow: haul >= 1 ? `0 0 ${10 + intensity * 30}px rgb(159 216 255 / 0.5)` : "none" }}
+              animate={reduce || haul < 1 ? undefined : { scale: [1, 1 + intensity * 0.06, 1] }}
+              transition={{ duration: Math.max(0.5, 1.1 - intensity * 0.7), repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-auto rounded-full px-10 py-3 text-[18px] font-semibold transition-colors disabled:opacity-35"
+              style={{ backgroundColor: haul >= 1 ? "#9fd8ff" : "#2a3350", color: "#06101e", boxShadow: haul >= 1 ? `0 0 ${10 + intensity * 34}px rgb(159 216 255 / ${0.5 + intensity * 0.3})` : "none" }}
             >
               bank {haul >= 1 ? haul.toLocaleString() : ""}
-            </button>
+            </motion.button>
           </div>
           <p className="pointer-events-none absolute inset-x-0 bottom-[86px] z-10 text-center text-[12px] text-[#6f7799]">hold a side to steer · space to bank</p>
         </>

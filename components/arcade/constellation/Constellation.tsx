@@ -32,8 +32,10 @@ export function Constellation() {
   const [path, setPath] = useState<number[]>([]);
   const [solved, setSolved] = useState(false);
   const [flash, setFlash] = useState<number | null>(null);
+  const [popped, setPopped] = useState<number | null>(null);
   const [emotion, setEmotion] = useState<GloamEmotion>("neutral");
-  const [sky, setSky] = useState<{ x: number; y: number; r: number }[]>([]);
+  const [sky, setSky] = useState<{ x: number; y: number; r: number; from: number; batch: number }[]>([]);
+  const [freshBatch, setFreshBatch] = useState(-1); // the batch id currently animating up into the sky
 
   const pathRef = useRef<number[]>([]);
   const puzzleRef = useRef<Puzzle | null>(null);
@@ -68,16 +70,26 @@ export function Constellation() {
     setSessionLit(0);
     litRef.current = 0;
     setSky([]);
+    setFreshBatch(-1);
     load(1);
     setPhase("playing");
   }, [load]);
 
   const advance = useCallback(() => {
     const p = puzzleRef.current;
+    const batch = litRef.current + 1; // stable per-solve id (no clock needed); drives the rise animation
     if (p) {
-      // scatter this constellation's stars up into the permanent sky
-      const added = p.stars.map(() => ({ x: 40 + Math.random() * 920, y: 24 + Math.random() * 150, r: 0.7 + Math.random() * 1.1 }));
+      // scatter this constellation's stars up into the permanent sky — each rises from where it was lit
+      const added = p.stars.map((_, i) => ({
+        x: 40 + Math.random() * 920,
+        y: 24 + Math.random() * 150,
+        r: 0.7 + Math.random() * 1.1,
+        from: px(p, i), // its x where it was lit, so it drifts up and over rather than teleporting
+        batch,
+      }));
       setSky((s) => [...s, ...added].slice(-160));
+      setFreshBatch(batch);
+      setTimeout(() => setFreshBatch((b) => (b === batch ? -1 : b)), 2200);
     }
     const nextLvl = levelRef.current + 1;
     const nextLit = litRef.current + 1;
@@ -93,7 +105,8 @@ export function Constellation() {
     solvedRef.current = true;
     setSolved(true);
     setEmotion("eureka");
-    sfx.resolve();
+    sfx.flare(); // the low whoosh of the shape catching light
+    sfx.resolve(); // the warm lantern-gold chord, layered on top
     setTimeout(advance, 1700);
   }, [advance]);
 
@@ -102,22 +115,30 @@ export function Constellation() {
       if (solvedRef.current || !puzzleRef.current) return;
       const prev = pathRef.current;
       let next = prev;
+      let grew = true; // did the path reach a NEW star (vs. backtrack)?
       if (prev.length === 0) next = [i];
       else {
         const last = prev[prev.length - 1];
         if (i === last) return;
-        if (prev.length >= 2 && i === prev[prev.length - 2]) next = prev.slice(0, -1);
-        else if (!prev.includes(i) && puzzleRef.current.adj[last].includes(i)) next = [...prev, i];
+        if (prev.length >= 2 && i === prev[prev.length - 2]) {
+          next = prev.slice(0, -1);
+          grew = false;
+        } else if (!prev.includes(i) && puzzleRef.current.adj[last].includes(i)) next = [...prev, i];
         else {
+          // a kind nudge, never a harsh buzzer — the star wobbles and dims, then settles
           setFlash(i);
           sfx.miss();
-          setTimeout(() => setFlash(null), 280);
+          setTimeout(() => setFlash(null), 300);
           return;
         }
       }
       pathRef.current = next;
       setPath(next);
-      sfx.ding(Math.min(12, next.length));
+      if (grew) {
+        sfx.ding(Math.min(12, next.length)); // rising chime, a semitone higher each connection
+        setPopped(i);
+        setTimeout(() => setPopped(null), 320);
+      }
       if (next.length === puzzleRef.current.stars.length) onSolve();
     },
     [onSolve],
@@ -138,6 +159,15 @@ export function Constellation() {
 
   const p = puzzle;
   const lastIdx = path.length ? path[path.length - 1] : -1;
+  // the stars you could reach next from the current path end — used to gently hint where to go
+  const reachable = new Set<number>();
+  if (p && !solved) {
+    if (lastIdx < 0) {
+      for (let i = 0; i < p.stars.length; i++) reachable.add(i); // fresh: every star is a valid start
+    } else {
+      for (const n of p.adj[lastIdx]) if (!path.includes(n)) reachable.add(n);
+    }
+  }
 
   return (
     <div data-age-style="senior" style={BODY} className="relative h-dvh w-full overflow-hidden bg-[#070912] text-[#e8e4f0] select-none">
@@ -163,6 +193,19 @@ export function Constellation() {
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
+            {/* a warmer, wider bloom used only on the completed constellation */}
+            <filter id="cglow-solve" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="7" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <radialGradient id="cst-flare" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#ffe6a8" stopOpacity="0.9" />
+              <stop offset="45%" stopColor="#ffcf7a" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#ffcf7a" stopOpacity="0" />
+            </radialGradient>
           </defs>
 
           {/* background starfield + the sky of constellations you've already lit */}
@@ -170,9 +213,20 @@ export function Constellation() {
             {FIELD.map((s, i) => (
               <circle key={`f${i}`} cx={s.x} cy={s.y} r={s.r} fill="#cbd8ff" opacity={0.35} className={reduce ? "" : "cst-twinkle"} style={{ animationDelay: `${s.d}s` }} />
             ))}
-            {sky.map((s, i) => (
-              <circle key={`s${i}`} cx={s.x} cy={s.y} r={s.r} fill="#9fd8ff" opacity={0.55} />
-            ))}
+            {sky.map((s, i) => {
+              const fresh = !reduce && s.batch === freshBatch;
+              if (!fresh) return <circle key={`s${i}`} cx={s.x} cy={s.y} r={s.r} fill="#9fd8ff" opacity={0.55} />;
+              return (
+                <motion.circle
+                  key={`s${i}`}
+                  r={s.r}
+                  fill="#9fd8ff"
+                  initial={{ cx: s.from, cy: PAD_Y + AH * 0.5, opacity: 0, scale: 1.8 }}
+                  animate={{ cx: s.x, cy: s.y, opacity: 0.55, scale: 1 }}
+                  transition={{ duration: 1.6, ease: [0.22, 0.8, 0.3, 1] }}
+                />
+              );
+            })}
           </g>
 
           {/* faint possible links */}
@@ -182,31 +236,99 @@ export function Constellation() {
             ))}
           </g>
 
-          {/* the line you're drawing */}
-          <g filter="url(#cglow)">
+          {/* a warm flare that blooms from the shape's centre the instant it's solved */}
+          {solved && path.length > 0 && (() => {
+            const cx = path.reduce((s, i) => s + px(p, i), 0) / path.length;
+            const cy = path.reduce((s, i) => s + py(p, i), 0) / path.length;
+            return (
+              <motion.circle
+                cx={cx}
+                cy={cy}
+                r={240}
+                fill="url(#cst-flare)"
+                initial={{ opacity: 0, scale: reduce ? 1 : 0.2 }}
+                animate={reduce ? { opacity: [0, 0.5, 0.3] } : { opacity: [0, 0.8, 0.25], scale: [0.2, 1, 0.95] }}
+                transition={{ duration: 1.1, ease: "easeOut" }}
+                style={{ transformOrigin: `${cx}px ${cy}px` }}
+              />
+            );
+          })()}
+
+          {/* the line you're drawing — each new segment reveals itself with a quick stroke-draw */}
+          <g filter={solved ? "url(#cglow-solve)" : "url(#cglow)"} className={solved && !reduce ? "cst-linepulse" : ""}>
             {path.slice(0, -1).map((a, i) => {
               const b = path[i + 1];
-              return <line key={i} x1={px(p, a)} y1={py(p, a)} x2={px(p, b)} y2={py(p, b)} stroke={solved ? "#ffe6a8" : "#eaf2ff"} strokeWidth={solved ? 4 : 2.6} strokeLinecap="round" />;
+              const x1 = px(p, a), y1 = py(p, a), x2 = px(p, b), y2 = py(p, b);
+              const len = Math.hypot(x2 - x1, y2 - y1);
+              return (
+                <motion.line
+                  key={`${a}-${b}`}
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  stroke={solved ? "#ffe6a8" : "#eaf2ff"}
+                  strokeWidth={solved ? 4 : 2.6}
+                  strokeLinecap="round"
+                  initial={reduce ? false : { strokeDasharray: len, strokeDashoffset: len }}
+                  animate={reduce ? {} : { strokeDashoffset: 0 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                />
+              );
             })}
           </g>
 
           {/* stars */}
-          <g filter="url(#cglow)">
+          <g filter={solved ? "url(#cglow-solve)" : "url(#cglow)"}>
             {p.stars.map((_, i) => {
               const on = path.includes(i);
               const isEnd = i === lastIdx && !solved;
               const isFlash = i === flash;
+              const isHint = reachable.has(i) && !on;
+              const isPop = i === popped;
+              const cx = px(p, i), cy = py(p, i);
               return (
                 <g key={i}>
-                  {isEnd && <circle cx={px(p, i)} cy={py(p, i)} r={13} fill="none" stroke="#8ec5dc" strokeWidth={1.5} opacity={0.8} className={reduce ? "" : "cst-pulse"} />}
-                  <circle
-                    cx={px(p, i)}
-                    cy={py(p, i)}
+                  {/* a soft breathing ring on stars you can reach next — a gentle "come here" */}
+                  {isHint && !reduce && (
+                    <circle cx={cx} cy={cy} r={10} fill="none" stroke="#8ec5dc" strokeWidth={1} opacity={0.5} className="cst-hint" />
+                  )}
+                  {/* the current path end keeps a steady pulse so you never lose your place */}
+                  {isEnd && <circle cx={cx} cy={cy} r={13} fill="none" stroke="#8ec5dc" strokeWidth={1.5} opacity={0.8} className={reduce ? "" : "cst-pulse"} />}
+                  {/* a quick ripple that pops outward the moment a star joins the line */}
+                  {isPop && !reduce && (
+                    <motion.circle
+                      cx={cx}
+                      cy={cy}
+                      fill="none"
+                      stroke="#eaf2ff"
+                      strokeWidth={1.4}
+                      initial={{ r: 6, opacity: 0.8 }}
+                      animate={{ r: 18, opacity: 0 }}
+                      transition={{ duration: 0.35, ease: "easeOut" }}
+                    />
+                  )}
+                  <motion.circle
+                    cx={cx}
+                    cy={cy}
                     r={on ? 6.5 : 4}
-                    fill={isFlash ? "#e07a62" : solved && on ? "#ffe6a8" : on ? "#eaf2ff" : "#9fb2cc"}
+                    fill={isFlash ? "#e5b3a4" : solved && on ? "#ffe6a8" : on ? "#eaf2ff" : "#9fb2cc"}
+                    animate={
+                      reduce
+                        ? {}
+                        : isFlash
+                          ? { x: [0, -2.5, 2.5, -1.5, 0], opacity: [1, 0.55, 1] } // kind wobble + dim, never a red buzzer
+                          : solved && on
+                            ? { scale: [1, 1.5, 1.15] } // every lit star swells as the shape wakes
+                            : isPop
+                              ? { scale: [1, 1.7, 1] } // satisfying pop on connect
+                              : {}
+                    }
+                    transition={solved && on ? { duration: 0.7, ease: "easeOut" } : { duration: 0.32, ease: "easeOut" }}
+                    style={{ transformOrigin: `${cx}px ${cy}px` }}
                     tabIndex={0}
                     role="button"
-                    aria-label={`star ${i + 1}`}
+                    aria-label={`star ${i + 1}${isHint ? ", connectable" : ""}`}
                     className="cursor-pointer outline-none focus-visible:stroke-[#8ec5dc] focus-visible:[stroke-width:2]"
                     onPointerDown={() => {
                       down.current = true;
@@ -244,7 +366,13 @@ export function Constellation() {
 
       <AnimatePresence>
         {solved && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-[12%] z-10 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 8, scale: reduce ? 1 : 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 18 }}
+            className="pointer-events-none absolute inset-x-0 top-[12%] z-10 text-center"
+          >
             <span style={DISPLAY} className="text-[30px] font-semibold text-[#ffe6a8] drop-shadow-[0_0_20px_rgb(255_210_122/0.45)]">lit.</span>
           </motion.div>
         )}
@@ -276,6 +404,10 @@ export function Constellation() {
         .cst-twinkle { animation: cstTwinkle 4s ease-in-out infinite; }
         @keyframes cstPulse { 0%,100%{opacity:.3; r:11} 50%{opacity:.9; r:15} }
         .cst-pulse { animation: cstPulse 1.4s ease-in-out infinite; }
+        @keyframes cstHint { 0%,100%{opacity:.22; r:8} 50%{opacity:.55; r:11} }
+        .cst-hint { animation: cstHint 1.8s ease-in-out infinite; }
+        @keyframes cstLinePulse { 0%,100%{opacity:.8} 50%{opacity:1} }
+        .cst-linepulse { animation: cstLinePulse 0.9s ease-in-out infinite; }
       `}</style>
     </div>
   );

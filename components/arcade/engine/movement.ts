@@ -8,9 +8,11 @@ export function stepMovement(g: GameState, dt: number) {
   const { input } = g;
 
   // dash overrides normal integration (handled in dash.ts); here we handle free movement.
+  // "Lumen: speed" upgrade finally does something — +7% top speed per level (was a dead card).
+  const maxSpeed = MOVE.maxSpeed * (1 + g.upg.speed * MOVE.speedPerLvl);
   if (g.dashTime <= 0) {
-    const tgtVX = input.moveX * MOVE.maxSpeed;
-    const tgtVY = input.moveY * MOVE.maxSpeed;
+    const tgtVX = input.moveX * maxSpeed;
+    const tgtVY = input.moveY * maxSpeed;
     const hasInput = input.moveX !== 0 || input.moveY !== 0;
 
     if (hasInput) {
@@ -66,8 +68,9 @@ export function stepMovement(g: GameState, dt: number) {
   if (g.gloamSprite) {
     g.gloamSprite.position.set(g.gx, g.gy);
     g.gloamSprite.rotation = g.bank;
-    const st = 1 + (speed / MOVE.maxSpeed) * MOVE.squash;
-    const sq = 1 - (speed / MOVE.maxSpeed) * MOVE.squash;
+    const spd01 = Math.min(1, speed / maxSpeed);
+    const st = 1 + spd01 * MOVE.squash;
+    const sq = 1 - spd01 * MOVE.squash;
     if (g.gloamBody) {
       // stretch along facing by scaling in facing-aligned frame is costly; approximate with x/y
       g.gloamBody.scale.set(Math.abs(Math.cos(g.facing)) > 0.5 ? st : sq, Math.abs(Math.cos(g.facing)) > 0.5 ? sq : st);

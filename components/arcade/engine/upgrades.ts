@@ -4,6 +4,8 @@
 import type { GameState, UpgradeCard, Upgrades } from "./state";
 import { setLevelUpTrigger } from "./fireflies";
 import { LIVES } from "./config";
+import { screenFlash, addShake } from "./juice";
+import { ringFx } from "./weapons";
 import * as sfx from "@/components/codex/sound";
 
 type Key = keyof Omit<Upgrades, "secondWindUsed" | "secondWindOwned">;
@@ -105,6 +107,10 @@ function doLevelUp(g: GameState) {
     g.levelingUp = false;
     return;
   }
+  // a soft gold pulse the instant you level — the world briefly brightens before the cards land
+  screenFlash(g, 0.22);
+  addShake(g, 2);
+  ringFx(g, g.gx, g.gy, 160, 0xffe6a8);
   sfx.resolve();
   g.emit({ t: "levelup", cards: g.pendingCards, canReroll: g.rerollsLeft > 0 });
 }

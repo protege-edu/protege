@@ -157,12 +157,13 @@ function runEliteWave(g: GameState) {
   addShake(g, 8);
   sfx.miss();
   g.emit({ t: "banner", text: "the dark closes in" });
-  // ring of shadows closing inward
-  const n = Math.round(16 * g.budget.particles) + 6;
+  // ring of shadows closing inward — count is independent of the GPU budget (a weak device shouldn't be EASIER),
+  // and it's a touch smaller + spawns farther out so a mid-level player gets a beat to react (was 16*budget+6 ≈ 22)
+  const n = 16;
+  const r = Math.min(ARENA.w, ARENA.h) * 0.58;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const r = Math.min(ARENA.w, ARENA.h) * 0.5;
-    spawnEnemy(g, g.rng() < 0.5 ? "wisp" : "creeper", g.gx + Math.cos(a) * r, g.gy + Math.sin(a) * r);
+    const a = (i / n) * Math.PI * 2 + g.rng() * 0.2;
+    spawnEnemy(g, g.rng() < 0.45 ? "wisp" : "creeper", g.gx + Math.cos(a) * r, g.gy + Math.sin(a) * r);
   }
 }
 
@@ -257,6 +258,13 @@ function spawnBoss(g: GameState) {
   maw.scale.set(5);
   maw.tint = 0x15081e;
   cont.addChild(maw);
+  // phase-3 tendril, drawn as a glowing swept line so the player can read and weave through it
+  const tendril = new g.PIXI.Graphics();
+  tendril.blendMode = "add";
+  tendril.visible = false;
+  cont.addChild(tendril);
+  b.tendril = tendril;
+
   const core = new g.PIXI.Sprite(g.tex.bossEye);
   core.anchor.set(0.5);
   core.scale.set(1.4);

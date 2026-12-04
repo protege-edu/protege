@@ -150,7 +150,7 @@ export async function createGame(el: HTMLElement, emit: (e: HudEvent) => void, r
     eliteDone: [false, false], bossSpawned: false,
     rng: Math.random,
     levelingUp: false, pendingCards: [], rerollsLeft: 1,
-    boss: { active: false, x: 0, y: 0, hp: 0, maxhp: 0, phase: 1, open: 0, slamTimer: 0, spitTimer: 0, tendrilAngle: 0, flash: 0, sprite: null, eyes: [], core: null },
+    boss: { active: false, x: 0, y: 0, hp: 0, maxhp: 0, phase: 1, open: 0, slamTimer: 0, spitTimer: 0, tendrilAngle: 0, flash: 0, sprite: null, eyes: [], core: null, tendril: null },
     upg: initUpgrades(),
     pools: makePools(256, 900, 300),
     gVignette, gFlash, letterTop, letterBot,

@@ -113,17 +113,40 @@ export function Vigil() {
                   <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < lives ? "bg-[#79c8ff]" : "bg-white/15"}`} />
                 ))}
               </div>
-              <div className="h-[5px] w-28 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-[5px] w-28 overflow-hidden rounded-full bg-white/10"
+                style={focus >= 1 ? { boxShadow: "0 0 10px 1px rgba(198,160,255,0.65)" } : undefined}
+              >
                 <div className="h-full rounded-full transition-[width] duration-100" style={{ width: `${focus * 100}%`, background: focus >= 1 ? "#c6a0ff" : "#9fd8ff" }} />
               </div>
-              {focus >= 1 && <span className="text-[11px] font-bold tracking-wide text-[#c6a0ff]">FLARE READY · space</span>}
+              {focus >= 1 && (
+                <motion.span
+                  animate={reduce ? undefined : { opacity: [1, 0.55, 1] }}
+                  transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+                  className="text-[11px] font-bold tracking-wide text-[#c6a0ff]"
+                >
+                  FLARE READY · space
+                </motion.span>
+              )}
             </div>
           </div>
 
           <AnimatePresence>
             {combo >= 3 && (
-              <motion.div key={combo} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-[22%] z-10 text-center">
-                <span style={DISPLAY} className="text-[22px] font-semibold text-[#c6a0ff]">{combo} graze</span>
+              <motion.div
+                key={combo}
+                initial={{ opacity: 0, scale: reduce ? 1 : 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ type: "spring", stiffness: 520, damping: 18 }}
+                className="pointer-events-none absolute inset-x-0 top-[22%] z-10 text-center"
+              >
+                <span
+                  style={{ ...DISPLAY, fontSize: `${Math.min(22 + combo, 44)}px`, color: combo >= 12 ? "#ffd27a" : combo >= 7 ? "#ff9ad1" : "#c6a0ff" }}
+                  className="font-semibold tabular-nums"
+                >
+                  {combo} graze
+                </span>
               </motion.div>
             )}
           </AnimatePresence>

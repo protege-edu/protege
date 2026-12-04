@@ -7,7 +7,7 @@ import { ENEMY_KINDS } from "./state";
 import { spawnFireflies } from "./fireflies";
 import { dashChainRefund } from "./dash";
 import { addSuperCharge } from "./weapons";
-import { addShake, hitStop, screenFlash } from "./juice";
+import { addShake, hitStop, screenFlash, camPunch } from "./juice";
 import { splitInto } from "./enemies";
 import * as sfx from "@/components/codex/sound";
 
@@ -79,7 +79,12 @@ export function stepCollision(g: GameState, dt: number) {
       const dy = g.boss.y - p.py[pi];
       if (dx * dx + dy * dy < 80 * 80) {
         g.boss.hp -= p.pdmg[pi];
-        g.boss.flash = 0.12;
+        g.boss.flash = 0.16;
+        // the open core is the money shot — every hit should land with weight
+        hitStop(g, 26);
+        addShake(g, 2.5);
+        burstSparks(g, p.px[pi], p.py[pi], 4, 0xffd27a);
+        sfx.ding(6);
         if (!p.ppierce[pi]) {
           p.pactive[pi] = 0;
           const s = p.psprite[pi];
@@ -129,15 +134,26 @@ export function stepCollision(g: GameState, dt: number) {
     if (!p.eactive[i]) continue;
     if (p.ehp[i] <= 0) {
       const kind = ENEMY_KINDS[p.ekind[i]];
-      spawnFireflies(g, p.ex[i], p.ey[i], p.edrop[i] + 3);
-      burstSparks(g, p.ex[i], p.ey[i], 5, 0xd6ee8a);
+      const ex = p.ex[i];
+      const ey = p.ey[i];
+      spawnFireflies(g, ex, ey, p.edrop[i] + 3);
+      // big kills pop with more light; a tiny gold flash sells the final blow
+      const big = kind === "hulk";
+      burstSparks(g, ex, ey, big ? 16 : 7, big ? 0xffd27a : 0xd6ee8a);
       addSuperCharge(g, 2);
       g.combo += 1;
       g.comboTimer = 2.5;
       g.emit({ t: "combo", combo: g.combo });
-      hitStop(g, kind === "hulk" ? 120 : 45);
-      addShake(g, 2);
-      if (kind === "splitter") splitInto(g, p.ex[i], p.ey[i]);
+      // hit-stop scales with the kill's weight; a quick freeze makes the pop land
+      hitStop(g, big ? 140 : 55);
+      // snap the camera a hair toward the kill, then the shake sells the burst
+      const kdx = ex - g.gx;
+      const kdy = ey - g.gy;
+      const kd = Math.hypot(kdx, kdy) || 1;
+      camPunch(g, (kdx / kd) * (big ? 7 : 3.5), (kdy / kd) * (big ? 7 : 3.5));
+      addShake(g, big ? 6 : 2.5);
+      if (big) screenFlash(g, 0.12);
+      if (kind === "splitter") splitInto(g, ex, ey);
       killEnemy(g, i);
     }
   }
@@ -171,10 +187,32 @@ function hurtPlayer(g: GameState) {
   sfx.miss();
   g.combo = 0;
   g.emit({ t: "combo", combo: 0 });
-  // hard shove away from nearest threat (approx: away from velocity-ahead)
-  const a = Math.random() * Math.PI * 2;
-  g.gvx += Math.cos(a) * HIT_KNOCKBACK;
-  g.gvy += Math.sin(a) * HIT_KNOCKBACK;
+  // hard shove AWAY from the nearest shadow (never a random angle that could fling you into more)
+  const p = g.pools;
+  let nx = 0;
+  let ny = 0;
+  let bestD = Infinity;
+  const nearby = nearbyEnemies(g.gx, g.gy);
+  for (const ei of nearby) {
+    if (!p.eactive[ei]) continue;
+    const ddx = g.gx - p.ex[ei];
+    const ddy = g.gy - p.ey[ei];
+    const dd = ddx * ddx + ddy * ddy;
+    if (dd < bestD) {
+      bestD = dd;
+      nx = ddx;
+      ny = ddy;
+    }
+  }
+  const nm = Math.hypot(nx, ny);
+  if (nm > 0.001) {
+    g.gvx += (nx / nm) * HIT_KNOCKBACK;
+    g.gvy += (ny / nm) * HIT_KNOCKBACK;
+  } else {
+    const a = Math.random() * Math.PI * 2;
+    g.gvx += Math.cos(a) * HIT_KNOCKBACK;
+    g.gvy += Math.sin(a) * HIT_KNOCKBACK;
+  }
   g.emit({ t: "lives", lives: g.lives });
 
   if (g.lives <= 0) {

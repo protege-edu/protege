@@ -115,6 +115,7 @@ export interface Boss {
   sprite: PixiNS.Container | null;
   eyes: PixiNS.Sprite[];
   core: PixiNS.Sprite | null;
+  tendril: PixiNS.Graphics | null; // phase-3 sweep hazard, drawn so it's readable (not an invisible hit)
 }
 
 export interface GameState {
