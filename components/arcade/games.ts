@@ -66,4 +66,14 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-1-dark.webp",
     metaKey: "spire.meta.v1",
   },
+  {
+    slug: "tether",
+    title: "Tether",
+    genre: "grapple swing",
+    blurb: "Catch the light, swing, let go, fly. Chain your arcs across the night.",
+    status: "live",
+    accent: "#9fd8ff",
+    art: "/art/senior/journey-3-dark.webp",
+    metaKey: "tether.meta.v1",
+  },
 ];
