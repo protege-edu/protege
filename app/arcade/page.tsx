@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ArcadeHome } from "@/components/arcade/ArcadeHome";
+import { ArcadeWorld } from "@/components/arcade/ArcadeWorld";
 
 export const metadata: Metadata = { title: "Arcade · Protégé" };
 
-/** The arcade home — a shelf of games, all pure fun, no teaching. */
+/** The arcade home — an explorable dark-castle world; walk Gloam to a game-station and step in. */
 export default function ArcadePage() {
-  return <ArcadeHome />;
+  return <ArcadeWorld />;
 }
