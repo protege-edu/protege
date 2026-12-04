@@ -96,4 +96,14 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/valley-3-dark.webp",
     metaKey: "vigil.meta.v1",
   },
+  {
+    slug: "kindle",
+    title: "Kindle",
+    genre: "claim the dark",
+    blurb: "Cut light into the night and close the loop to reveal the valley. Mind your line.",
+    status: "live",
+    accent: "#ffd27a",
+    art: "/art/senior/valley-0-dark.webp",
+    metaKey: "kindle.meta.v1",
+  },
 ];
