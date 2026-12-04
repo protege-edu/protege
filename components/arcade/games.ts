@@ -76,4 +76,14 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-3-dark.webp",
     metaKey: "tether.meta.v1",
   },
+  {
+    slug: "plunge",
+    title: "Plunge",
+    genre: "push your luck",
+    blurb: "Dive for light, your haul worth more the deeper you dare. Bank it, or lose it all.",
+    status: "live",
+    accent: "#9fd8ff",
+    art: "/art/senior/journey-0-dark.webp",
+    metaKey: "plunge.meta.v1",
+  },
 ];
