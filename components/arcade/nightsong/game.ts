@@ -89,6 +89,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const noteTex = glowTexture(PIXI, 56, "255,255,255", 0.4);
   const lanternTex = glowTexture(PIXI, 160, "255,210,122", 0.26);
   const gloamTex = glowTexture(PIXI, 120, "127,168,216", 0.44);
+  await PIXI.Assets.load("/art/arcade/gloam.webp").catch(() => {});
+  const gloamPaintTex = PIXI.Texture.from("/art/arcade/gloam.webp");
   const ringTex = ringTexture(PIXI, 256, "255,255,255");
   const beamTex = glowTexture(PIXI, 64, "255,255,255", 0.2); // soft disc stretched into a lane column
   const sparkTex = glowTexture(PIXI, 24, "255,246,216", 0.5); // tiny ember drifting off a clean hit
@@ -132,18 +134,14 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   gloamGlow.scale.set(0.95);
   const lantern = new PIXI.Sprite(lanternTex);
   lantern.anchor.set(0.5);
-  const body = new PIXI.Graphics();
-  body.circle(0, 0, 24).fill({ color: 0x1b1630 });
-  body.circle(0, 0, 24).stroke({ color: 0x5a76c8, width: 2, alpha: 0.6 });
-  const eyes = new PIXI.Graphics();
+  // the painted Gloam carries the body + face; blink is a no-op now (it has its own eyes)
   const drawEyes = (open: number) => {
-    eyes.clear();
-    const ey = -2;
-    eyes.ellipse(-8, ey, 3, 3 * open).fill({ color: 0xeaf2ff });
-    eyes.ellipse(8, ey, 3, 3 * open).fill({ color: 0xeaf2ff });
+    void open;
   };
-  drawEyes(1);
-  gloamC.addChild(lantern, gloamGlow, body, eyes);
+  const gPaint = new PIXI.Sprite(gloamPaintTex);
+  gPaint.anchor.set(0.5, 0.58); // body centre near the seam, lantern up top
+  gPaint.scale.set(78 / (gloamPaintTex.height || 609));
+  gloamC.addChild(lantern, gloamGlow, gPaint);
 
   // ---- lane shafts + hit seam ----
   const shafts: PixiNS.Graphics[] = [0, 1, 2, 3].map(() => {

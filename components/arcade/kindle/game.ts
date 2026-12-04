@@ -87,8 +87,9 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
 
   const gloamTex = glowTexture(PIXI, 70, "255,226,140", 0.4);
   const gloamCoreTex = glowTexture(PIXI, 40, "255,248,214", 0.55); // bright inner spark so Gloam reads as a lit head
-  const enemyTex = glowTexture(PIXI, 80, "20,12,30", 0.5);
   const enemyRim = glowTexture(PIXI, 96, "150,70,180", 0.6);
+  await PIXI.Assets.load("/art/arcade/shadow-wisp.webp").catch(() => {});
+  const enemyPaintTex = PIXI.Texture.from("/art/arcade/shadow-wisp.webp");
   const ringTex = ringTexture(PIXI, 256, "255,224,150"); // warm kindle ripple
   const sparkTex = glowTexture(PIXI, 28, "255,246,216", 0.5);
   const ashTex = glowTexture(PIXI, 34, "120,90,160", 0.5); // cold motes for the death burst
@@ -197,12 +198,12 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   }
 
   function spawnEnemy() {
-    const s = new PIXI.Sprite(enemyTex);
+    const s = new PIXI.Sprite(enemyPaintTex);
     s.anchor.set(0.5);
     const rim = new PIXI.Sprite(enemyRim);
     rim.anchor.set(0.5);
     rim.alpha = 0.4;
-    s.addChild(rim);
+    enemyLayer.addChildAt(rim, 0); // the rim glow sits BEHIND the painted creature now (sibling, not child)
     enemyLayer.addChild(s);
     // spawn somewhere dark near the middle
     const ex = (COLS * 0.3 + rng() * COLS * 0.4) * CELL;
@@ -414,7 +415,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       e.s.position.set(e.px, e.py);
       const pulse = Math.sin(elapsed * 3 + e.px) * 0.05;
       // menacing shadows swell and their cold rim flares hot as they close on your line
-      e.s.scale.set(0.9 + pulse + e.menace * 0.22);
+      e.s.scale.set((0.9 + pulse + e.menace * 0.22) * 0.3);
+      e.rim.position.set(e.px, e.py);
       e.rim.alpha = 0.4 + e.menace * 0.55 + Math.sin(elapsed * 9 + e.py) * e.menace * 0.15;
       e.rim.scale.set(1 + e.menace * 0.3);
       e.rim.tint = e.menace > 0.02 ? mixTint(0x9646b4, 0xff5a6e, e.menace) : 0xffffff;
@@ -544,7 +546,10 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       field.position.set(OX, OY);
       for (const m of motes) { moteLayer.removeChild(m.s); m.s.destroy(); }
       motes.length = 0;
-      for (const e of enemies) enemyLayer.removeChild(e.s);
+      for (const e of enemies) {
+        enemyLayer.removeChild(e.s);
+        enemyLayer.removeChild(e.rim);
+      }
       enemies.length = 0;
       // lit border frame
       for (let x = 0; x < COLS; x++) {
