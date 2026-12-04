@@ -94,7 +94,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const boltTex = glowTexture(PIXI, 40, "255,255,255", 0.4);
   const gloamTex = glowTexture(PIXI, 90, "127,200,255", 0.44);
   const lanternTex = glowTexture(PIXI, 96, "255,210,122", 0.3);
-  const bossTex = glowTexture(PIXI, 320, "40,16,60", 0.5);
+  await PIXI.Assets.load("/art/arcade/shadow-maw.webp").catch(() => {});
+  const bossPaintTex = PIXI.Texture.from("/art/arcade/shadow-maw.webp");
   const flareTex = ringTexture(PIXI, 320, "190,230,255");
   const sparkTex = glowTexture(PIXI, 24, "255,255,255", 0.5);
 
@@ -114,8 +115,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   let bloomPop = 0;
 
   // the dark presence at the top
-  const boss = new PIXI.Sprite(bossTex);
-  boss.anchor.set(0.5);
+  const boss = new PIXI.Sprite(bossPaintTex);
+  boss.anchor.set(0.5, 0); // top-anchored: the maw looms down from the top of the screen
   const bossEyes = new PIXI.Graphics();
   bossC.addChild(boss, bossEyes);
   let bossFire = 0; // 0..1 pulse that spikes when the boss fires, then decays — drives its eyes/scale "tell"
@@ -192,8 +193,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     MARGIN = Math.max(20, VW * 0.03);
     bx = VW / 2;
     by = VH * 0.13;
-    boss.position.set(bx, by);
-    boss.scale.set(Math.max(1, VW / 700));
+    boss.position.set(bx, -VH * 0.03);
+    boss.scale.set((VH * 0.62) / (bossPaintTex.height || 1020));
   }
   layout();
   app.renderer.on("resize", layout);
@@ -481,14 +482,10 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     // boss: a breathing dark presence whose eyes flare and whose body swells when it fires — you can read a volley coming
     bossFire = Math.max(0, bossFire - dtRaw * 2.2);
     bossEyes.clear();
-    const bp = 1 + Math.sin(elapsed * 2) * 0.04 + bossFire * 0.12;
-    boss.scale.set(Math.max(1, VW / 700) * bp);
-    boss.alpha = 0.55 + Math.sin(elapsed * 2) * 0.08 + bossFire * 0.25;
-    const eyeR = 7 + bossFire * 5;
-    const eyeCol = bossFire > 0.4 ? 0xff5a8a : 0xc060ff; // eyes redden as it winds up to fire
-    for (let i = 0; i < 2; i++) {
-      bossEyes.ellipse(bx - 26 + i * 52, by, eyeR, eyeR + 2).fill({ color: eyeCol, alpha: 0.7 + bossFire * 0.3 });
-    }
+    const bp = 1 + Math.sin(elapsed * 2) * 0.03 + bossFire * 0.08;
+    boss.scale.set(((VH * 0.62) / (bossPaintTex.height || 1020)) * bp);
+    boss.alpha = 0.9 + Math.sin(elapsed * 2) * 0.06;
+    boss.tint = bossFire > 0.4 ? 0xffb0c0 : 0xffffff; // the whole maw flushes as it winds up to fire
 
     // vignette: damage red + a faint graze-chain warm edge glow. Both ease down; neither flickers.
     damageFlash = Math.max(0, damageFlash - dtRaw * 3);

@@ -88,8 +88,9 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const gloamTex = glowTexture(PIXI, 110, "127,168,216", 0.42);
   const lanternTex = glowTexture(PIXI, 120, "255,210,122", 0.3);
   const moteTex = glowTexture(PIXI, 44, "244,219,160", 0.34);
-  const shadowTex = glowTexture(PIXI, 128, "18,12,28", 0.5);
   const rimTex = glowTexture(PIXI, 150, "92,78,140", 0.62);
+  await PIXI.Assets.load("/art/arcade/shadow-lurker.webp").catch(() => {});
+  const obPaintTex = PIXI.Texture.from("/art/arcade/shadow-lurker.webp");
   const sparkTex = glowTexture(PIXI, 26, "255,246,216", 0.5);
   // a long soft dash for speed-lines: tall + thin so a stretched sprite reads as a streak of motion
   const streakTex = glowTexture(PIXI, 24, "198,224,255", 0.2);
@@ -206,7 +207,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     const x = forceX !== undefined ? clamp(forceX, lo, lo + Math.max(0, span)) : lo + Math.random() * Math.max(0, span);
     let o = obPool.pop();
     if (!o) {
-      const s = new PIXI.Sprite(shadowTex);
+      const s = new PIXI.Sprite(obPaintTex);
       s.anchor.set(0.5);
       const rim = new PIXI.Sprite(rimTex);
       rim.anchor.set(0.5);
@@ -219,9 +220,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     o.y = -r - 10;
     o.r = r;
     o.passed = false;
-    const sc = (r * 2) / 128;
-    o.s.scale.set(sc * 1.3);
-    o.rim.scale.set((r * 2) / 150 * 1.5);
+    o.s.scale.set((r * 2 * 1.7) / (obPaintTex.width || 640));
+    o.rim.scale.set((r * 2) / 150 * 1.6);
     obstacles.push(o);
     return o;
   }
