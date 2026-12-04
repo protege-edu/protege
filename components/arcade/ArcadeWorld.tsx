@@ -145,7 +145,7 @@ export function ArcadeWorld() {
       }
       pts.push(wp[wp.length - 1]);
       // the painted cobblestone pathway, a textured mesh (MeshRope) flowing along the smooth curve
-      const PATH_W = 60; // path width in px at gScale 1
+      const PATH_W = 52; // path width in px at gScale 1
       let rope: PixiNS.MeshRope | null = null;
       function buildRope() {
         if (!hasPath || !app) return;
@@ -159,8 +159,8 @@ export function ArcadeWorld() {
         const rpts = pts.map((p) => new PIXI.Point(p.x / rScale, p.y / rScale));
         const r = new PIXI.MeshRope({ texture: tex, points: rpts, textureScale: 0.9 });
         r.scale.set(rScale);
-        r.tint = 0x8c7f5c; // tone the bright amber down into the moody courtyard
-        r.alpha = 0.98;
+        r.tint = 0xb9c4c0; // a cool light grey-teal so the worn path reads as lit, matching the courtyard
+        r.alpha = 0.97;
         world.addChildAt(r, 1); // above the grounds, below the shrines
         rope = r;
       }
