@@ -83,10 +83,12 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const gloamTex = glowTexture(PIXI, 100, "127,168,216", 0.44);
   const lanternTex = glowTexture(PIXI, 110, "255,210,122", 0.3);
   const moteTex = glowTexture(PIXI, 44, "244,219,160", 0.34);
-  const hazTex = glowTexture(PIXI, 120, "18,12,28", 0.5);
   const rimTex = glowTexture(PIXI, 150, "120,70,150", 0.6);
   const sparkTex = glowTexture(PIXI, 26, "255,246,216", 0.5);
   const ringTex = ringTexture(PIXI, 256, "255,232,176"); // expanding shock-ring for the bank cash-in
+  // painted shadow creature for the hazards (hand-painted, cut out) with the glow rim kept as a bloom underlay
+  await PIXI.Assets.load("/art/arcade/shadow-lurker.webp").catch(() => {});
+  const hazPaintTex = PIXI.Texture.from("/art/arcade/shadow-lurker.webp");
 
   const back = new PIXI.Graphics(); // depth gradient / dark walls
   const world = new PIXI.Container();
@@ -188,7 +190,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   function spawnHazardAt(x: number, wy: number, r: number) {
     let h = hazPool.pop();
     if (!h) {
-      const s = new PIXI.Sprite(hazTex);
+      const s = new PIXI.Sprite(hazPaintTex);
       s.anchor.set(0.5);
       const rim = new PIXI.Sprite(rimTex);
       rim.anchor.set(0.5);
@@ -201,8 +203,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     h.wy = wy;
     h.r = r;
     h.hit = false;
-    h.s.scale.set((r * 2) / 120 * 1.25);
-    h.rim.scale.set((r * 2) / 150 * 1.4);
+    h.s.scale.set((r * 2 * 1.6) / (hazPaintTex.width || 640));
+    h.rim.scale.set((r * 2) / 150 * 1.5);
     hazards.push(h);
   }
 
