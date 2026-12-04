@@ -86,4 +86,14 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-0-dark.webp",
     metaKey: "plunge.meta.v1",
   },
+  {
+    slug: "vigil",
+    title: "Vigil",
+    genre: "bullet hell",
+    blurb: "A tiny light against a storm of shadow. Weave, graze, flare, survive.",
+    status: "live",
+    accent: "#9fd8ff",
+    art: "/art/senior/valley-3-dark.webp",
+    metaKey: "vigil.meta.v1",
+  },
 ];
