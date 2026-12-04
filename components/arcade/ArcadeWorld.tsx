@@ -281,12 +281,30 @@ export function ArcadeWorld() {
         gGlow.position.set(0, -24 * gScale);
         gGlow.scale.set((0.13 + Math.sin(t * 3) * 0.012) * gScale);
 
-        // path glow
+        // ---- the pathway: a warm cobbled-stone path laid over the cool flagstone courtyard ----
         pathG.clear();
-        for (let i = 0; i < pts.length - 1; i++) {
-          pathG.moveTo(pts[i].x, pts[i].y).lineTo(pts[i + 1].x, pts[i + 1].y);
+        const trace = () => {
+          pathG.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) pathG.lineTo(pts[i].x, pts[i].y);
+        };
+        trace();
+        pathG.stroke({ width: 54 * gScale, color: 0x221d15, alpha: 0.9, cap: "round", join: "round" }); // dark mortar edge
+        trace();
+        pathG.stroke({ width: 46 * gScale, color: 0x7d7058, alpha: 0.97, cap: "round", join: "round" }); // warm sandstone surface
+        trace();
+        pathG.stroke({ width: 34 * gScale, color: 0x94876c, alpha: 0.5, cap: "round", join: "round" }); // lit top of the stones
+        // cobble grout lines across the path, so it reads as laid paving, not a stripe
+        for (let s = 16 * gScale; s < LEN; s += 30 * gScale) {
+          const q = at(s);
+          const px = -q.ty;
+          const py = q.tx;
+          const w = 23 * gScale;
+          pathG.moveTo(q.x - px * w, q.y - py * w).lineTo(q.x + px * w, q.y + py * w);
         }
-        pathG.stroke({ width: 7 * gScale, color: 0xffd9a0, alpha: 0.16 + (reduced ? 0 : Math.sin(t * 2) * 0.02), cap: "round", join: "round" });
+        pathG.stroke({ width: 1.6 * gScale, color: 0x2a241b, alpha: 0.5 });
+        // a faint warm lantern sheen down the centre
+        trace();
+        pathG.stroke({ width: 8 * gScale, color: 0xffdca6, alpha: 0.09 + (reduced ? 0 : Math.sin(t * 2) * 0.02), cap: "round", join: "round" });
 
         // stations: light the nearest within range
         let near: Station | null = null;
