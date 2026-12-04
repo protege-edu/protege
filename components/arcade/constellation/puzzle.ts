@@ -33,9 +33,19 @@ const DIRS = [
   [0, -1],
 ] as const;
 
-/** Grow difficulty with the level: bigger grid, so a longer constellation. */
+/** Grow difficulty with the level: bigger grid, so a longer constellation.
+ * Gentle on-ramp — levels 1–3 stay small (3×3), then it climbs one row every two levels,
+ * so the jump in size is smooth and never sudden. Always solvable (the walk defines the answer). */
 function gridFor(level: number): number {
-  return Math.min(7, 3 + Math.floor(level / 2));
+  if (level <= 3) return 3;
+  return Math.min(7, 3 + Math.floor((level - 2) / 2));
+}
+
+/** How full the constellation should be at this level. Early levels accept a shorter, breezier shape;
+ * later levels ask you to cover more of the grid. Clamped so it is always solvable. */
+function minFillFor(level: number, gridArea: number): number {
+  const frac = level <= 2 ? 0.42 : level <= 4 ? 0.5 : 0.6;
+  return Math.max(4, Math.floor(gridArea * frac));
 }
 
 /** One self-avoiding walk across the grid, biased (Warnsdorff) to keep going so it covers a lot of cells. */
@@ -74,11 +84,12 @@ function walk(cols: number, rows: number, rng: () => number): Array<[number, num
 export function genPuzzle(level: number, seed: number): Puzzle {
   const g = gridFor(level);
   const rng = mulberry32(seed);
+  const minFill = minFillFor(level, g * g);
   let cells: Array<[number, number]> = [];
   // a few tries to get a decently long constellation (not a stubby one)
   for (let attempt = 0; attempt < 24; attempt++) {
     const p = walk(g, g, rng);
-    if (p.length >= Math.max(5, Math.floor(g * g * 0.55))) {
+    if (p.length >= minFill) {
       cells = p;
       break;
     }

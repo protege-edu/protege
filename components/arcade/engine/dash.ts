@@ -37,11 +37,13 @@ export function tryDash(g: GameState) {
   g.dashHitThisDash.clear();
   g.invuln = Math.max(g.invuln, DASH.iFrames + (g.upg.dash >= 2 ? 0.08 : 0));
 
-  spawnGhost(g);
-  spawnGhost(g, 0.5);
+  spawnGhost(g, 0.75);
+  spawnGhost(g, 0.55);
+  spawnGhost(g, 0.4);
   sfx.flare();
   addShake(g, 3);
-  camPunch(g, -g.dashDirX * 5, -g.dashDirY * 5);
+  // kick the camera against the dash so the launch has a recoil snap
+  camPunch(g, -g.dashDirX * 7, -g.dashDirY * 7);
 }
 
 export function stepDash(g: GameState, dt: number) {
@@ -55,7 +57,8 @@ export function stepDash(g: GameState, dt: number) {
     g.gvx = g.dashDirX * speed * (0.5 + ease);
     g.gvy = g.dashDirY * speed * (0.5 + ease);
     g.dashTime -= dt;
-    if (Math.random() < 0.6) spawnGhost(g, 0.35);
+    // a dense after-image trail so the dash reads as a streak of light, not a teleport
+    if (!g.reduced) spawnGhost(g, 0.45);
     if (g.dashTime <= 0) {
       // coast out: keep a bit of momentum
       g.gvx *= 0.4;
@@ -93,20 +96,21 @@ function spawnGhost(g: GameState, alpha = 0.6) {
   const s = new g.PIXI.Sprite(g.tex.gloam);
   s.anchor.set(0.5);
   s.position.set(g.gx, g.gy);
-  s.scale.set(0.7);
+  s.scale.set(0.72);
   s.alpha = alpha;
   s.tint = 0x9fc0f0;
+  s.blendMode = "add"; // glows so bloom catches the streak
   g.layers.lightFx.addChild(s);
   const start = performance.now();
   const tick = () => {
-    const e = (performance.now() - start) / 180;
+    const e = (performance.now() - start) / 160;
     if (e >= 1) {
       s.destroy();
       g.app.ticker.remove(tick);
       return;
     }
-    s.alpha = alpha * (1 - e);
-    s.scale.set(0.7 + e * 0.3);
+    s.alpha = alpha * (1 - e) * (1 - e); // quadratic fade: a crisp streak, not a smear
+    s.scale.set(0.72 - e * 0.25);
   };
   g.app.ticker.add(tick);
 }

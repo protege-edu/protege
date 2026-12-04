@@ -23,6 +23,7 @@ interface RtNote extends JudgeNote {
   chord: boolean;
   result: Judgment | null;
   sprite: PixiNS.Sprite | null;
+  trail: PixiNS.Sprite | null; // additive ribbon streaming up behind the falling note
   fade: number; // >0 while a judged note's sprite fades out
 }
 
@@ -32,6 +33,25 @@ interface Flare {
   max: number;
   from: number;
   to: number;
+}
+
+// A short-lived vertical column of light that blooms up a lane on a clean hit (draw-only juice).
+interface Beam {
+  sprite: PixiNS.Sprite;
+  life: number;
+  max: number;
+  peak: number; // peak alpha
+}
+
+// A soft spark that drifts up off the seam on a clean hit (draw-only juice, count scaled by budget).
+interface Spark {
+  sprite: PixiNS.Sprite;
+  life: number;
+  max: number;
+  vx: number;
+  vy: number;
+  x: number;
+  y: number;
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -70,6 +90,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const lanternTex = glowTexture(PIXI, 160, "255,210,122", 0.26);
   const gloamTex = glowTexture(PIXI, 120, "127,168,216", 0.44);
   const ringTex = ringTexture(PIXI, 256, "255,255,255");
+  const beamTex = glowTexture(PIXI, 64, "255,255,255", 0.2); // soft disc stretched into a lane column
+  const sparkTex = glowTexture(PIXI, 24, "255,246,216", 0.5); // tiny ember drifting off a clean hit
 
   // ---- valley backdrop (dark base + lit overlays crossfaded by lightPower) ----
   const bgUrls = ["/art/senior/valley-1-dark.webp", "/art/senior/valley-1-lit.webp", "/art/senior/valley-3-lit.webp"];
@@ -89,11 +111,13 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const world = new PIXI.Container();
   const bgLayer = new PIXI.Container();
   const shaftLayer = new PIXI.Container();
+  const trailLayer = new PIXI.Container(); // additive ribbons behind falling notes
   const notesLayer = new PIXI.Container();
   const lightFx = new PIXI.Container();
   const gloamC = new PIXI.Container();
+  trailLayer.blendMode = "add";
   bgLayer.addChild(bgDark, bgLit1, bgLit2);
-  world.addChild(bgLayer, shaftLayer, notesLayer, lightFx, gloamC);
+  world.addChild(bgLayer, shaftLayer, trailLayer, notesLayer, lightFx, gloamC);
   app.stage.addChild(world);
 
   if (budget.bloom) {
@@ -176,6 +200,20 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   const bannerAt = new Set<number>();
 
   const flares: Flare[] = [];
+  const beams: Beam[] = [];
+  const sparks: Spark[] = [];
+  // How many drifting sparks a clean hit may emit, scaled by the device budget (0 on reduced-motion / weak GPU).
+  const SPARK_BUDGET = reduced ? 0 : Math.round(budget.particles * 6);
+  // Per-lane brighten that flashes up on a hit and eases back down (draw-only; 0..1).
+  const lanePulse = [0, 0, 0, 0];
+  // Gloam's reaction energy: a clean hit nudges it up, it eases back; drives a satisfied squash/glow.
+  let gloamJoy = 0;
+  // A gentle, whole-screen "lift". `liftHold` is set by the section (held for the whole chorus); `liftBump` is a
+  // transient swell on a milestone that fades over a few seconds; `lift` eases toward their sum. Never a flash.
+  let liftHold = 0;
+  let liftBump = 0;
+  let lift = 0;
+
   const spritePool: PixiNS.Sprite[] = [];
   const acquire = (): PixiNS.Sprite => {
     const s = spritePool.pop() ?? new PIXI.Sprite(noteTex);
@@ -190,6 +228,22 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     s.visible = false;
     notesLayer.removeChild(s);
     if (spritePool.length < 48) spritePool.push(s);
+  };
+
+  // --- trail (ribbon) pool: a stretched additive glow that streams up behind each falling note ---
+  const trailPool: PixiNS.Sprite[] = [];
+  const acquireTrail = (): PixiNS.Sprite => {
+    const s = trailPool.pop() ?? new PIXI.Sprite(noteTex);
+    s.anchor.set(0.5, 1); // anchored at its bottom so it tapers upward from the note
+    s.alpha = 0;
+    s.visible = true;
+    trailLayer.addChild(s);
+    return s;
+  };
+  const releaseTrail = (s: PixiNS.Sprite) => {
+    s.visible = false;
+    trailLayer.removeChild(s);
+    if (trailPool.length < 48) trailPool.push(s);
   };
 
   const tierFor = (c: number) => (c >= 40 ? 3 : c >= 20 ? 2 : c >= 8 ? 1 : 0);
@@ -252,7 +306,69 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     s.position.set(x, HIT_Y);
     s.tint = color === "gold" ? 0xffd27a : 0x9fd8ff;
     lightFx.addChild(s);
-    flares.push({ sprite: s, life: 0, max: 0.18, from: big ? 0.4 : 0.3, to: big ? 1.4 : 1.0 });
+    flares.push({ sprite: s, life: 0, max: 0.18, from: big ? 0.5 : 0.36, to: big ? 1.7 : 1.15 });
+  }
+
+  // A vertical column of light blooming up the struck lane — the "hit landed" lift. Gentle alpha, no flash.
+  function beam(lane: number, gold: boolean) {
+    if (reduced) return;
+    const s = new PIXI.Sprite(beamTex);
+    s.anchor.set(0.5, 1);
+    s.position.set(laneX[lane], HIT_Y);
+    s.tint = gold ? 0xffd9a0 : 0xb8e2ff;
+    s.width = 110; // set before first draw so there's never a one-frame full-texture pop
+    s.height = (HIT_Y - SPAWN_Y) * 0.5;
+    s.alpha = 0;
+    lightFx.addChild(s);
+    beams.push({ sprite: s, life: 0, max: 0.34, peak: gold ? 0.5 : 0.34 });
+  }
+
+  // Embers drifting up off a clean hit. Count scaled by the device budget; nothing on reduced-motion.
+  function emitSparks(lane: number, n: number) {
+    if (SPARK_BUDGET <= 0) return;
+    const count = Math.min(n, SPARK_BUDGET);
+    for (let i = 0; i < count; i++) {
+      const s = new PIXI.Sprite(sparkTex);
+      s.anchor.set(0.5);
+      const x = laneX[lane] + (Math.random() - 0.5) * 34;
+      const y = HIT_Y + (Math.random() - 0.5) * 8;
+      s.position.set(x, y);
+      s.tint = 0xffe6a8;
+      s.scale.set(0.9);
+      s.alpha = 0.9;
+      lightFx.addChild(s);
+      sparks.push({
+        sprite: s,
+        life: 0,
+        max: 0.45 + Math.random() * 0.35,
+        vx: (Math.random() - 0.5) * 40,
+        vy: -70 - Math.random() * 80,
+        x,
+        y,
+      });
+    }
+  }
+
+  // Visual-only reaction to a judged hit. Called from applyResult AFTER scoring; touches no timing/score state.
+  function reactToHit(lane: number, judgment: Judgment) {
+    if (judgment === "perfect") {
+      lanePulse[lane] = 1;
+      gloamJoy = Math.min(1.5, gloamJoy + 0.5);
+      beam(lane, true);
+      emitSparks(lane, 6);
+    } else if (judgment === "good") {
+      lanePulse[lane] = 0.7;
+      gloamJoy = Math.min(1.5, gloamJoy + 0.3);
+      beam(lane, false);
+      emitSparks(lane, 3);
+    } else if (judgment === "off") {
+      lanePulse[lane] = 0.4;
+      gloamJoy = Math.min(1.5, gloamJoy + 0.12);
+    } else {
+      // miss: a kind, quiet dim on the lane — no flash, no shake
+      lanePulse[lane] = -0.5;
+      gloamJoy = Math.max(-0.6, gloamJoy - 0.4);
+    }
   }
 
   function applyResult(note: RtNote, judgment: Judgment) {
@@ -288,11 +404,16 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     }
     maxCombo = Math.max(maxCombo, combo);
 
+    // visual-only reaction (lane pulse, sparks, beam, Gloam joy/flinch) — never touches score/combo/timing
+    reactToHit(note.lane, judgment);
+
     // milestone banners
     for (const m of [25, 50, 100]) {
       if (combo >= m && !bannerAt.has(m)) {
         bannerAt.add(m);
         onEvent({ t: "banner", text: m === 25 ? "the night is listening" : m === 50 ? "the valley sings" : "Nightsong" });
+        // a gentle whole-screen lift at each milestone (eases in and settles; never a flash)
+        if (!reduced) liftBump = Math.min(0.6, liftBump + 0.4);
       }
     }
     emitCombo();
@@ -363,6 +484,10 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       if (sec !== lastSection) {
         lastSection = sec;
         onEvent({ t: "section", name: sec });
+        // section drives the gentle "lift": the chorus is the big (but soft) lift of the song
+        if (!reduced) {
+          liftHold = sec === "chorus" ? 1 : sec === "build" ? 0.55 : sec === "outro" ? 0.3 : sec === "intro" ? 0 : 0.2;
+        }
       }
     }
 
@@ -378,9 +503,23 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
           note.sprite.position.set(laneX[note.lane], y);
           note.sprite.tint = tint;
           note.sprite.scale.set(note.chord ? 0.62 : 0.5);
+          // ribbon trail streaming up behind the falling note (brighter as the night lights up)
+          if (!reduced && budget.particles > 0) {
+            if (!note.trail) note.trail = acquireTrail();
+            const len = clamp((HIT_Y - y) * 0.9, 14, 150);
+            note.trail.position.set(laneX[note.lane], y + 6);
+            note.trail.width = (note.chord ? 22 : 17) * (0.7 + comboHeat * 0.5);
+            note.trail.height = len;
+            note.trail.tint = tint;
+            note.trail.alpha = (0.12 + comboHeat * 0.22) * clamp(dtMs / song.approachMs + 0.2, 0, 1);
+          }
         } else if (dtMs <= -windows.good) {
           applyResult(note, "miss");
         }
+      }
+      if (note.trail && (note.judged || !note.sprite)) {
+        releaseTrail(note.trail);
+        note.trail = null;
       }
       if (note.judged && note.sprite) {
         note.fade += dt;
@@ -408,22 +547,69 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       }
     }
 
-    // valley re-light + bloom
-    const target = comboHeat * 0.6 + (judgedCount ? accWeight / judgedCount : 0) * 0.4;
+    // lane beams (vertical light columns): rise fast, settle slow — a soft swell, never a flash
+    for (let i = beams.length - 1; i >= 0; i--) {
+      const bm = beams[i];
+      bm.life += dt;
+      const t = clamp(bm.life / bm.max, 0, 1);
+      const env = t < 0.25 ? t / 0.25 : 1 - (t - 0.25) / 0.75; // quick rise, gentle fall
+      bm.sprite.height = (HIT_Y - SPAWN_Y) * (0.5 + 0.5 * t);
+      bm.sprite.width = 70 + 40 * (1 - t);
+      bm.sprite.alpha = bm.peak * env;
+      if (t >= 1) {
+        lightFx.removeChild(bm.sprite);
+        bm.sprite.destroy();
+        beams.splice(i, 1);
+      }
+    }
+
+    // sparks drifting up off clean hits
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.life += dt;
+      const t = clamp(sp.life / sp.max, 0, 1);
+      sp.vy += 60 * dt; // slight gravity pulls the arc back down
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.sprite.position.set(sp.x, sp.y);
+      sp.sprite.alpha = (1 - t) * 0.9;
+      sp.sprite.scale.set(0.9 - t * 0.4);
+      if (t >= 1) {
+        lightFx.removeChild(sp.sprite);
+        sp.sprite.destroy();
+        sparks.splice(i, 1);
+      }
+    }
+
+    // ease the reaction state: pulses snap up then relax; joy and the whole-screen lift settle gently
+    for (let i = 0; i < 4; i++) lanePulse[i] += (0 - lanePulse[i]) * (1 - Math.exp(-dt / 0.22));
+    gloamJoy += (0 - gloamJoy) * (1 - Math.exp(-dt / 0.5));
+    liftBump += (0 - liftBump) * (1 - Math.exp(-dt / 4)); // milestone swell fades over seconds
+    lift += (clamp(liftHold + liftBump, 0, 1) - lift) * (1 - Math.exp(-dt / 0.6));
+
+    // valley re-light + bloom. The whole-screen "lift" (chorus / milestones) adds a soft swell on top of combo.
+    const target = comboHeat * 0.6 + (judgedCount ? accWeight / judgedCount : 0) * 0.4 + lift * 0.18;
     lightPower += (target - lightPower) * (1 - Math.exp(-dt / 0.4));
-    bgLit1.alpha = clamp(lightPower * 1.4, 0, 0.85);
-    bgLit2.alpha = clamp((lightPower - 0.5) * 2, 0, 1) * 0.6;
+    bgLit1.alpha = clamp(lightPower * 1.4, 0, 0.9);
+    bgLit2.alpha = clamp((lightPower - 0.5) * 2, 0, 1) * 0.6 + lift * 0.18;
     const bloomF = (lightFx as PixiNS.Container & { bloomF?: { bloomScale: number; threshold: number } }).bloomF;
     if (bloomF) {
-      const bt = 1.0 + tierFor(combo) * 0.3;
+      const bt = 1.0 + tierFor(combo) * 0.3 + lift * 0.35; // bloom steps up in the lift, eased (no pop)
       bloomF.bloomScale += (bt - bloomF.bloomScale) * (1 - Math.exp(-dt / 0.3));
     }
 
-    // Gloam: beat-bob off the audio clock, lantern ease back, blink
-    const bob = reduced ? 0 : Math.abs(Math.sin(Math.max(0, beatsElapsed) * Math.PI)) * 6;
-    gloamC.y = HIT_Y - bob;
-    lantern.scale.set(lerp(lantern.scale.x, 1 + lightPower * 0.15, 0.1));
-    lantern.alpha = 0.85 + (reduced ? 0 : Math.abs(Math.sin(Math.max(0, beatsElapsed) * Math.PI)) * 0.1);
+    // Gloam: beat-bob off the audio clock, lantern ease back, blink, plus a visual reaction to how it's going.
+    const joyUp = Math.max(0, gloamJoy); // happy swell on clean hits / streaks
+    const flinch = Math.max(0, -gloamJoy); // small kind recoil on a miss
+    const bob = reduced ? 0 : Math.abs(Math.sin(Math.max(0, beatsElapsed) * Math.PI)) * (6 + joyUp * 4);
+    gloamC.y = HIT_Y - bob + (reduced ? 0 : flinch * 4); // flinch dips it slightly, never a jolt
+    // a satisfied squash-and-stretch on a clean hit, settling back to round
+    if (!reduced) {
+      gloamC.scale.set(1 + joyUp * 0.08 - flinch * 0.05, 1 + joyUp * 0.12 - flinch * 0.04);
+    }
+    gloamGlow.scale.set(lerp(gloamGlow.scale.x, 0.95 + joyUp * 0.3 + lightPower * 0.1, 0.15));
+    lantern.scale.set(lerp(lantern.scale.x, 1 + lightPower * 0.15 + joyUp * 0.2, 0.1));
+    lantern.alpha = 0.85 + (reduced ? 0 : Math.abs(Math.sin(Math.max(0, beatsElapsed) * Math.PI)) * 0.1 + joyUp * 0.1);
     if (blinkBack > 0) {
       blinkBack -= dt;
       if (blinkBack <= 0) drawEyes(1);
@@ -436,16 +622,25 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       }
     }
 
-    // lane shafts
+    // lane shafts: a base glow that rises with combo + the whole-song lift, and a per-lane pulse on each hit.
+    // A miss reads as a brief kind dim (negative pulse) — never a flash.
     for (let i = 0; i < 4; i++) {
       const g = shafts[i];
       g.clear();
       const w = VW / 4;
       const x = i * w;
-      g.rect(x + w * 0.28, SPAWN_Y, w * 0.44, HIT_Y - SPAWN_Y).fill({ color: tint, alpha: 0.05 + comboHeat * 0.05 });
+      const pulse = lanePulse[i];
+      const base = 0.05 + comboHeat * 0.05 + lift * 0.05;
+      const alpha = clamp(base + Math.max(0, pulse) * 0.28 + Math.min(0, pulse) * 0.06, 0.015, 0.5);
+      const col = pulse > 0.5 ? mixRgb([tint >> 16 & 255, tint >> 8 & 255, tint & 255], LANE_COLOR_WARM, Math.min(1, pulse)) : tint;
+      // a hit widens its lane shaft briefly, so the struck column visibly "answers"
+      const half = w * (0.44 + Math.max(0, pulse) * 0.12) * 0.5;
+      g.rect(x + w / 2 - half, SPAWN_Y, half * 2, HIT_Y - SPAWN_Y).fill({ color: col, alpha });
     }
     seam.clear();
-    seam.rect(0, HIT_Y - 1.5, VW, 3).fill({ color: 0xffd27a, alpha: 0.5 + lightPower * 0.3 });
+    const seamGlow = 0.5 + lightPower * 0.3 + lift * 0.15;
+    const seamLift = Math.max(...lanePulse.map((p) => Math.max(0, p)));
+    seam.rect(0, HIT_Y - 1.5 - seamLift * 1.5, VW, 3 + seamLift * 3).fill({ color: 0xffd27a, alpha: clamp(seamGlow, 0, 0.95) });
 
     // end of run
     if (beatsElapsed > song.totalBeats + 2 && !finished) {
@@ -487,6 +682,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
         judged: false,
         result: null,
         sprite: null,
+        trail: null,
         fade: 0,
       }));
       // count-in clicks on beats -4..-1 (skip any that would land before "now")
