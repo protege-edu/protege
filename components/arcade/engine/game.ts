@@ -52,6 +52,11 @@ export async function createGame(el: HTMLElement, emit: (e: HudEvent) => void, r
   app.canvas.style.touchAction = "none";
 
   const tex = buildTextures(PIXI);
+  // hand-painted shadow creatures for the enemies + boss (cut-outs); fall back to the glow blobs if missing
+  await PIXI.Assets.load(["/art/arcade/shadow-wisp.webp", "/art/arcade/shadow-lurker.webp", "/art/arcade/shadow-maw.webp"]).catch(() => {});
+  tex.shadowSmall = PIXI.Texture.from("/art/arcade/shadow-wisp.webp");
+  tex.shadowBig = PIXI.Texture.from("/art/arcade/shadow-lurker.webp");
+  tex.bossMaw = PIXI.Texture.from("/art/arcade/shadow-maw.webp");
   const { state: input, destroy: destroyInput } = createInput(app.canvas);
 
   // ---- layers ----

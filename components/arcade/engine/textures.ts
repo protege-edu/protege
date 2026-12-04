@@ -48,6 +48,10 @@ export interface Textures {
   shadowRim: PixiNS.Texture; // faint cold rim glow so shadows read on a dark bg
   ring: PixiNS.Texture;
   bossEye: PixiNS.Texture;
+  // hand-painted creature cut-outs, loaded async in game.ts (optional so buildTextures stays sync)
+  shadowSmall?: PixiNS.Texture;
+  shadowBig?: PixiNS.Texture;
+  bossMaw?: PixiNS.Texture;
 }
 
 export function buildTextures(PIXI: PIXI): Textures {
