@@ -310,6 +310,31 @@ ARCADE = {
         "with warm torch-gold accents, atmospheric perspective, volumetric mist, highly detailed, no text, no watermark, "
         "no people, no characters"
     ),
+    "iso_grounds": (
+        "isometric game art, a top-down three-quarter angled view looking down into a dark stone castle courtyard at "
+        "night, weathered flagstone ground with moss in the cracks, low broken walls and pointed arches framing the "
+        "edges, a few warm glowing wall torches, soft patches of drifting fog pooling on the stone, scattered glowing "
+        "fireflies, a calm mysterious cozy nocturnal mood, FLAT STYLIZED HAND-PAINTED GAME ART, bold gouache painterly "
+        "brush strokes, cel-shaded storybook illustration in the style of Spiritfarer and Gris and Hollow Knight, deep "
+        "teal and blue-black palette with warm torch-gold accents, NOT photorealistic, NOT a 3d render, NOT realistic, "
+        "no characters, no text, no watermark"
+    ),
+    "gloam_top": (
+        "a cute game character sprite seen from a HIGH TOP-DOWN three-quarter angle looking down at it, a small round "
+        "plump felt creature shaped like a ball, covered in soft rust-orange and warm amber fur, a big round cream-white "
+        "belly and a cream face with tiny stitch marks like a handmade felt toy, two small dark eyes, a tiny curly green "
+        "vine stalk with a small round glowing paper lantern on its end rising from the top of its head, two little feet "
+        "peeking out at the bottom, cozy and cute, FLAT STYLIZED HAND-PAINTED GAME ART, gouache painterly brush strokes, "
+        "Spiritfarer and Studio Ghibli style, NOT photorealistic, NOT a 3d render, isolated on a plain flat very dark "
+        "teal background, no text, no watermark"
+    ),
+    "shrine_node": (
+        "an isometric game prop seen from a top-down three-quarter angle, a small ancient carved stone shrine pedestal "
+        "with a dark unlit round lantern-orb resting on top, weathered mossy stone, a quiet hint of sleeping magic, FLAT "
+        "STYLIZED HAND-PAINTED GAME ART, bold gouache painterly brush strokes, Spiritfarer and Hollow Knight style, deep "
+        "teal stone, NOT photorealistic, NOT a 3d render, isolated on a plain flat pale grey background, no text, no "
+        "watermark, no ground shadow"
+    ),
     "arcade_gloam": (
         "character concept art of a small round plump creature covered in fluffy deep plum-rose and raspberry fur, "
         "darker plum underneath, two short stubby arms, two tiny feet, big glossy dark eyes bright and alert looking ahead, "
