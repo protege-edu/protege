@@ -84,6 +84,9 @@ export const BOSS = {
   phase3At: 0.33,
 } as const;
 
+// phase-3 sweeping beam: drawn + telegraphed so it's a fair weave, not an invisible hit
+export const TENDRIL = { length: 520, width: 54 } as const;
+
 // ---- CAMERA ----
 export const CAM = { lerpTau: 0.06, deadzone: 90 } as const;
 

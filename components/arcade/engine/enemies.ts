@@ -1,7 +1,7 @@
 // Enemies: the spawn director (a designed 5-minute curve), per-kind AI, the splitter, elite waves,
 // and THE DROWN boss state machine. Enemies live in the pools; sprites are reused per slot.
 
-import { ARENA, ENEMY, UNLOCK, SPAWN, RUN_SECONDS, ELITE_TIMES, BOSS_TIME, BOSS, type EnemyKind } from "./config";
+import { ARENA, ENEMY, UNLOCK, SPAWN, RUN_SECONDS, ELITE_TIMES, BOSS_TIME, BOSS, TENDRIL, type EnemyKind } from "./config";
 import type { GameState } from "./state";
 import { ENEMY_KINDS } from "./state";
 import { addShake, screenFlash } from "./juice";
@@ -323,23 +323,38 @@ function stepBoss(g: GameState, dt: number) {
   }
   if (b.open > 0) b.open -= dt;
 
-  // tendril sweep (phase 3): rotating hazard the player weaves through
-  if (b.phase >= 3) {
-    b.tendrilAngle += dt * 1.2;
-    // tendrils deal contact damage near the boss along the sweep line
-    const tipX = b.x + Math.cos(b.tendrilAngle) * 300;
-    const tipY = b.y + Math.sin(b.tendrilAngle) * 300;
-    const pd = Math.hypot(g.gx - tipX, g.gy - tipY);
-    if (pd < 60 && g.invuln <= 0 && g.dashTime <= 0) {
-      // reuse hurt through a tiny fake: nudge via a contact shadow is complex; apply directly
-      g.invuln = 0.6;
-      g.lives -= 1;
-      g.dim = 0.7;
-      addShake(g, 6);
-      sfx.miss();
-      g.emit({ t: "lives", lives: g.lives });
-      if (g.lives <= 0) g.running = false;
+  // tendril sweep (phase 3): a slow rotating beam of dark light you WEAVE THROUGH. The key fix:
+  // it's now DRAWN as a glowing swept line (it used to be an invisible point that ate a life for no
+  // reason). It pulses — dim while winding up, bright + lethal on the beat — so it's fair and readable.
+  if (b.phase >= 3 && b.tendril) {
+    b.tendrilAngle += dt * 0.9; // ~7s/rev — slow enough to step around
+    const cycle = (Math.sin(performance.now() / 650) + 1) / 2; // 0..1 telegraph pulse
+    const hot = cycle > 0.72; // only lethal on the bright beat
+    const len = TENDRIL.length;
+    const cos = Math.cos(b.tendrilAngle);
+    const sin = Math.sin(b.tendrilAngle);
+
+    // draw in the boss's LOCAL space (the tendril Graphics is a child of b.sprite at b.x,b.y)
+    const tnd = b.tendril;
+    tnd.visible = true;
+    tnd.clear();
+    const glow = 0.18 + cycle * 0.5;
+    const col = hot ? 0xff5f8a : 0x8a3fb0;
+    // a soft wide underlay + a crisp core line so it reads as a beam, not a hairline
+    tnd.moveTo(0, 0).lineTo(cos * len, sin * len).stroke({ color: col, width: TENDRIL.width * 2.4, alpha: glow * 0.4 });
+    tnd.moveTo(0, 0).lineTo(cos * len, sin * len).stroke({ color: hot ? 0xffd0e0 : 0xc79af0, width: TENDRIL.width, alpha: 0.35 + cycle * 0.5 });
+
+    // damage: distance from the player to the beam SEGMENT, matching what's drawn
+    if (hot && g.invuln <= 0 && g.dashTime <= 0) {
+      const px = g.gx - b.x;
+      const py = g.gy - b.y;
+      const proj = Math.max(0, Math.min(len, px * cos + py * sin)); // clamp onto the segment
+      const dd = Math.hypot(px - cos * proj, py - sin * proj);
+      // hitbox sits INSIDE the drawn beam (half the stroke) so a dodge that looks clear is clear
+      if (dd < TENDRIL.width * 0.5) tendrilHit(g);
     }
+  } else if (b.tendril && b.tendril.visible) {
+    b.tendril.visible = false;
   }
 
   if (b.flash > 0) b.flash -= dt;
@@ -363,6 +378,37 @@ function stepBoss(g: GameState, dt: number) {
   }
 }
 
+/** the phase-3 beam clipped you — costs a life, shoves you off the line, never chains into a second hit. */
+function tendrilHit(g: GameState) {
+  const b = g.boss;
+  g.invuln = 0.9; // generous i-frames so one sweep can't double-dip
+  g.lives -= 1;
+  g.dim = 0.7;
+  screenFlash(g, 0.2);
+  addShake(g, 7);
+  sfx.miss();
+  // kick the player off the beam, perpendicular to it, so you're not left standing in the line
+  const perpX = -Math.sin(b.tendrilAngle);
+  const perpY = Math.cos(b.tendrilAngle);
+  const side = (g.gx - b.x) * perpX + (g.gy - b.y) * perpY >= 0 ? 1 : -1;
+  g.gvx += perpX * side * 320;
+  g.gvy += perpY * side * 320;
+  g.emit({ t: "lives", lives: g.lives });
+  if (g.lives <= 0) {
+    if (g.upg.secondWindOwned && !g.upg.secondWindUsed) {
+      g.upg.secondWindUsed = true;
+      g.lives = 2;
+      g.invuln = 2;
+      screenFlash(g, 0.7);
+      sfx.resolve();
+      g.emit({ t: "lives", lives: g.lives });
+      g.emit({ t: "banner", text: "second wind" });
+    } else {
+      g.running = false;
+    }
+  }
+}
+
 function doSlam(g: GameState) {
   const b = g.boss;
   addShake(g, 12);
@@ -383,6 +429,9 @@ function defeatBoss(g: GameState) {
     b.sprite.destroy({ children: true });
     b.sprite = null;
   }
+  b.tendril = null;
+  b.core = null;
+  b.eyes = [];
   g.won = true;
   g.running = false;
 }
