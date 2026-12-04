@@ -289,3 +289,37 @@ MIND = {
         "no text, no watermark, no characters, no UI"
     ),
 }
+
+# ---- ARCADE: painted assets for the pure-fun arcade games (the player Gloam + shadow enemies) ----
+# Shadow creatures sit on a PALE background so art/cutout.py (rembg) lifts the dark silhouette clean.
+_SHADOW = (
+    ", a single creature on its own, full body, centered, hand-painted gouache and oil brushwork, "
+    "cinematic indie game concept art in the style of Hollow Knight and Spiritfarer, menacing but not gory, "
+    "cold pale blue-violet moonlit rim light tracing its edges, deep black shadow body, wisps of dark smoke, "
+    "isolated on a plain flat pale warm grey background, no text, no watermark, no ground shadow, no scene"
+)
+
+ARCADE = {
+    "arcade_gloam": (
+        "character concept art of a small round plump creature covered in fluffy deep plum-rose and raspberry fur, "
+        "darker plum underneath, two short stubby arms, two tiny feet, big glossy dark eyes bright and alert looking ahead, "
+        "a determined brave little expression, a curly green vine stalk with a spiral tip grows from the top of its head and "
+        "curves over to hold a small round paper lantern glowing bright warm gold, the lantern lights its face, "
+        "full body, centered, front three-quarter view, a plucky little adventurer ready for a quest, "
+        "hand-painted gouache and oil brushwork, soft fur texture, Spiritfarer and Studio Ghibli style, "
+        "isolated on a plain flat very dark green background, no text, no watermark"
+    ),
+    "shadow_wisp": (
+        "a small fast wraith made of torn dark smoke, a wispy tadpole-shaped shadow sprite with a trailing smoky tail, "
+        "two tiny cold glowing pale-blue eyes, no mouth, quick and darting, creepy but a little cute" + _SHADOW
+    ),
+    "shadow_lurker": (
+        "a big heavy lumbering shadow beast, a hunched round mass of deep black shadow and tar, thick dark smoke curling off its back, "
+        "two glowing cold violet eyes low on its face, slow, heavy and menacing" + _SHADOW
+    ),
+    "shadow_maw": (
+        "a towering shadow horror boss, a looming vertical column of living darkness, a great dark toothless maw opening in its body, "
+        "many small cold glowing pale-blue eyes clustered in the shadow around the maw, tendrils of night, cosmic dread, "
+        "a Hollow Knight style boss monster" + _SHADOW
+    ),
+}
