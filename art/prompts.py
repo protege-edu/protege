@@ -300,6 +300,16 @@ _SHADOW = (
 )
 
 ARCADE = {
+    "castle_hub": (
+        "a vast dark gothic stone castle hall at night seen from the side, a long flat stone walkway running left to right "
+        "across the foreground, tall pointed archways and pillars receding into shadow, tall arched windows with cold "
+        "moonlight and a deep blue night sky beyond, warm flickering torches mounted on the walls casting pools of amber "
+        "light, wisps of fog drifting low across the stone floor, scattered glowing embers in the air, grand and mysterious "
+        "yet cozy, a place of quiet magic at night, hand-painted digital matte painting, gouache and oil brushwork, "
+        "cinematic indie game concept art in the style of Spiritfarer and Hollow Knight, deep teal and blue-black palette "
+        "with warm torch-gold accents, atmospheric perspective, volumetric mist, highly detailed, no text, no watermark, "
+        "no people, no characters"
+    ),
     "arcade_gloam": (
         "character concept art of a small round plump creature covered in fluffy deep plum-rose and raspberry fur, "
         "darker plum underneath, two short stubby arms, two tiny feet, big glossy dark eyes bright and alert looking ahead, "
