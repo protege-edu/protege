@@ -14,6 +14,7 @@ const GROUNDS_FB = "/art/arcade/castle.webp";
 const GLOAM = "/art/arcade/gloam-top.webp";
 const GLOAM_FB = "/art/arcade/gloam.webp";
 const SHRINE = "/art/arcade/shrine-node.webp";
+const PATH_STONE = "/art/arcade/path-stone.webp";
 
 // a winding lantern-path across the courtyard, in normalised (0..1) world coords
 const PATH: [number, number][] = [
@@ -91,6 +92,12 @@ export function ArcadeWorld() {
       } catch {
         hasShrine = false;
       }
+      let hasPath = true;
+      try {
+        await PIXI.Assets.load(PATH_STONE);
+      } catch {
+        hasPath = false;
+      }
       if (destroyed) return;
 
       const emberTex = glowTexture(PIXI, 40, "255,206,140", 0.34);
@@ -110,16 +117,53 @@ export function ArcadeWorld() {
       const grounds = PIXI.Sprite.from(groundsUrl);
       grounds.width = WORLD_W;
       grounds.height = WORLD_H;
-      const pathG = new PIXI.Graphics();
       const stationLayer = new PIXI.Container();
       const lightFx = new PIXI.Container(); // bloom: lanterns + embers only
       const gloamLayer = new PIXI.Container(); // Gloam, crisp — no bloom wash on the painted creature
-      world.addChild(grounds, pathG, stationLayer, lightFx, gloamLayer);
+      world.addChild(grounds, stationLayer, lightFx, gloamLayer); // the stone-path MeshRope gets inserted above grounds in layout()
       app.stage.addChild(world);
       if (budget.bloom) lightFx.filters = [new AdvancedBloomFilter({ threshold: 0.42, bloomScale: 0.7, blur: 8, quality: budget.tier === "high" ? 5 : 4 })];
 
-      // path points in world px + cumulative length for s-parameterisation
-      const pts = PATH.map(([nx, ny]) => ({ x: nx * WORLD_W, y: ny * WORLD_H }));
+      // smooth the waypoints into a natural winding curve (Catmull-Rom) → dense points
+      const wp = PATH.map(([nx, ny]) => ({ x: nx * WORLD_W, y: ny * WORLD_H }));
+      const cr = (a: number, b: number, c: number, d: number, tt: number) => {
+        const t2 = tt * tt;
+        const t3 = t2 * tt;
+        return 0.5 * (2 * b + (-a + c) * tt + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      };
+      const pts: { x: number; y: number }[] = [];
+      for (let i = 0; i < wp.length - 1; i++) {
+        const p0 = wp[Math.max(0, i - 1)];
+        const p1 = wp[i];
+        const p2 = wp[i + 1];
+        const p3 = wp[Math.min(wp.length - 1, i + 2)];
+        const SUB = 22;
+        for (let k = 0; k < SUB; k++) {
+          const tt = k / SUB;
+          pts.push({ x: cr(p0.x, p1.x, p2.x, p3.x, tt), y: cr(p0.y, p1.y, p2.y, p3.y, tt) });
+        }
+      }
+      pts.push(wp[wp.length - 1]);
+      // the painted cobblestone pathway, a textured mesh (MeshRope) flowing along the smooth curve
+      const PATH_W = 60; // path width in px at gScale 1
+      let rope: PixiNS.MeshRope | null = null;
+      function buildRope() {
+        if (!hasPath || !app) return;
+        if (rope) {
+          world.removeChild(rope);
+          rope.destroy();
+          rope = null;
+        }
+        const tex = PIXI.Texture.from(PATH_STONE);
+        const rScale = (PATH_W * (VH / 820)) / (tex.height || 512);
+        const rpts = pts.map((p) => new PIXI.Point(p.x / rScale, p.y / rScale));
+        const r = new PIXI.MeshRope({ texture: tex, points: rpts, textureScale: 0.9 });
+        r.scale.set(rScale);
+        r.tint = 0x8c7f5c; // tone the bright amber down into the moody courtyard
+        r.alpha = 0.98;
+        world.addChildAt(r, 1); // above the grounds, below the shrines
+        rope = r;
+      }
       const seg: number[] = [0];
       for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
       const LEN = seg[seg.length - 1];
@@ -222,6 +266,7 @@ export function ArcadeWorld() {
           st.label.position.set(st.x, st.y - 152 * gScale);
           st.genre.position.set(st.x, st.y - 148 * gScale);
         }
+        buildRope();
       }
       layout();
       app.renderer.on("resize", layout);
@@ -280,31 +325,6 @@ export function ArcadeWorld() {
         gloamC.scale.x = facing;
         gGlow.position.set(0, -24 * gScale);
         gGlow.scale.set((0.13 + Math.sin(t * 3) * 0.012) * gScale);
-
-        // ---- the pathway: a warm cobbled-stone path laid over the cool flagstone courtyard ----
-        pathG.clear();
-        const trace = () => {
-          pathG.moveTo(pts[0].x, pts[0].y);
-          for (let i = 1; i < pts.length; i++) pathG.lineTo(pts[i].x, pts[i].y);
-        };
-        trace();
-        pathG.stroke({ width: 54 * gScale, color: 0x221d15, alpha: 0.9, cap: "round", join: "round" }); // dark mortar edge
-        trace();
-        pathG.stroke({ width: 46 * gScale, color: 0x7d7058, alpha: 0.97, cap: "round", join: "round" }); // warm sandstone surface
-        trace();
-        pathG.stroke({ width: 34 * gScale, color: 0x94876c, alpha: 0.5, cap: "round", join: "round" }); // lit top of the stones
-        // cobble grout lines across the path, so it reads as laid paving, not a stripe
-        for (let s = 16 * gScale; s < LEN; s += 30 * gScale) {
-          const q = at(s);
-          const px = -q.ty;
-          const py = q.tx;
-          const w = 23 * gScale;
-          pathG.moveTo(q.x - px * w, q.y - py * w).lineTo(q.x + px * w, q.y + py * w);
-        }
-        pathG.stroke({ width: 1.6 * gScale, color: 0x2a241b, alpha: 0.5 });
-        // a faint warm lantern sheen down the centre
-        trace();
-        pathG.stroke({ width: 8 * gScale, color: 0xffdca6, alpha: 0.09 + (reduced ? 0 : Math.sin(t * 2) * 0.02), cap: "round", join: "round" });
 
         // stations: light the nearest within range
         let near: Station | null = null;

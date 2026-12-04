@@ -328,6 +328,13 @@ ARCADE = {
         "Spiritfarer and Studio Ghibli style, NOT photorealistic, NOT a 3d render, isolated on a plain flat very dark "
         "teal background, no text, no watermark"
     ),
+    "path_stone": (
+        "a seamless horizontal strip of a top-down cobblestone path, warm weathered sandstone and amber paving stones "
+        "of varied sizes fitted snugly together with dark mossy grout lines between them, a worn walked-in old path, the "
+        "paving stones fill the entire frame edge to edge top and bottom, FLAT STYLIZED HAND-PAINTED GAME ART, bold "
+        "gouache painterly brush strokes, Spiritfarer and Gris style, warm tan and honey stone lit by soft torchlight, "
+        "NOT photorealistic, NOT a 3d render, tileable repeating left to right, no gaps, no grass, no text, no watermark"
+    ),
     "shrine_node": (
         "an isometric game prop seen from a top-down three-quarter angle, a small ancient carved stone shrine pedestal "
         "with a dark unlit round lantern-orb resting on top, weathered mossy stone, a quiet hint of sleeping magic, FLAT "
