@@ -297,6 +297,31 @@ export function ArcadeWorld() {
         fogs.push({ s, x: Math.random() * WORLD_W, y: WORLD_H * (0.45 + Math.random() * 0.5), vx: 7 + Math.random() * 9, ph: Math.random() * 6 });
       }
 
+      // fireflies that gather around the shrine you're near (so an "awake" game feels alive)
+      const shrineFlies: PixiNS.Sprite[] = [];
+      for (let i = 0; i < (reduced ? 3 : 7); i++) {
+        const s = new PIXI.Sprite(emberTex);
+        s.anchor.set(0.5);
+        s.scale.set(0.12 + (i % 3) * 0.04);
+        s.alpha = 0;
+        lightFx.addChild(s);
+        shrineFlies.push(s);
+      }
+      // little dust puffs kicked up when Gloam walks
+      interface Puff { s: PixiNS.Sprite; x: number; y: number; life: number }
+      const puffs: Puff[] = [];
+      const puffPool: PixiNS.Sprite[] = [];
+      let puffTimer = 0;
+      const spawnPuff = (x: number, y: number) => {
+        if (reduced) return;
+        const s = puffPool.pop() ?? new PIXI.Sprite(shadowTex);
+        s.anchor.set(0.5);
+        s.tint = 0x3a4a48;
+        s.visible = true;
+        gloamLayer.addChildAt(s, 0); // under Gloam
+        puffs.push({ s, x, y, life: 0.5 });
+      };
+
       // ---- state ----
       let sPos = stations[0].s; // start Gloam at the first shrine
       let walkDir = 0;
@@ -404,6 +429,15 @@ export function ArcadeWorld() {
         gShadow.scale.set((0.5 - bob * 0.012) * gScale, (0.17 - bob * 0.004) * gScale);
         gShadow.alpha = 0.42;
 
+        // dust puffs kicked up as Gloam walks
+        if (walkDir !== 0 && !reduced) {
+          puffTimer -= dt;
+          if (puffTimer <= 0) {
+            puffTimer = 0.22;
+            spawnPuff(gp.x - facing * 6 * gScale, gp.y + 5 * gScale);
+          }
+        }
+
         // stations: light the nearest within range
         let near: Station | null = null;
         let nd = 140;
@@ -428,6 +462,20 @@ export function ArcadeWorld() {
           st.genre.scale.set(gScale);
         }
 
+        // fireflies gather around the shrine you're near
+        for (let i = 0; i < shrineFlies.length; i++) {
+          const f = shrineFlies[i];
+          if (near) {
+            const a = t * 0.8 + (i / shrineFlies.length) * Math.PI * 2;
+            const r = (30 + Math.sin(t * 1.3 + i) * 9) * gScale;
+            f.position.set(near.x + Math.cos(a) * r, near.y - 92 * gScale + Math.sin(a) * r * 0.5 + Math.sin(t * 2 + i) * 5 * gScale);
+            f.alpha = near.focus * (0.45 + (Math.sin(t * 4 + i) * 0.5 + 0.5) * 0.4);
+            f.tint = near.color;
+          } else {
+            f.alpha *= 0.9;
+          }
+        }
+
         // embers drift up
         for (const e of embers) {
           e.ph += dt;
@@ -449,6 +497,23 @@ export function ArcadeWorld() {
           f.s.position.set(f.x, f.y + Math.sin(f.ph) * 8 * gScale);
           f.s.scale.set((2.4 + Math.sin(f.ph) * 0.3) * gScale, 1.1 * gScale);
           f.s.alpha = 0.07 + (Math.sin(f.ph * 0.8) * 0.5 + 0.5) * 0.06;
+        }
+
+        // dust puffs fade + rise, then recycle
+        for (let i = puffs.length - 1; i >= 0; i--) {
+          const pf = puffs[i];
+          pf.life -= dt;
+          pf.y -= 14 * dt * gScale;
+          const u = 1 - pf.life / 0.5;
+          pf.s.position.set(pf.x, pf.y);
+          pf.s.scale.set((0.18 + u * 0.22) * gScale, (0.08 + u * 0.1) * gScale);
+          pf.s.alpha = Math.max(0, 0.3 * (1 - u));
+          if (pf.life <= 0) {
+            pf.s.visible = false;
+            gloamLayer.removeChild(pf.s);
+            puffPool.push(pf.s);
+            puffs.splice(i, 1);
+          }
         }
       });
 
