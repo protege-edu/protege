@@ -120,8 +120,9 @@ export function ArcadeWorld() {
       grounds.height = WORLD_H;
       const stationLayer = new PIXI.Container();
       const lightFx = new PIXI.Container(); // bloom: lanterns + embers only
+      const fogLayer = new PIXI.Container(); // drifting ground fog
       const gloamLayer = new PIXI.Container(); // Gloam, crisp — no bloom wash on the painted creature
-      world.addChild(grounds, stationLayer, lightFx, gloamLayer); // the stone-path MeshRope gets inserted above grounds in layout()
+      world.addChild(grounds, stationLayer, lightFx, fogLayer, gloamLayer); // the stone-path MeshRope gets inserted above grounds in layout()
       app.stage.addChild(world);
       if (budget.bloom) lightFx.filters = [new AdvancedBloomFilter({ threshold: 0.42, bloomScale: 0.7, blur: 8, quality: budget.tier === "high" ? 5 : 4 })];
 
@@ -277,6 +278,19 @@ export function ArcadeWorld() {
         embers.push({ s, x: Math.random() * WORLD_W, y: Math.random() * WORLD_H, vy: -4 - Math.random() * 7, vx: (Math.random() - 0.5) * 5, ph: Math.random() * 6 });
       }
 
+      // drifting ground fog
+      const fogTex = glowTexture(PIXI, 256, "120,150,142", 0.55);
+      interface Fog { s: PixiNS.Sprite; x: number; y: number; vx: number; ph: number }
+      const fogs: Fog[] = [];
+      for (let i = 0; i < (reduced ? 3 : Math.round(9 * Math.max(0.4, budget.particles))); i++) {
+        const s = new PIXI.Sprite(fogTex);
+        s.anchor.set(0.5);
+        s.tint = 0x2b3b39;
+        s.alpha = 0.09;
+        fogLayer.addChild(s);
+        fogs.push({ s, x: Math.random() * WORLD_W, y: WORLD_H * (0.45 + Math.random() * 0.5), vx: 7 + Math.random() * 9, ph: Math.random() * 6 });
+      }
+
       // ---- state ----
       let sPos = stations[0].s; // start Gloam at the first shrine
       let walkDir = 0;
@@ -410,6 +424,16 @@ export function ArcadeWorld() {
           }
           e.s.position.set(e.x, e.y);
           e.s.alpha = 0.2 + (Math.sin(e.ph * 1.6) * 0.5 + 0.5) * 0.45;
+        }
+
+        // ground fog drifts slowly across the courtyard
+        for (const f of fogs) {
+          f.ph += dt * 0.3;
+          f.x += f.vx * dt * (reduced ? 0.3 : 1);
+          if (f.x > WORLD_W + 340) f.x = -340;
+          f.s.position.set(f.x, f.y + Math.sin(f.ph) * 8 * gScale);
+          f.s.scale.set((2.4 + Math.sin(f.ph) * 0.3) * gScale, 1.1 * gScale);
+          f.s.alpha = 0.07 + (Math.sin(f.ph * 0.8) * 0.5 + 0.5) * 0.06;
         }
       });
 
