@@ -459,9 +459,11 @@ export function ArcadeWorld() {
           const want = st === near ? 1 : 0;
           st.focus += (want - st.focus) * Math.min(1, dt * 6);
           const pulse = Math.sin(t * 3 + st.x) * 0.5 + 0.5;
+          const flick = reduced ? 0 : Math.sin(t * 2.3 + st.x * 0.7) * 0.06; // each shrine's own slow candle-breath
           const live = st.g.status === "live";
-          st.lantern.scale.set((0.28 + st.focus * 0.42 + pulse * 0.04) * gScale * (live ? 1 : 0.6));
-          st.lantern.alpha = (live ? 0.3 : 0.12) + st.focus * 0.6;
+          st.lantern.scale.set((0.34 + st.focus * 0.4 + pulse * 0.05) * gScale * (live ? 1 : 0.6));
+          // a distinct resting ember in the game's colour, surging as Gloam nears
+          st.lantern.alpha = (live ? 0.42 : 0.16) + flick + st.focus * 0.52;
           st.shrine.tint = live ? 0xffffff : 0x8a8ab0;
           st.label.alpha = 0.2 + st.focus * 0.8;
           st.label.scale.set((0.9 + st.focus * 0.1) * gScale);
