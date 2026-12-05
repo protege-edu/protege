@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type * as PixiNS from "pixi.js";
 import { deviceBudget } from "@/lib/perf/device";
-import { glowTexture } from "./engine/textures";
+import { glowTexture, ringTexture } from "./engine/textures";
 import { GAMES, type ArcadeGame } from "./games";
 
 // painted assets (generated on the Arc GPU); each has a fallback until it's wired
@@ -261,6 +261,12 @@ export function ArcadeWorld() {
       vignette.anchor.set(0.5);
       app.stage.addChild(vignette);
 
+      // a shockwave ring that bursts from a shrine when you step in
+      const warpRing = new PIXI.Sprite(ringTexture(PIXI, 256, "255,255,255"));
+      warpRing.anchor.set(0.5);
+      warpRing.visible = false;
+      lightFx.addChild(warpRing);
+
       // flash (screen space)
       const flash = new PIXI.Sprite(flashTex);
       flash.anchor.set(0.5);
@@ -332,6 +338,8 @@ export function ArcadeWorld() {
         entering = st;
         enterT = 0;
         flash.tint = st.color;
+        warpRing.tint = st.color;
+        warpRing.visible = true;
       }
 
       app.ticker.add((tk: PixiNS.Ticker) => {
@@ -340,16 +348,23 @@ export function ArcadeWorld() {
 
         if (entering) {
           enterT += dt;
-          const k = Math.min(1, enterT / 0.9);
+          const k = Math.min(1, enterT / 0.95);
           const gp = at(entering.s);
-          camX += (gp.x - VW / 2 - camX) * Math.min(1, dt * 6);
-          camY += (gp.y - VH / 2 - camY) * Math.min(1, dt * 6);
-          entering.lantern.scale.set((1 + k * k * 16));
+          // dive the camera into the shrine
+          camX += (gp.x - VW / 2 - camX) * Math.min(1, dt * 7);
+          camY += (gp.y - VH / 2 - camY) * Math.min(1, dt * 7);
+          // the lantern flares awake, then blooms into a flood of light
+          entering.lantern.scale.set((0.5 + k * 0.5) * gScale * (1 + k * k * 24));
           entering.lantern.alpha = 1;
+          // a shockwave ring bursts out of the shrine
+          warpRing.position.set(gp.x, gp.y - 80 * gScale);
+          warpRing.scale.set((0.3 + k * 4.5) * gScale);
+          warpRing.alpha = Math.max(0, 1 - k * 1.25);
+          // the screen floods with the game's colour, then whites out
           flash.position.set(VW / 2, VH / 2);
-          flash.scale.set(0.3 + k * 5);
-          flash.alpha = Math.max(0, (k - 0.4) / 0.6);
-          world.scale.set(1 + k * 0.6);
+          flash.scale.set(0.3 + k * k * 8);
+          flash.alpha = Math.max(0, (k - 0.35) / 0.65);
+          world.scale.set(1 + k * k * 0.9);
           if (k >= 1) {
             const slug = entering.g.slug;
             entering = null;
