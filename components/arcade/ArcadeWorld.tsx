@@ -247,6 +247,19 @@ export function ArcadeWorld() {
       gloamC.addChild(gGlow, gPaint);
       gloamLayer.addChild(gloamC);
 
+      // vignette (screen-space, darkens the edges for mood + focus)
+      const vigCanvas = document.createElement("canvas");
+      vigCanvas.width = vigCanvas.height = 256;
+      const vctx = vigCanvas.getContext("2d")!;
+      const vg = vctx.createRadialGradient(128, 128, 48, 128, 128, 182);
+      vg.addColorStop(0, "rgba(5,6,11,0)");
+      vg.addColorStop(1, "rgba(5,6,11,0.9)");
+      vctx.fillStyle = vg;
+      vctx.fillRect(0, 0, 256, 256);
+      const vignette = new PIXI.Sprite(PIXI.Texture.from(vigCanvas));
+      vignette.anchor.set(0.5);
+      app.stage.addChild(vignette);
+
       // flash (screen space)
       const flash = new PIXI.Sprite(flashTex);
       flash.anchor.set(0.5);
@@ -293,6 +306,9 @@ export function ArcadeWorld() {
           st.genre.position.set(st.x, st.y - 148 * gScale);
         }
         buildRope();
+        vignette.position.set(VW / 2, VH / 2);
+        vignette.width = VW * 1.25;
+        vignette.height = VH * 1.25;
       }
       layout();
       app.renderer.on("resize", layout);
@@ -348,7 +364,10 @@ export function ArcadeWorld() {
 
         const bob = walkDir !== 0 && !reduced ? Math.abs(Math.sin(walkPhase)) * 4 * gScale : Math.sin(t * 1.5) * 1.2;
         gloamC.position.set(gp.x, gp.y - bob);
-        gloamC.scale.x = facing;
+        // bouncy walk: squash/stretch + a tiny lean into the step
+        const sq = walkDir !== 0 && !reduced ? Math.sin(walkPhase * 2) * 0.06 : 0;
+        gloamC.scale.set(facing * (1 - sq), 1 + sq);
+        gloamC.rotation = walkDir !== 0 && !reduced ? facing * Math.sin(walkPhase) * 0.03 : gloamC.rotation * 0.9;
         gGlow.position.set(0, -24 * gScale);
         gGlow.scale.set((0.13 + Math.sin(t * 3) * 0.012) * gScale);
         // ground shadow stays on the floor and shrinks a touch as Gloam bobs up
