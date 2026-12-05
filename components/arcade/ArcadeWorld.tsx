@@ -104,6 +104,7 @@ export function ArcadeWorld() {
       const lanternTex = glowTexture(PIXI, 180, "255,255,255", 0.3);
       const flashTex = glowTexture(PIXI, 600, "255,255,255", 0.22);
       const nodeTex = glowTexture(PIXI, 60, "40,30,54", 0.5); // dark pedestal if no painted shrine
+      const shadowTex = glowTexture(PIXI, 96, "0,0,0", 0.55); // soft ground shadow blob
 
       // ---- world (the diorama; pans with the camera) ----
       let VW = app.screen.width;
@@ -147,21 +148,36 @@ export function ArcadeWorld() {
       // the painted cobblestone pathway, a textured mesh (MeshRope) flowing along the smooth curve
       const PATH_W = 52; // path width in px at gScale 1
       let rope: PixiNS.MeshRope | null = null;
+      let ropeShadow: PixiNS.MeshRope | null = null;
       function buildRope() {
         if (!hasPath || !app) return;
-        if (rope) {
-          world.removeChild(rope);
-          rope.destroy();
-          rope = null;
+        for (const old of [rope, ropeShadow]) {
+          if (old) {
+            world.removeChild(old);
+            old.destroy();
+          }
         }
+        rope = null;
+        ropeShadow = null;
         const tex = PIXI.Texture.from(PATH_STONE);
-        const rScale = (PATH_W * (VH / 820)) / (tex.height || 512);
+        const g = VH / 820;
+        // a soft dark shadow rope, a touch wider + lower, so the path sits INTO the floor instead of floating on it
+        const sScale = (PATH_W * 1.3 * g) / (tex.height || 512);
+        const spts = pts.map((p) => new PIXI.Point(p.x / sScale, (p.y + 7 * g) / sScale));
+        const sh = new PIXI.MeshRope({ texture: tex, points: spts, textureScale: 0.9 });
+        sh.scale.set(sScale);
+        sh.tint = 0x05060b;
+        sh.alpha = 0.5;
+        world.addChildAt(sh, 1);
+        ropeShadow = sh;
+        // the painted path itself
+        const rScale = (PATH_W * g) / (tex.height || 512);
         const rpts = pts.map((p) => new PIXI.Point(p.x / rScale, p.y / rScale));
         const r = new PIXI.MeshRope({ texture: tex, points: rpts, textureScale: 0.9 });
         r.scale.set(rScale);
         r.tint = 0xb9c4c0; // a cool light grey-teal so the worn path reads as lit, matching the courtyard
         r.alpha = 0.97;
-        world.addChildAt(r, 1); // above the grounds, below the shrines
+        world.addChildAt(r, 2); // above the grounds + its shadow, below the shrines
         rope = r;
       }
       const seg: number[] = [0];
@@ -187,6 +203,7 @@ export function ArcadeWorld() {
         x: number;
         y: number;
         color: number;
+        shadow: PixiNS.Sprite;
         shrine: PixiNS.Sprite;
         lantern: PixiNS.Sprite;
         label: PixiNS.Text;
@@ -198,6 +215,9 @@ export function ArcadeWorld() {
         const s = ((i + 0.5) / N) * LEN;
         const p = at(s);
         const color = hexNum(g.accent);
+        const shadow = new PIXI.Sprite(shadowTex);
+        shadow.anchor.set(0.5);
+        stationLayer.addChild(shadow); // ground shadow, under the shrine
         const shrine = hasShrine ? PIXI.Sprite.from(SHRINE) : new PIXI.Sprite(nodeTex);
         shrine.anchor.set(0.5, 0.82);
         stationLayer.addChild(shrine);
@@ -211,10 +231,13 @@ export function ArcadeWorld() {
         const genre = new PIXI.Text({ text: g.status === "live" ? g.genre : "still being built", style: { fontFamily: "Atkinson Hyperlegible Next, sans-serif", fontSize: 13, fill: 0xb9b0d0 } });
         genre.anchor.set(0.5, 0);
         stationLayer.addChild(genre);
-        return { g, s, x: p.x, y: p.y, color, shrine, lantern, label, genre, focus: 0 };
+        return { g, s, x: p.x, y: p.y, color, shadow, shrine, lantern, label, genre, focus: 0 };
       });
 
       // ---- Gloam ----
+      const gShadow = new PIXI.Sprite(shadowTex);
+      gShadow.anchor.set(0.5);
+      gloamLayer.addChild(gShadow); // stays on the floor while Gloam bobs above it
       const gloamC = new PIXI.Container();
       const gGlow = new PIXI.Sprite(glowTexture(PIXI, 80, "255,210,130", 0.34));
       gGlow.anchor.set(0.5);
@@ -263,6 +286,9 @@ export function ArcadeWorld() {
           st.shrine.scale.set((gScale * 132) / (st.shrine.texture.height || 455));
           st.shrine.position.set(st.x, st.y - 30 * gScale); // the shrine sits a step behind the path point so Gloam stands in front of it
           st.lantern.position.set(st.x, st.y - 98 * gScale); // its orb, up top
+          st.shadow.position.set(st.x, st.y + 4 * gScale);
+          st.shadow.scale.set(1.05 * gScale, 0.36 * gScale); // a flat soft shadow grounding the shrine
+          st.shadow.alpha = 0.5;
           st.label.position.set(st.x, st.y - 152 * gScale);
           st.genre.position.set(st.x, st.y - 148 * gScale);
         }
@@ -325,6 +351,10 @@ export function ArcadeWorld() {
         gloamC.scale.x = facing;
         gGlow.position.set(0, -24 * gScale);
         gGlow.scale.set((0.13 + Math.sin(t * 3) * 0.012) * gScale);
+        // ground shadow stays on the floor and shrinks a touch as Gloam bobs up
+        gShadow.position.set(gp.x, gp.y + 4 * gScale);
+        gShadow.scale.set((0.5 - bob * 0.012) * gScale, (0.17 - bob * 0.004) * gScale);
+        gShadow.alpha = 0.42;
 
         // stations: light the nearest within range
         let near: Station | null = null;
