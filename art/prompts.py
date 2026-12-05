@@ -310,6 +310,16 @@ ARCADE = {
         "with warm torch-gold accents, atmospheric perspective, volumetric mist, highly detailed, no text, no watermark, "
         "no people, no characters"
     ),
+    "iso_grand": (
+        "a grand isometric top-down three-quarter view of a vast dark castle courtyard at night, a large open "
+        "flagstone plaza framed by towering gothic walls and pointed archways receding into deep shadow, a wide stone "
+        "staircase and raised terraces giving real depth, tall arched windows glowing with cool moonlight, ornate "
+        "pillars, many warm flickering torches casting pools of amber light on the stone, low drifting fog, scattered "
+        "glowing fireflies, patches of moss and cracks in the flagstones, grand and mysterious yet cozy, FLAT STYLIZED "
+        "HAND-PAINTED GAME ART, bold gouache painterly brush strokes, cel-shaded storybook illustration in the style of "
+        "Spiritfarer and Gris and Hollow Knight, deep teal and blue-black palette with warm torch-gold accents, "
+        "atmospheric perspective, NOT photorealistic, NOT a 3d render, no characters, no text, no watermark"
+    ),
     "iso_grounds": (
         "isometric game art, a top-down three-quarter angled view looking down into a dark stone castle courtyard at "
         "night, weathered flagstone ground with moss in the cracks, low broken walls and pointed arches framing the "
