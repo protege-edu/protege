@@ -416,12 +416,19 @@ export function ArcadeWorld() {
         camY += (tcy - camY) * Math.min(1, dt * 4);
         world.position.set(-camX, -camY);
 
-        const bob = walkDir !== 0 && !reduced ? Math.abs(Math.sin(walkPhase)) * 4 * gScale : Math.sin(t * 1.5) * 1.2;
+        const walking = walkDir !== 0 && !reduced;
+        const bob = walking ? Math.abs(Math.sin(walkPhase)) * 5 * gScale : Math.sin(t * 1.5) * 1.2;
         gloamC.position.set(gp.x, gp.y - bob);
-        // bouncy walk: squash/stretch + a tiny lean into the step
-        const sq = walkDir !== 0 && !reduced ? Math.sin(walkPhase * 2) * 0.06 : 0;
-        gloamC.scale.set(facing * (1 - sq), 1 + sq);
-        gloamC.rotation = walkDir !== 0 && !reduced ? facing * Math.sin(walkPhase) * 0.03 : gloamC.rotation * 0.9;
+        // a cute waddle walk-cycle: rock side to side, squash+widen when a foot plants, bounce each step
+        if (walking) {
+          const plant = 1 - Math.abs(Math.sin(walkPhase)); // 1 at the bottom of each step
+          gloamC.scale.set(facing * (1 + plant * 0.08), 1 - plant * 0.08);
+          gloamC.rotation = Math.sin(walkPhase) * 0.12; // the waddle rock
+        } else {
+          const breathe = Math.sin(t * 1.5) * 0.015; // idle breathing
+          gloamC.scale.set(facing, 1 + breathe);
+          gloamC.rotation = gloamC.rotation * 0.88;
+        }
         gGlow.position.set(0, -24 * gScale);
         gGlow.scale.set((0.13 + Math.sin(t * 3) * 0.012) * gScale);
         // ground shadow stays on the floor and shrinks a touch as Gloam bobs up
