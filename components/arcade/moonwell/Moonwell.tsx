@@ -28,6 +28,8 @@ export function Moonwell() {
   const [current, setCurrent] = useState(0);
   const [next, setNext] = useState(0);
   const [danger, setDanger] = useState(false);
+  const [chain, setChain] = useState(0);
+  const chainT = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [result, setResult] = useState<{ score: number; tier: number; newBest: boolean } | null>(null);
   const maxTier = useRef(0);
   const bump = useRef(0); // merge pulse key for the score
@@ -49,6 +51,10 @@ export function Moonwell() {
       if (e.tier > maxTier.current) maxTier.current = e.tier;
       bump.current += 1;
       setMergeKey(bump.current);
+    } else if (e.t === "chain") {
+      setChain(e.n);
+      if (chainT.current) clearTimeout(chainT.current);
+      chainT.current = setTimeout(() => setChain(0), 850);
     } else if (e.t === "danger") {
       setDanger(e.on);
     } else if (e.t === "over") {
@@ -71,6 +77,7 @@ export function Moonwell() {
     if (!host.current) return;
     setScore(0);
     setDanger(false);
+    setChain(0);
     setResult(null);
     maxTier.current = 0;
     const game = await makeGame({ host: host.current, reduced: !!reduce, onEvent });
@@ -117,6 +124,27 @@ export function Moonwell() {
                 >
                   the well is brimming — merge, fast
                 </motion.span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* cascade callout — one placement that sets off a run of merges */}
+          <AnimatePresence>
+            {chain >= 2 && (
+              <motion.div
+                key={`${mergeKey}-${chain}`}
+                initial={{ opacity: 0, scale: reduce ? 1 : 0.6, y: 0 }}
+                animate={{ opacity: 1, scale: 1, y: -6 }}
+                exit={{ opacity: 0, y: -18 }}
+                transition={{ type: "spring", stiffness: 520, damping: 17 }}
+                className="pointer-events-none absolute inset-x-0 top-[34%] z-10 text-center"
+              >
+                <span
+                  style={{ ...DISPLAY, fontSize: `${Math.min(26 + chain * 5, 60)}px`, color: chain >= 5 ? "#f6d79a" : chain >= 3 ? "#ff9ad1" : "#9fd8ff" }}
+                  className="font-semibold tabular-nums drop-shadow-[0_0_18px_rgba(246,215,154,0.5)]"
+                >
+                  cascade ×{chain}
+                </span>
               </motion.div>
             )}
           </AnimatePresence>
