@@ -13,6 +13,9 @@ export interface ArcadeGame {
   art: string; // backdrop under public/
   /** localStorage key holding the game's meta, so the shelf can show a best-score ribbon */
   metaKey?: string;
+  /** teaching-light needed to WAKE this game (0 = a free starter, open from day one). Spent from the one
+   *  firefly jar a student fills by teaching Gloam — never money, never randomized, permanent once woken. */
+  price: number;
 }
 
 export const GAMES: ArcadeGame[] = [
@@ -25,6 +28,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#ffd27a",
     art: "/art/senior/valley-1-dark.webp",
     metaKey: "lanternfall.meta.v1",
+    price: 320,
   },
   {
     slug: "nightsong",
@@ -35,6 +39,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#7ee0d3",
     art: "/art/senior/valley-2-dark.webp",
     metaKey: "nightsong.meta.v1",
+    price: 120,
   },
   {
     slug: "glidepath",
@@ -45,6 +50,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#7fc8ff",
     art: "/art/senior/journey-2-dark.webp",
     metaKey: "glidepath.meta.v1",
+    price: 0,
   },
   {
     slug: "constellation",
@@ -55,6 +61,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#b9c2ff",
     art: "/art/senior/journey-0-dark.webp",
     metaKey: "constellation.meta.v1",
+    price: 0,
   },
   {
     slug: "spire",
@@ -65,6 +72,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#86e6b4",
     art: "/art/senior/journey-1-dark.webp",
     metaKey: "spire.meta.v1",
+    price: 0,
   },
   {
     slug: "tether",
@@ -75,6 +83,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#ff9ad1",
     art: "/art/senior/journey-3-dark.webp",
     metaKey: "tether.meta.v1",
+    price: 160,
   },
   {
     slug: "plunge",
@@ -85,6 +94,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#ffb45e",
     art: "/art/senior/journey-0-dark.webp",
     metaKey: "plunge.meta.v1",
+    price: 260,
   },
   {
     slug: "vigil",
@@ -95,6 +105,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#c6a0ff",
     art: "/art/senior/valley-3-dark.webp",
     metaKey: "vigil.meta.v1",
+    price: 400,
   },
   {
     slug: "kindle",
@@ -105,6 +116,7 @@ export const GAMES: ArcadeGame[] = [
     accent: "#ff9a6a",
     art: "/art/senior/valley-0-dark.webp",
     metaKey: "kindle.meta.v1",
+    price: 200,
   },
   {
     slug: "moonwell",
@@ -115,5 +127,6 @@ export const GAMES: ArcadeGame[] = [
     accent: "#f6d79a",
     art: "/art/senior/valley-1-dark.webp",
     metaKey: "moonwell.meta.v1",
+    price: 0,
   },
 ];
