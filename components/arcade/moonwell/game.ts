@@ -16,6 +16,7 @@ export type HudEvent =
   | { t: "hud"; score: number }
   | { t: "next"; current: number; next: number }
   | { t: "merge"; tier: number }
+  | { t: "chain"; n: number } // a cascade: N merges off a single drop
   | { t: "danger"; on: boolean }
   | { t: "over"; score: number };
 
@@ -159,6 +160,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   let dropX = 0;
   let current = 0, next = 0;
   let cooldown = 0;
+  let chain = 0; // merges caused since the last drop — a cascade. resets when you drop again.
   let overPressure = 0;
   let dangerShown = false;
   let shake = 0;
@@ -251,6 +253,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     const r = TIERS[tier].r;
     const x = clamp(dropX, left + r + 2, right - r - 2);
     makeOrb(x, topY - 6, tier, 0, 40);
+    chain = 0; // a fresh placement — whatever it sets off is this drop's cascade
     current = next;
     next = rollDrop();
     cooldown = 0.42;
@@ -264,6 +267,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     b.merged = true;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
 
+    chain++;
     // NOTE: a and b are only marked merged here, never pooled yet — compaction (after the whole merge pass) is
     // what frees them. Pooling mid-pass would let makeOrb reuse an object still sitting in the orbs array.
     if (a.tier >= MAX) {
@@ -272,6 +276,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     }
     const nt = a.tier + 1;
     score += (nt + 1) * (nt + 1) * 6;
+    if (chain >= 2) { score += chain * 40; onEvent({ t: "chain", n: chain }); } // cascade bonus
     const vx = (a.vx + b.vx) * 0.3, vy = (a.vy + b.vy) * 0.3 - 30;
     const no = makeOrb(mx, my, nt, vx, vy);
     no.pop = 1;
@@ -289,6 +294,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   // two moons: a flood of light that clears a crater of nearby orbs, a fat score, and a beat of slow-mo
   function supernova(x: number, y: number) {
     score += 3000;
+    if (chain >= 2) { score += chain * 90; onEvent({ t: "chain", n: chain }); } // a supernova inside a cascade is enormous
     const crater = 48; // just scours the debris pressed against the two moons — NOT a big well-clearing blast
     for (let i = orbs.length - 1; i >= 0; i--) {
       const o = orbs[i];
