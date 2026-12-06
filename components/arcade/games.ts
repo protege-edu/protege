@@ -106,4 +106,14 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/valley-0-dark.webp",
     metaKey: "kindle.meta.v1",
   },
+  {
+    slug: "moonwell",
+    title: "Moonwell",
+    genre: "merge",
+    blurb: "Drop motes of light into the well. Same lights merge, and merge, and merge — chase the moon.",
+    status: "live",
+    accent: "#f6d79a",
+    art: "/art/senior/valley-1-dark.webp",
+    metaKey: "moonwell.meta.v1",
+  },
 ];
