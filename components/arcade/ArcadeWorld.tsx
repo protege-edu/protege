@@ -8,6 +8,15 @@ import { deviceBudget } from "@/lib/perf/device";
 import { glowTexture, ringTexture } from "./engine/textures";
 import { GAMES, type ArcadeGame } from "./games";
 
+/** the student's arcade wallet from /api/arcade: one teaching-light jar + what they've woken */
+interface ArcadeWallet {
+  signedIn: boolean;
+  jar: number;
+  games: string[];
+  charms: string[];
+  lastConcept: string | null;
+}
+
 // painted assets (generated on the Arc GPU); each has a fallback until it's wired
 const GROUNDS = "/art/arcade/iso-grounds.webp";
 const GROUNDS_FB = "/art/arcade/castle.webp";
@@ -43,9 +52,82 @@ export function ArcadeWorld() {
   const enterRef = useRef<(slug: string) => void>(() => {});
   const [noGpu, setNoGpu] = useState(false);
 
+  // the student's arcade wallet (one teaching-light jar + which games they've woken). Logged out = free play.
+  const [wallet, setWallet] = useState<ArcadeWallet | null>(null);
+  const walletRef = useRef<ArcadeWallet | null>(null);
+  const [wakeFor, setWakeFor] = useState<ArcadeGame | null>(null); // the locked game whose "wake it?" prompt is open
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  // refs the Pixi scene reads/sets, so the canvas and React stay in sync without rebuilding the world
+  const lockedRef = useRef<(slug: string) => boolean>(() => false);
+  const openWakeRef = useRef<(slug: string) => void>(() => {});
+  const warpIntoRef = useRef<(slug: string) => void>(() => {});
+  const applyLocksRef = useRef<() => void>(() => {});
+
   useEffect(() => {
     enterRef.current = (slug: string) => router.push(`/arcade/${slug}`);
   }, [router]);
+
+  // a game is locked only for a signed-in student who hasn't woken it yet (free starters never lock; logged out = free)
+  useEffect(() => {
+    lockedRef.current = (slug) => {
+      const w = walletRef.current;
+      if (!w || !w.signedIn) return false;
+      const g = GAMES.find((x) => x.slug === slug);
+      return !!g && g.price > 0 && !w.games.includes(slug);
+    };
+    openWakeRef.current = (slug) => {
+      setErr(null);
+      setWakeFor(GAMES.find((x) => x.slug === slug) ?? null);
+    };
+  }, []);
+
+  // load the wallet once
+  useEffect(() => {
+    let ok = true;
+    fetch("/api/arcade")
+      .then((r) => r.json())
+      .then((d: Partial<ArcadeWallet> & { signedIn?: boolean }) => {
+        if (!ok) return;
+        const w: ArcadeWallet = { signedIn: !!d.signedIn, jar: d.jar ?? 0, games: d.games ?? [], charms: d.charms ?? [], lastConcept: d.lastConcept ?? null };
+        walletRef.current = w;
+        setWallet(w);
+        applyLocksRef.current();
+      })
+      .catch(() => {});
+    return () => {
+      ok = false;
+    };
+  }, []);
+
+  // spend teaching-light to wake the locked game, then dive into it
+  const doWake = async () => {
+    if (!wakeFor || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch("/api/arcade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "wake", slug: wakeFor.slug }) });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        setErr(d.error ?? "Couldn't wake it. Try again.");
+        setBusy(false);
+        return;
+      }
+      const w: ArcadeWallet = { signedIn: true, jar: d.arcade.jar, games: d.arcade.games, charms: d.arcade.charms, lastConcept: d.arcade.lastConcept };
+      walletRef.current = w;
+      setWallet(w);
+      applyLocksRef.current();
+      const slug = wakeFor.slug;
+      setWakeFor(null);
+      setBusy(false);
+      warpIntoRef.current(slug); // the freshly-lit corner blooms open and dives you in
+    } catch {
+      setErr("Couldn't reach Gloam's valley. Try again.");
+      setBusy(false);
+    }
+  };
+
+  const isLocked = (g: ArcadeGame) => !!wallet?.signedIn && g.price > 0 && !wallet.games.includes(g.slug);
 
   useEffect(() => {
     let destroyed = false;
@@ -210,6 +292,7 @@ export function ArcadeWorld() {
         label: PixiNS.Text;
         genre: PixiNS.Text;
         focus: number;
+        locked: boolean;
       }
       const N = GAMES.length;
       const stations: Station[] = GAMES.map((g, i) => {
@@ -232,8 +315,25 @@ export function ArcadeWorld() {
         const genre = new PIXI.Text({ text: g.status === "live" ? g.genre : "still being built", style: { fontFamily: "Atkinson Hyperlegible Next, sans-serif", fontSize: 13, fill: 0xb9b0d0 } });
         genre.anchor.set(0.5, 0);
         stationLayer.addChild(genre);
-        return { g, s, x: p.x, y: p.y, color, shadow, shrine, lantern, label, genre, focus: 0 };
+        return { g, s, x: p.x, y: p.y, color, shadow, shrine, lantern, label, genre, focus: 0, locked: false };
       });
+
+      // reflect the wallet onto the shrines: a game not yet woken shows its light price and sleeps dimmer
+      function applyLocks() {
+        for (const st of stations) {
+          st.locked = lockedRef.current(st.g.slug);
+          st.genre.text = st.g.status !== "live" ? "still being built" : st.locked ? `✦ ${st.g.price} to wake` : st.g.genre;
+        }
+      }
+      applyLocksRef.current = applyLocks;
+      applyLocks();
+      warpIntoRef.current = (slug) => {
+        const st = stations.find((s) => s.g.slug === slug);
+        if (st) {
+          applyLocks(); // the just-woken game is no longer locked
+          startEnter(st);
+        }
+      };
 
       // ---- Gloam ----
       const gShadow = new PIXI.Sprite(shadowTex);
@@ -360,6 +460,10 @@ export function ArcadeWorld() {
 
       function startEnter(st: Station) {
         if (entering || st.g.status !== "live") return;
+        if (st.locked) {
+          openWakeRef.current(st.g.slug); // a dark corner — ask to wake it with light instead of diving in
+          return;
+        }
         entering = st;
         enterT = 0;
         flash.tint = st.color;
@@ -461,10 +565,11 @@ export function ArcadeWorld() {
           const pulse = Math.sin(t * 3 + st.x) * 0.5 + 0.5;
           const flick = reduced ? 0 : Math.sin(t * 2.3 + st.x * 0.7) * 0.06; // each shrine's own slow candle-breath
           const live = st.g.status === "live";
-          st.lantern.scale.set((0.34 + st.focus * 0.4 + pulse * 0.05) * gScale * (live ? 1 : 0.6));
-          // a distinct resting ember in the game's colour, surging as Gloam nears
-          st.lantern.alpha = (live ? 0.42 : 0.16) + flick + st.focus * 0.52;
-          st.shrine.tint = live ? 0xffffff : 0x8a8ab0;
+          const dim = !live || st.locked; // asleep: still being built, or a corner not yet woken by teaching
+          st.lantern.scale.set((0.34 + st.focus * 0.4 + pulse * 0.05) * gScale * (dim ? 0.58 : 1));
+          // a distinct resting ember in the game's colour, surging as Gloam nears — dimmer while the corner sleeps
+          st.lantern.alpha = (dim ? 0.15 : 0.42) + flick + st.focus * (dim ? 0.34 : 0.52);
+          st.shrine.tint = dim ? 0x8a8ab0 : 0xffffff;
           st.label.alpha = 0.2 + st.focus * 0.8;
           st.label.scale.set((0.9 + st.focus * 0.1) * gScale);
           st.genre.alpha = 0.12 + st.focus * 0.7;
@@ -585,9 +690,51 @@ export function ArcadeWorld() {
     <div data-age-style="senior" className="relative h-dvh w-full overflow-hidden bg-[#05060b] text-[#e8e4f0] select-none">
       <div ref={host} className="absolute inset-0" />
 
+      {/* a signed-in student: their light jar + a way back to their Gloam */}
+      {wallet?.signedIn && (
+        <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between p-4" style={{ fontFamily: "var(--font-atkinson)" }}>
+          <Link href="/me" className="rounded-full bg-black/35 px-4 py-1.5 text-[13px] text-[#cfc7e6] backdrop-blur-sm hover:text-white">
+            ← your Gloam
+          </Link>
+          <span className="rounded-full bg-black/35 px-4 py-1.5 text-[14px] backdrop-blur-sm">
+            <span className="text-[#8a82a8]">light </span>
+            <span className="font-semibold tabular-nums text-[#f6d79a]">✦ {wallet.jar}</span>
+          </span>
+        </div>
+      )}
+
       <p className="pointer-events-none absolute inset-x-0 bottom-5 z-10 text-center text-[13px] text-[#8a82a8]" style={{ fontFamily: "var(--font-atkinson)" }}>
         ← → walk the path · ↑ step into a game
       </p>
+
+      {/* a dark corner of the valley: spend teaching-light to wake it, then dive in */}
+      {wakeFor && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#05060b]/75 px-6" style={{ fontFamily: "var(--font-atkinson)" }} onClick={() => !busy && setWakeFor(null)}>
+          <div className="w-full max-w-[420px] rounded-[22px] border border-white/10 bg-[#0c0e18] p-7 text-center" onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ fontFamily: "var(--font-fraunces)" }} className="text-[26px] font-semibold text-[#f4ead2]">{wakeFor.title}</h2>
+            <p className="mt-2 text-[14px] text-[#b9b0d0]">{wakeFor.blurb}</p>
+            <p className="mt-4 text-[14px] leading-relaxed text-[#cfc7e6]">This corner of Gloam&rsquo;s valley is still dark. The light you made by teaching can wake it.</p>
+            <p className="mt-3 text-[15px]">
+              <span className="font-semibold text-[#f6d79a]">✦ {wakeFor.price}</span>
+              <span className="text-[#8a82a8]"> to wake · you have </span>
+              <span className="font-semibold text-[#f6d79a]">✦ {wallet?.jar ?? 0}</span>
+            </p>
+            {err && <p className="mt-3 text-[13px] text-[#ff8a7a]">{err}</p>}
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              {(wallet?.jar ?? 0) >= wakeFor.price ? (
+                <button disabled={busy} onClick={doWake} className="rounded-full bg-[#f6d79a] px-7 py-2 text-[15px] font-semibold text-[#2a1e08] transition-transform hover:scale-[1.03] disabled:opacity-50">
+                  {busy ? "waking…" : "wake it"}
+                </button>
+              ) : (
+                <span className="max-w-[28ch] text-[13px] text-[#8a82a8]">Teach Gloam ✦ {wakeFor.price - (wallet?.jar ?? 0)} more light, and this corner is yours.</span>
+              )}
+              <button disabled={busy} onClick={() => setWakeFor(null)} className="rounded-full border border-white/15 px-5 py-2 text-[14px] text-[#cfc7e6] hover:bg-white/5">
+                not yet
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <nav className={noGpu ? "relative z-20 mx-auto flex h-full max-w-[640px] flex-col justify-center gap-2 px-6" : "sr-only"} aria-label="Arcade games">
         {noGpu && (
@@ -596,14 +743,25 @@ export function ArcadeWorld() {
           </h1>
         )}
         {GAMES.map((g) =>
-          g.status === "live" ? (
-            <Link key={g.slug} href={`/arcade/${g.slug}`} className="rounded-md py-1 text-[#e8e4f0] underline-offset-4 hover:underline">
-              {g.title} — {g.genre}
-            </Link>
-          ) : (
+          g.status !== "live" ? (
             <span key={g.slug} className="py-1 text-[#8a82a8]">
               {g.title} — still being built
             </span>
+          ) : isLocked(g) ? (
+            <button
+              key={g.slug}
+              onClick={() => {
+                setErr(null);
+                setWakeFor(g);
+              }}
+              className="rounded-md py-1 text-left text-[#b9b0d0] underline-offset-4 hover:underline"
+            >
+              {g.title} — ✦ {g.price} to wake
+            </button>
+          ) : (
+            <Link key={g.slug} href={`/arcade/${g.slug}`} className="rounded-md py-1 text-[#e8e4f0] underline-offset-4 hover:underline">
+              {g.title} — {g.genre}
+            </Link>
           ),
         )}
       </nav>

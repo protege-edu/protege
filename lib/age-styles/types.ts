@@ -205,6 +205,8 @@ export interface HomeCopy {
   noLessons: string;
   journalTitle: string;
   journalEmpty: string;
+  /** the door to Gloam's arcade (the games the student wakes with the light they teach) */
+  arcade: string;
   signOut: string;
   paused: string;
   /** Gloam greets the student (picked by the level, no randomness) */

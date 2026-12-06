@@ -341,6 +341,7 @@ export const frSenior: FrenchStyle = {
       noLessons: "Rien à enseigner pour l'instant. Ton prof va ajouter une leçon.",
       journalTitle: "Ce que tu as appris à Gloam",
       journalEmpty: "Vide pour l'instant. Chaque idée que tu apprends à Gloam s'écrit ici, en mots simples.",
+      arcade: "L'arcade de Gloam",
       signOut: "Me déconnecter",
       paused: "Ton prof a mis la classe en pause. Gloam fait une sieste en attendant.",
       hello: (nick) => [
@@ -602,6 +603,7 @@ export function frStorybook(big: boolean): FrenchStyle {
         noLessons: big ? "Rien ici pour l'instant. Ton prof va bientôt ajouter quelque chose!" : "Rien à enseigner pour l'instant. Ton prof va ajouter une leçon.",
         journalTitle: big ? "Ce que tu as appris à Gloam" : "Ce que tu as appris à Gloam",
         journalEmpty: big ? "Rien encore! Quand tu apprends quelque chose à Gloam, ça va ici." : "Vide pour l'instant. Chaque idée que tu apprends à Gloam s'écrit ici.",
+        arcade: big ? "Les jeux de Gloam" : "L'arcade de Gloam",
         signOut: big ? "J'ai fini" : "Me déconnecter",
         paused: big ? "Ton prof a mis le jeu en pause. Gloam fait une sieste!" : "Ton prof a mis la classe en pause. Gloam fait une sieste en attendant.",
         hello: (nick) =>
