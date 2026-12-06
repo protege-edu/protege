@@ -181,6 +181,7 @@ const storybookCopy = (big: boolean): AgeStyle["copy"] => ({
     noLessons: big ? "Nothing here yet. Your teacher will add something soon!" : "Nothing to teach yet. Your teacher will add a lesson.",
     journalTitle: big ? "Things you taught Gloam" : "What you've taught Gloam",
     journalEmpty: big ? "Nothing yet! When you teach Gloam, it goes here." : "Empty for now. Every idea you teach Gloam gets written here.",
+    arcade: big ? "Gloam's games" : "Gloam's arcade",
     signOut: big ? "I'm done" : "Sign out",
     paused: big ? "Your teacher paused the game. Gloam is having a nap!" : "Your teacher paused the class. Gloam is napping until they're back.",
     hello: (nick) =>

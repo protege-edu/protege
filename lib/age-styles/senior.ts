@@ -373,6 +373,7 @@ export const senior: AgeStyle = {
       noLessons: "Nothing to teach yet. Your teacher will add a lesson.",
       journalTitle: "What you've taught Gloam",
       journalEmpty: "Empty for now. Every idea you teach Gloam gets written here, in plain words.",
+      arcade: "Gloam's arcade",
       signOut: "Sign out",
       paused: "Your teacher paused the class. Gloam's napping until they're back.",
       hello: (nick) => [
