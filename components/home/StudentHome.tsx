@@ -78,14 +78,21 @@ export function StudentHome({ home }: { home: Home }) {
   useEffect(() => {
     const over = home.lessons.some((l) => !l.finished && l.dueAt != null && dueStatus(l.dueAt, Date.now()) === "overdue");
     const hellos = t.hello(home.nickname);
-    const show = setTimeout(() => setLine(home.paused ? null : over ? t.overdue : hellos[level % hellos.length]), calm ? 0 : 1200);
+    // the re-entry hook: if Gloam remembers the last idea this student taught it, it greets them BY that idea —
+    // a companion with history, the one thing a mass-market game can't personalise. Falls back to the level hello.
+    const greeting = over
+      ? t.overdue
+      : home.lastConcept && home.metGloam && t.helloMemory
+        ? t.helloMemory(home.nickname, home.lastConcept)
+        : hellos[level % hellos.length];
+    const show = setTimeout(() => setLine(home.paused ? null : greeting), calm ? 0 : 1200);
     const hide = setTimeout(() => setLine(null), over ? 11000 : 7000);
     if (!home.metGloam) void fetch("/api/me", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metGloam: true }) });
     return () => {
       clearTimeout(show);
       clearTimeout(hide);
     };
-  }, [t, home.nickname, home.paused, home.metGloam, home.lessons, level, calm]);
+  }, [t, home.nickname, home.paused, home.metGloam, home.lessons, home.lastConcept, level, calm]);
 
   const signOut = async () => {
     await fetch("/api/me", { method: "DELETE" });

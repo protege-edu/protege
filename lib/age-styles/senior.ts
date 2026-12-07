@@ -382,6 +382,7 @@ export const senior: AgeStyle = {
         "my lantern's bigger than last time. you did that. weird.",
         "i remembered everything you taught me. mostly.",
       ],
+      helloMemory: (nick, last) => `oh. ${nick.toLowerCase()}. you're the one who taught me ${last.toLowerCase()}. i still think about it. not constantly. ...constantly.`,
       overdue: "this one was due and we didn't finish it. i've just been sitting out here in the dark with it. i'm not mad. i just... kept waiting. come back to it?",
     },
   },
