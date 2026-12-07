@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { forbidden, sameOrigin } from "@/lib/auth/request";
 import { currentStudent } from "@/lib/student/auth";
-import { arcadeOf, wakeGame, buyCharm } from "@/lib/student/arcade";
+import { arcadeOf, wakeGame, buyCharm, playGame } from "@/lib/student/arcade";
 
 /**
  * The student's arcade wallet: the one teaching-light jar, which games they've woken, which charms they own.
@@ -16,6 +16,7 @@ export async function GET() {
 
 const Body = z.union([
   z.object({ action: z.literal("wake"), slug: z.string().min(1).max(40) }),
+  z.object({ action: z.literal("play"), slug: z.string().min(1).max(40) }),
   z.object({ action: z.literal("charm"), id: z.string().min(1).max(40) }),
 ]);
 
@@ -27,6 +28,6 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Bad request." }, { status: 400 });
   const body = parsed.data;
-  const res = body.action === "wake" ? await wakeGame(me.id, body.slug) : await buyCharm(me.id, body.id);
+  const res = body.action === "wake" ? await wakeGame(me.id, body.slug) : body.action === "play" ? await playGame(me.id, body.slug) : await buyCharm(me.id, body.id);
   return Response.json(res, { status: res.ok ? 200 : 400 });
 }

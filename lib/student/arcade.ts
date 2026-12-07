@@ -73,6 +73,25 @@ export async function wakeGame(studentId: string, slug: string): Promise<BuyResu
   return { ok: true, arcade: await arcadeOf(studentId) };
 }
 
+/** Spend a spark of teaching-light to play one run. Requires the game is already woken; keeps ongoing play
+ *  tied to ongoing teaching (a woken game is never infinite free play). */
+export async function playGame(studentId: string, slug: string): Promise<BuyResult> {
+  const game = GAMES.find((x) => x.slug === slug);
+  const state = await arcadeOf(studentId);
+  if (!game) return { ok: false, error: "That game isn't in Gloam's valley.", arcade: state };
+  if (!state.games.includes(slug)) return { ok: false, error: "Wake this game first.", arcade: state };
+  if (state.jar < game.playCost) {
+    return { ok: false, error: `A run needs ${game.playCost} light. Teach Gloam a little and come back.`, arcade: state };
+  }
+  const res = await db
+    .update(gloams)
+    .set({ spent: sql`${gloams.spent} + ${game.playCost}`, updatedAt: new Date() })
+    .where(and(eq(gloams.studentId, studentId), sql`${gloams.fireflies} - ${gloams.spent} >= ${game.playCost}`))
+    .run();
+  if (res.rowsAffected !== 1) return { ok: false, error: "Out of light for a run — teach Gloam for more.", arcade: await arcadeOf(studentId) };
+  return { ok: true, arcade: await arcadeOf(studentId) };
+}
+
 /** Buy an arcade charm (power-up) with teaching-light. */
 export async function buyCharm(studentId: string, id: string): Promise<BuyResult> {
   const c = charm(id);

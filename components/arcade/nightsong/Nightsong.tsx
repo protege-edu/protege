@@ -1,6 +1,8 @@
 "use client";
 
 import { GloamCheers } from "../GloamCheers";
+import { NeedLight } from "../NeedLight";
+import { spendPlay } from "@/lib/arcade/charms-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -116,9 +118,13 @@ export function Nightsong() {
 
   useEffect(() => () => teardown(), [teardown]);
 
+  const [needLight, setNeedLight] = useState<string | null>(null);
+
   const begin = useCallback(async () => {
     teardown();
     if (!host.current) return;
+    const gate = await spendPlay("nightsong");
+    if (!gate.ok) return setNeedLight(gate.error ?? "Teach Gloam for more light to play.");
     setCombo(0);
     setTier(0);
     setScore(0);
@@ -177,6 +183,7 @@ export function Nightsong() {
     <div data-age-style="senior" style={BODY} className="relative h-dvh w-full overflow-hidden bg-[#0a0812] text-[#e8e4f0] select-none">
       <div ref={host} className="absolute inset-0" />
       <GloamCheers />
+      {needLight && <NeedLight message={needLight} onClose={() => setNeedLight(null)} />}
 
       {/* ---------- playing HUD ---------- */}
       {(phase === "playing" || phase === "paused") && (

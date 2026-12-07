@@ -1,5 +1,8 @@
 "use client";
 
+import { NeedLight } from "../NeedLight";
+import { spendPlay } from "@/lib/arcade/charms-client";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -64,7 +67,11 @@ export function Constellation() {
     setEmotion("neutral");
   }, []);
 
-  const begin = useCallback(() => {
+  const [needLight, setNeedLight] = useState<string | null>(null);
+
+  const begin = useCallback(async () => {
+    const gate = await spendPlay("constellation");
+    if (!gate.ok) return setNeedLight(gate.error ?? "Teach Gloam for more light to play.");
     setLevel(1);
     levelRef.current = 1;
     setSessionLit(0);
@@ -177,6 +184,7 @@ export function Constellation() {
       <div aria-hidden className="pointer-events-none absolute bottom-0 left-[3vw] z-[2] hidden min-[52rem]:block">
         <GloamSprite height={190} emotion={emotion} />
       </div>
+      {needLight && <NeedLight message={needLight} onClose={() => setNeedLight(null)} />}
 
       {p && phase === "playing" && (
         <svg

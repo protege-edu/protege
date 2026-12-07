@@ -1,6 +1,8 @@
 "use client";
 
 import { GloamCheers } from "./GloamCheers";
+import { NeedLight } from "./NeedLight";
+import { spendPlay } from "@/lib/arcade/charms-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -123,7 +125,11 @@ export function Lanternfall() {
     };
   }, [onEvent]);
 
-  const begin = () => {
+  const [needLight, setNeedLight] = useState<string | null>(null);
+
+  const begin = async () => {
+    const gate = await spendPlay("lanternfall");
+    if (!gate.ok) return setNeedLight(gate.error ?? "Teach Gloam for more light to play.");
     setResult(null);
     setLives(metaRef.current.chosenRelic === "extraLife" ? 4 : 3);
     setFireflies(0);
@@ -158,6 +164,7 @@ export function Lanternfall() {
     <div data-age-style="senior" className="relative h-dvh w-full overflow-hidden bg-[#0a0812] text-[#e8e4f0] select-none">
       <div ref={host} className="absolute inset-0" />
       <GloamCheers />
+      {needLight && <NeedLight message={needLight} onClose={() => setNeedLight(null)} />}
 
       {/* ---------- HUD (top edge only) ---------- */}
       {(phase === "playing" || phase === "paused" || phase === "levelup") && (
