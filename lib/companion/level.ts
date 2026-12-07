@@ -23,10 +23,14 @@ export function levelFor(light: number): GloamLevel {
   return { level: i + 1, light, next, progress };
 }
 
-/** How the lantern looks at a level: a little bigger and brighter each time */
+/**
+ * How the lantern looks at a level: bigger and brighter each time, on an ACCELERATING curve so a Gloam a
+ * student has taught all year reads unmistakably grander than a day-one one — and climbing the late levels
+ * feels earned, not flat. Level 1: scale 1.0, glow 1.0. Level 10: scale ~1.8, glow ~2.4.
+ */
 export function lanternFor(level: number) {
   const k = Math.max(0, Math.min(LEVEL_AT.length - 1, level - 1)) / (LEVEL_AT.length - 1);
-  return { scale: 1 + k * 0.45, glow: 1 + k * 0.9 };
+  return { scale: 1 + k * 0.5 + k * k * 0.3, glow: 1 + k * 0.9 + k * k * 0.5 };
 }
 
 /** The ideas newly lit this turn, in order: they become the next checkpoints on the journey */
