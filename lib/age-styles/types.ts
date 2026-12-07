@@ -234,6 +234,11 @@ export interface HomeCopy {
   titles: string[];
   /** the one-time "Gloam just started calling you ___" celebration line (named title) */
   titleEarned: (name: string) => string;
+  /** the "My Gloam" shareable card — the artifact a kid shows a friend. Labels in this age's voice + language. */
+  cardButton: string; // the home button that opens the card ("my Gloam card")
+  cardCallsMe: string; // on the card, first-person: "Gloam calls me"
+  cardTaught: string; // on the card: "I taught Gloam"
+  cardSave: string; // the save/share action
 }
 
 export interface AgeStyle {

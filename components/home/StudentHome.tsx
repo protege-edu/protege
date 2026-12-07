@@ -6,6 +6,7 @@ import { MothBoard } from "./MothBoard";
 import { KeepsakeCord } from "./KeepsakeCord";
 import { ClassQuest } from "./ClassQuest";
 import { MarkOnGloam } from "./MarkOnGloam";
+import { GloamCard } from "./GloamCard";
 import { useRem, useWordsTop } from "@/lib/useWordsTop";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -37,6 +38,7 @@ export function StudentHome({ home }: { home: Home }) {
   const [wordsRef, wordsTop] = useWordsTop();
   const rem = useRem();
   const [journal, setJournal] = useState(false);
+  const [showCard, setShowCard] = useState(false);
   const [mothsOpen, setMothsOpen] = useState(false);
   // Gloam's stash: what's bought and placed (it changes here, without a reload), and the newest, which drops in
   const [stash, setStash] = useState(home.stash);
@@ -243,11 +245,17 @@ export function StudentHome({ home }: { home: Home }) {
               {style.voice.lowercase ? "moths" : "Moths"}
               {home.moths.length > 0 && <span className="ml-1.5 text-ink-dim">{home.moths.length}</span>}
             </InkButton>
+            {taught > 0 && (
+              <InkButton variant="quiet" onClick={() => setShowCard(true)}>
+                {t.cardButton}
+              </InkButton>
+            )}
           </div>
         </motion.div>
       </main>
 
       <AnimatePresence>{journal && <Journal key="journal" home={home} onClose={() => setJournal(false)} />}</AnimatePresence>
+      <AnimatePresence>{showCard && <GloamCard key="card" style={style} home={home} taught={taught} onClose={() => setShowCard(false)} />}</AnimatePresence>
       <AnimatePresence>{mothsOpen && <MothBoard key="moths" moths={home.moths} lowercase={style.voice.lowercase} onClose={() => setMothsOpen(false)} />}</AnimatePresence>
       <AnimatePresence>
         {stashOpen && (

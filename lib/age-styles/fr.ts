@@ -377,6 +377,10 @@ export const frSenior: FrenchStyle = {
         "une légende (il niera avoir dit ça)",
       ],
       titleEarned: (name) => `...gloam a commencé à t'appeler « ${name} ». il voulait pas le dire tout haut. il le reprend pas non plus.`,
+      cardButton: "ma carte Gloam",
+      cardCallsMe: "Gloam m'appelle",
+      cardTaught: "J'ai appris à Gloam",
+      cardSave: "enregistrer / partager",
     },
   },
 };
@@ -658,6 +662,10 @@ export function frStorybook(big: boolean): FrenchStyle {
         titleEarned: big
           ? (name) => `Gloam t'appelle « ${name} » maintenant! C'est énorme!`
           : (name) => `gloam t'appelle « ${name} » maintenant! wow!`,
+        cardButton: big ? "Ma carte Gloam" : "ma carte Gloam",
+        cardCallsMe: "Gloam m'appelle",
+        cardTaught: "J'ai appris à Gloam",
+        cardSave: big ? "enregistrer / partager" : "enregistrer / partager",
       },
     },
   };

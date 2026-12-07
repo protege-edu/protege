@@ -406,6 +406,10 @@ export const senior: AgeStyle = {
         "a legend (it will deny saying this)",
       ],
       titleEarned: (name) => `...gloam's started calling you "${name}". it didn't mean to say that out loud. it's not taking it back though.`,
+      cardButton: "my Gloam card",
+      cardCallsMe: "Gloam calls me",
+      cardTaught: "I taught Gloam",
+      cardSave: "save / share",
     },
   },
 
