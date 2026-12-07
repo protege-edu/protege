@@ -220,6 +220,13 @@ export interface HomeCopy {
   /** the shared class valley: a quiet line that the whole class is lighting this one world together. `lit` =
    *  how many classmates (incl. them) have taught Gloam at least one idea. Counts only — never a nickname. */
   classValley: (lit: number) => string;
+  /** the shared class valley is a story the class writes together: a heading for its chapter track */
+  classQuestTitle: string;
+  /** the names of the valley's chapters, in order (one per CLASS_CHAPTER_THRESHOLDS entry); the class lights
+   *  them together as its combined teaching grows. Written in this age's voice and language. */
+  classChapters: string[];
+  /** the one-time "the class just lit a new chapter together" celebration line (named chapter) */
+  classChapterUnlocked: (name: string) => string;
 }
 
 export interface AgeStyle {

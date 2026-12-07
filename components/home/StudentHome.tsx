@@ -4,6 +4,7 @@ import { gameUi } from "@/lib/age-styles/game-ui";
 import { Props, StashDrawer } from "./Stash";
 import { MothBoard } from "./MothBoard";
 import { KeepsakeCord } from "./KeepsakeCord";
+import { ClassQuest } from "./ClassQuest";
 import { useRem, useWordsTop } from "@/lib/useWordsTop";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -166,10 +167,7 @@ export function StudentHome({ home }: { home: Home }) {
           <p className="mt-1 max-w-[44ch] text-sm text-ink-dim">{t.levelHint}</p>
 
           {home.classLight.classmates >= 2 && (
-            <p className="mt-3 flex max-w-[44ch] flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-dim">
-              <ClassLanterns lit={home.classLight.lit} total={home.classLight.classmates} />
-              <span>{t.classValley(home.classLight.lit)}</span>
-            </p>
+            <ClassQuest style={style} ideas={home.classLight.ideas} lit={home.classLight.lit} classmates={home.classLight.classmates} calm={calm} />
           )}
 
           {home.paused && (
@@ -298,23 +296,6 @@ function Wicks({ lit, total }: { lit: number; total: number }) {
         <svg key={i} viewBox="0 0 10 18" width="9" height="16">
           {i < lit && <path d="M5 1 C 7.4 4 7.6 5.6 6.8 7 C 6.2 8 3.8 8 3.2 7 C 2.4 5.6 2.6 4 5 1 Z" fill="var(--color-lantern)" />}
           <rect x="3" y="8" width="4" height="9" rx="1" fill={i < lit ? "#efe4c8" : "var(--t-line)"} />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
-/** The shared class valley: one small lantern per classmate, lit for those who've taught Gloam at least one idea.
- *  Counts only, no nicknames — privacy-safe. The whole class lighting one world together. */
-function ClassLanterns({ lit, total }: { lit: number; total: number }) {
-  const n = Math.min(total, 24);
-  const litShown = Math.min(lit, n);
-  return (
-    <span className="inline-flex items-end gap-[3px]" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <svg key={i} viewBox="0 0 7 11" width="6" height="10">
-          {i < litShown && <path d="M3.5 0.6 C 5.2 2.8 5.3 4 4.8 5 C 4.3 5.7 2.7 5.7 2.2 5 C 1.7 4 1.8 2.8 3.5 0.6 Z" fill="var(--color-lantern)" />}
-          <rect x="2.1" y="5.4" width="2.8" height="5" rx="0.9" fill={i < litShown ? "#efe4c8" : "var(--t-line)"} />
         </svg>
       ))}
     </span>
