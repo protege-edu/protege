@@ -5,10 +5,10 @@ can be checked in the public code; the file to look at is named.
 
 ## Architecture
 
-- **The app** (Next.js on Node) runs on **Vercel** (functions in Washington, D.C., region `iad1`) at
-  https://protege-edu.vercel.app. The **database** is **Turso** (hosted libSQL/SQLite, AWS US East). **Gloam's
-  AI** is **Claude Haiku 5.5**, called from the server through **Anthropic's API**. All three are in the United
-  States. See [hosting](hosting-for-boards.md).
+- **The app** (Next.js on Node) runs on **Vercel** (functions in Montreal, region `yul1`) at
+  https://protege-edu.vercel.app. The **database** is **Turso** (hosted libSQL/SQLite, in Canada). **Gloam's
+  AI** is **Claude Haiku 5.5**, called from the server through **Anthropic's API** (in the United States). The
+  app and database are in Canada; the AI is in the US. See [hosting](hosting-for-boards.md).
 - **The public website** is static pages served by the app itself, at the same address. Its `/j` page
   takes a typed class code to the class's join page and stores nothing.
 - **Browsers only talk to the app.** They never connect to Turso or Anthropic. The
@@ -103,5 +103,6 @@ can be checked in the public code; the file to look at is named.
 - **Any teacher at a school can remove another teacher there**, which deletes that teacher's classes and their
   students' information. This is meant for removing someone who isn't a teacher, but it can be misused or
   pressed by mistake. Turso's point-in-time history is the only way back, for a short time.
-- **US location:** all processors are in the United States. A board needing Canadian residency must run its
-  own copy with providers that offer it.
+- **Data location:** the database and app run in Canada; Gloam's AI (Claude, Anthropic) runs in the United
+  States, so what students write to Gloam is processed in the US. A board needing *everything* — including what
+  students type to the AI — to stay in Canada must run its own copy with a Canadian AI option (or none).

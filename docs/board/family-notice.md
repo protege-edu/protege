@@ -25,10 +25,10 @@ is a mark.
 
 **Who runs it.** Protégé is free, open-source software, used online in a web browser. **[Operator: for
 example "The Protégé project, contact …" or "The board"]** operates it for **[the board / the school]**. It
-uses three companies in the **United States**:
-- **Vercel** runs the app.
-- **Turso** stores the information.
-- **Anthropic** provides Gloam's AI, called Claude.
+uses three companies — two in Canada, one in the United States:
+- **Vercel** runs the app (in Canada).
+- **Turso** stores the information (in Canada).
+- **Anthropic** provides Gloam's AI, called Claude (in the United States).
 
 **What goes to the AI.** When Gloam needs to answer, what your child just wrote and the last few messages of
 that conversation are sent to Claude, with the lesson. Your child's nickname, and anything else that says who
@@ -51,8 +51,9 @@ anywhere or saved.
 their teacher which ideas they understand and where they need help. Authority: the *Education Act*
 and the *Municipal Freedom of Information and Protection of Privacy Act* (MFIPPA). [Board to confirm.]
 
-**Who sees it.** Your child and their teacher. The companies above store or process it to run Protégé, in
-the United States, where it can be subject to US law. [If used: Google only learns that the account signed in.]
+**Who sees it.** Your child and their teacher. The companies above store or process it to run Protégé. The
+information is stored in Canada; what your child writes to Gloam is sent to Claude in the United States so Gloam
+can answer, where it can be subject to US law. [If used: Google only learns that the account signed in.]
 
 **How long it's kept.** [The rule in use, for example: "until one year after the class last uses it", or
 "until the end of the school year"], then deleted. A short history kept by the database company for fixing
@@ -77,10 +78,10 @@ pas une personne, et ce n'est pas un test : rien dans Protégé n'est une note.
 
 **Qui l'exploite?** Protégé est un logiciel libre et gratuit, utilisé en ligne dans un navigateur Web.
 **[Exploitant : par exemple « Le projet Protégé, contact … » ou « Le conseil scolaire »]** l'exploite pour
-**[le conseil scolaire / l'école]**. Il fait appel à trois entreprises situées aux **États-Unis** :
-- **Vercel** fait fonctionner l'application.
-- **Turso** conserve les renseignements.
-- **Anthropic** fournit l'IA de Gloam, appelée Claude.
+**[le conseil scolaire / l'école]**. Il fait appel à trois entreprises — deux au Canada, une aux États-Unis :
+- **Vercel** fait fonctionner l'application (au Canada).
+- **Turso** conserve les renseignements (au Canada).
+- **Anthropic** fournit l'IA de Gloam, appelée Claude (aux États-Unis).
 
 **Ce qui est envoyé à l'IA.** Quand Gloam doit répondre, ce que votre enfant vient d'écrire et les derniers
 messages de cette conversation sont envoyés à Claude, avec la leçon. Le surnom de votre enfant, et tout ce qui
@@ -107,8 +108,9 @@ la *Loi sur l'éducation* et la *Loi sur l'accès à l'information municipale et
 (LAIMPVP). [À confirmer par le conseil.]
 
 **Qui y a accès?** Votre enfant et son enseignante ou enseignant. Les entreprises nommées plus haut les
-conservent ou les traitent pour faire fonctionner Protégé, aux États-Unis, où ils peuvent être soumis aux lois
-américaines. [Le cas échéant : Google apprend seulement que le compte s'est connecté.]
+conservent ou les traitent pour faire fonctionner Protégé. Les renseignements sont stockés au Canada; ce que
+votre enfant écrit à Gloam est envoyé à Claude aux États-Unis pour que Gloam réponde, où cela peut être soumis
+aux lois américaines. [Le cas échéant : Google apprend seulement que le compte s'est connecté.]
 
 **Combien de temps?** [Règle en vigueur, par exemple : « jusqu'à un an après la dernière utilisation de la
 classe » ou « jusqu'à la fin de l'année scolaire »], puis c'est effacé. Un court historique gardé par

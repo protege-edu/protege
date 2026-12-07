@@ -8,11 +8,11 @@ l'[inventaire des données](board/data-inventory.html) (en anglais).
 - **Les élèves utilisent un surnom**, pas leur nom, et se connectent avec des images secrètes. Aucun courriel,
   date de naissance, photo ni adresse n'est recueilli.
 - **Protégé est un site Web, et ses renseignements sont gardés en ligne.** Les classes, les leçons, les surnoms
-  et ce que les élèves ont appris à Gloam sont stockés dans la base de données de Protégé (Turso, aux
-  États-Unis). L'application elle-même fonctionne sur Vercel, aussi aux États-Unis. Rien n'est gardé sur les
-  ordinateurs de l'école.
-- **Le cerveau de Gloam, c'est Claude**, une IA créée par Anthropic. On le dit aux élèves, avec des mots de
-  leur âge.
+  et ce que les élèves ont appris à Gloam sont stockés dans la base de données de Protégé (Turso, au Canada), et
+  l'application fonctionne sur Vercel, aussi au Canada. Rien n'est gardé sur les ordinateurs de l'école.
+- **Le cerveau de Gloam, c'est Claude**, une IA créée par Anthropic, qui fonctionne aux États-Unis. Quand Gloam
+  répond, ce qu'un élève a écrit — jamais son surnom ni rien qui dise qui il est — est envoyé à Claude. On dit
+  aux élèves que Gloam est une IA, avec des mots de leur âge.
 - **Ce qu'un élève écrit à Gloam** est vu par lui et par son enseignant, et envoyé à Claude pour que Gloam
   puisse répondre. Ce n'est jamais vendu, partagé ni utilisé pour de la publicité.
 - **Les bougies de Gloam** sont une estimation de la qualité d'une explication, jamais une note. Le personnel

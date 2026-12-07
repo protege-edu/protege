@@ -8,8 +8,9 @@ so the same answers can feed a Québec *évaluation des facteurs relatifs à la 
 or a GDPR data protection impact assessment (Art. 35).
 
 **This draft replaces the one for version 0.1.** Version 0.1 ran on a school computer with a local AI and sent
-nothing to any company. Version 0.6 is a hosted web app that uses three US companies. A board that assessed the
-earlier version should assess this one again.
+nothing to any company. Version 0.6 is a hosted web app whose database and app are in Canada and whose AI (Claude) is in the US. A board that assessed the
+earlier version should assess this one again. Its database and app run in Canada; Gloam's AI (Claude, by
+Anthropic) runs in the United States and receives what students write to Gloam, never a nickname or identifier.
 
 It is not legal advice. The board's privacy officer and legal counsel decide whether it's complete.
 
@@ -24,7 +25,7 @@ It is not legal advice. The board's privacy officer and legal counsel decide whe
 | Who uses it | Students in grades K–12, and their teachers |
 | Who makes it | Open-source software (GNU AGPL v3) |
 | Who runs it | **[Board to complete]**: the shared service at https://protege-edu.vercel.app, operated by **[Operator to complete: legal name and contact]**, or the board's own copy (see [hosting](hosting-for-boards.md)) |
-| Service providers | **Vercel** (app hosting, USA), **Turso** (database, USA), **Anthropic** (Claude AI, USA); optionally **Google** (sign-in) |
+| Service providers | **Vercel** (app hosting, Canada — Montreal), **Turso** (database, Canada — Montreal), **Anthropic** (Claude AI, USA); optionally **Google** (sign-in) |
 | Program owner / contact | **[Board to complete]** |
 | Legal authority to collect | **[Board to complete]**: typically the *Education Act* (duties of teachers and boards to deliver the curriculum and assess learning) and MFIPPA s. 28(2) (collection necessary to the proper administration of a lawfully authorized activity) |
 
@@ -57,12 +58,12 @@ any account information are never sent. Many turns use hand-written lines and se
 
 1. A student opens the Protégé address (its `/j` page, where they type the class code) on a school
    Chromebook, types the class code, picks a nickname and a picture key.
-2. What they type goes over https to the app on **Vercel** (Washington, D.C., USA).
+2. What they type goes over https to the app on **Vercel** (Montreal, Canada).
 3. On the server, a code safety filter checks it. Messages that fail never reach the AI. If the AI is needed,
    the message, the last few messages and the lesson's ideas go to **Anthropic's API** (USA), which judges
    which ideas were explained and writes Gloam's reply. The reply is checked again by code before the student
    sees it.
-4. The result is saved in the **Turso** database (AWS US East, Virginia, USA).
+4. The result is saved in the **Turso** database (Canada — Montreal region).
 5. The teacher signs in from any browser to see their class.
 
 When a teacher drafts a lesson, their file's text is read in their own browser. The text they choose, and any
@@ -85,9 +86,10 @@ Voice typing and read-aloud (optional) run on the student's own device. No audio
   - **Google**, only if the teacher turns on "Continue with Google".
   - **The operator** of the service holds the accounts with these providers and can technically reach the
     database (see section 6).
-- **Outside Canada:** all three main providers are in the United States. **[Board to determine]** whether
-  this is allowed by board policy and by any contract. Information held by US companies can be subject to US
-  legal process.
+- **Outside Canada:** the database and app are in Canada; **Gloam's AI (Claude, Anthropic) is in the United
+  States**, so what a student writes to Gloam (never a nickname or identifier) is sent to the US to be answered.
+  **[Board to determine]** whether that transfer to the AI is allowed by board policy and by any contract.
+  Information processed by a US company can be subject to US legal process.
 - **Third-party software notice** (Ontario O. Reg. 52/26 under EDSTA): **[Board to determine]** whether
   Protégé is a "third-party software application". On the shared service, it is operated by someone other than
   the board, and Vercel, Turso and Anthropic are third parties in any case. A ready-to-fill notice is in
@@ -124,7 +126,7 @@ acceptable-use and records-retention policies; who at the board is the contact f
 
 | Risk | Likelihood / impact | What reduces it | Remaining risk |
 |---|---|---|---|
-| Students' information is stored and processed in the United States | Certain / medium | Little is collected; nothing sent to the AI identifies the student; a board can run its own copy with other providers | **[Board to rate]** |
+| What students write to Gloam is processed by Claude in the United States (their stored information stays in Canada) | Certain / low–medium | Nothing sent to the AI identifies the student; stored data is in Canada; a board can run its own copy with a Canadian AI option | **[Board to rate]** |
 | A provider (Vercel, Turso, Anthropic) has a breach, or is compelled by law to disclose data | Low / high | Little is collected; nicknames, not names; the AI never receives identifiers; retention deletes old classes | **[Board to rate]**; depends on the providers' terms (section 5) |
 | Anthropic keeps what students write for a time under its terms | Certain / low–medium | Nothing sent identifies the student; Anthropic does not train on API data by default | **[Board to rate after reviewing Anthropic's terms]** |
 | The operator, or someone who gets their database token or hosting account, reads the database | Low / high | Secrets only in the host's environment; teachers see only their own classes in the app | **[Operator to describe who holds the accounts and their safeguards; Board to rate]** |

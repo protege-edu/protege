@@ -7,9 +7,11 @@ For students, families and teachers. The full details are in the [data inventory
 - **Students use a nickname**, not their name, and sign in with secret pictures. No emails, birthdays, photos
   or addresses are collected.
 - **Protégé is a website, and its information is kept online.** Classes, lessons, nicknames and what students
-  taught Gloam are stored in Protégé's database (Turso, in the United States). The app itself runs on Vercel,
-  also in the United States. Nothing is kept on the school's computers.
-- **Gloam's brain is Claude**, an AI made by Anthropic. Students are told so, in words for their age.
+  taught Gloam are stored in Protégé's database (Turso, in Canada), and the app runs on Vercel, also in Canada.
+  Nothing is kept on the school's computers.
+- **Gloam's brain is Claude**, an AI made by Anthropic, which runs in the United States. When Gloam answers,
+  what a student wrote — never their nickname or anything that says who they are — is sent to Claude. Students
+  are told Gloam is an AI, in words for their age.
 - **What a student writes to Gloam** is seen by them and their teacher, and sent to Claude so Gloam can answer.
   It isn't sold, shared or used for ads.
 - **Gloam's candles** are an estimate of how well an idea was explained, never a mark. Teachers can correct

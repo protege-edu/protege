@@ -13,13 +13,14 @@ claim to be anonymous.
 
 ## Where it lives
 
-All three companies below are in the **United States**. Details and what a board should check:
+The database and the app are in **Canada**; Gloam's AI (Claude, by Anthropic) is in the **United States**, and
+receives what students write to Gloam (never a nickname or identifier). Details and what a board should check:
 [hosting](hosting-for-boards.md).
 
 | Company | Role | What it holds or sees |
 |---|---|---|
-| **Turso** (database, AWS US East, Virginia) | Stores | Everything in the tables below. Turso also keeps a short point-in-time history of the database, so mistakes can be undone; deleted information stays in that history until it expires. |
-| **Vercel** (app hosting, Washington, D.C. region `iad1`) | Processes | Every request passes through it over https, including what students type. Vercel keeps its own request and function logs (network addresses, pages, times) under its terms. Protégé's own log lines never contain what students write: a failed AI turn logs only the kind of error. |
+| **Turso** (database, Canada — Montreal region) | Stores | Everything in the tables below. Turso also keeps a short point-in-time history of the database, so mistakes can be undone; deleted information stays in that history until it expires. |
+| **Vercel** (app hosting, Montreal, Canada, region `yul1`) | Processes | Every request passes through it over https, including what students type. Vercel keeps its own request and function logs (network addresses, pages, times) under its terms. Protégé's own log lines never contain what students write: a failed AI turn logs only the kind of error. |
 | **Anthropic** (Claude Haiku 5.5, through its API) | Processes | What's marked "sent to Claude" below, and nothing else. Never a nickname, student id, class, teacher or account information. Anthropic doesn't train its models on API data by default. How long it keeps API inputs and outputs is set by its terms (an item for the board to check). |
 
 There are **no analytics, no crash reporting, no ads, no trackers and no third-party scripts** (a strict

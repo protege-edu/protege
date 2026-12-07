@@ -17,8 +17,9 @@ EU, the UK and the US.
 | [Accessibility conformance](accessibility.md) | Accessibility lead | WCAG 2.2 AA status, how it was tested, known gaps |
 
 **In one paragraph.** Protégé is a web app. It runs on Vercel, keeps its data in a Turso database, and uses
-Claude (by Anthropic) as Gloam's AI. **All three companies are in the United States**, so students' information
-is stored and processed outside Canada. Students use nicknames and a picture key, never real names or email.
+Claude (by Anthropic) as Gloam's AI. **The database and app run in Canada; Gloam's AI (Claude) runs in the
+United States**, so a student's stored information stays in Canada, while what they write to Gloam is processed
+in the US to answer it. Students use nicknames and a picture key, never real names or email.
 What a student writes is sent to Claude to judge and answer it, without their nickname or anything else that
 says who they are. Voice typing and read-aloud stay on the student's own device. What students write is seen by
 them and their teacher, and is deleted by the retention rule. Teachers approve every lesson, can read every
