@@ -5,6 +5,7 @@ import { Props, StashDrawer } from "./Stash";
 import { MothBoard } from "./MothBoard";
 import { KeepsakeCord } from "./KeepsakeCord";
 import { ClassQuest } from "./ClassQuest";
+import { MarkOnGloam } from "./MarkOnGloam";
 import { useRem, useWordsTop } from "@/lib/useWordsTop";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -165,6 +166,8 @@ export function StudentHome({ home }: { home: Home }) {
             {t.level(level)}
           </p>
           <p className="mt-1 max-w-[44ch] text-sm text-ink-dim">{t.levelHint}</p>
+
+          <MarkOnGloam style={style} taught={taught} calm={calm} />
 
           {home.classLight.classmates >= 2 && (
             <ClassQuest style={style} ideas={home.classLight.ideas} lit={home.classLight.lit} classmates={home.classLight.classmates} calm={calm} />

@@ -227,6 +227,13 @@ export interface HomeCopy {
   classChapters: string[];
   /** the one-time "the class just lit a new chapter together" celebration line (named chapter) */
   classChapterUnlocked: (name: string) => string;
+  /** YOUR mark on Gloam: the little label before the title it calls you (e.g. "Gloam calls you") */
+  titleIntro: string;
+  /** the escalating titles Gloam comes to call the student by, earned by teaching (one per TITLE_THRESHOLDS),
+   *  in this age's voice and language. The "I made that" status ladder — NOT Gloam's level. */
+  titles: string[];
+  /** the one-time "Gloam just started calling you ___" celebration line (named title) */
+  titleEarned: (name: string) => string;
 }
 
 export interface AgeStyle {

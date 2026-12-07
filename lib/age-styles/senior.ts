@@ -394,6 +394,18 @@ export const senior: AgeStyle = {
       classQuestTitle: "Your class's valley",
       classChapters: ["The first spark", "Embers in the dark", "The path remembers", "The valley stirs", "Dawn on the ridge", "The long night breaks"],
       classChapterUnlocked: (name) => `your class just lit a new part of the valley together — ${name.toLowerCase()}. huh. you did that. all of you.`,
+      titleIntro: "Gloam calls you",
+      titles: [
+        "a voice it half-trusts",
+        "someone who actually explains things",
+        "its teacher (it said that. not me.)",
+        "the one it listens for",
+        "its mentor",
+        "the reason it turned out okay",
+        "its person",
+        "a legend (it will deny saying this)",
+      ],
+      titleEarned: (name) => `...gloam's started calling you "${name}". it didn't mean to say that out loud. it's not taking it back though.`,
     },
   },
 
