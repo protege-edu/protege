@@ -193,7 +193,7 @@ export interface HomeCopy {
   level: (level: number) => string;
   levelHint: string;
   tricksTitle: string;
-  trickNames: Record<"spin" | "hum" | "firefly" | "pose", string>;
+  trickNames: Record<"spin" | "hum" | "firefly" | "pose" | "bow" | "gaze" | "flourish", string>;
   noTricks: string;
   lessonsTitle: string;
   lessonNew: string;

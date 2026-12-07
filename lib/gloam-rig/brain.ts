@@ -55,6 +55,10 @@ export const TRICKS = [
   { name: "hum", level: 3 },
   { name: "firefly", level: 4 },
   { name: "pose", level: 5 },
+  // higher levels keep adding character all year, so a Gloam taught for months has moves a new one never shows
+  { name: "bow", level: 6 },
+  { name: "gaze", level: 7 },
+  { name: "flourish", level: 8 },
 ] as const;
 export type TrickName = (typeof TRICKS)[number]["name"];
 const TRICK_LEN = 4.2;
@@ -325,6 +329,32 @@ export class GloamBrain {
       mouthOpen = 0.35 * env2;
       lidL = lidR = 0.2;
       if (trickK < 0.04) lanternKick += 1.2;
+    } else if (trick === "bow") {
+      // a gracious little bow — tips forward, one arm sweeps out, head dips, then rises (grown-up poise)
+      tilt += 0.5 * env2;
+      y += 0.06 * env2;
+      squashY -= 0.04 * env2;
+      armL = (20 + 95 * env2) * D2R;
+      armR = 14 * D2R;
+      lookY = 0.4 * env2;
+      smile = 0.5;
+    } else if (trick === "gaze") {
+      // gazes up at the night, serene — a Gloam that's grown calm and sure of itself
+      lookX = Math.sin(t * 0.5) * 0.3;
+      lookY = -0.85;
+      lidL = lidR = 0.15;
+      tilt += Math.sin(t * 1.3) * 0.04 * env2;
+      armL = armR = 16 * D2R;
+      smile = 0.3;
+    } else if (trick === "flourish") {
+      // a big two-arm flourish, chest out, beaming — showy, confident, fully grown
+      armL = armR = (30 + 110 * env2) * D2R;
+      squashY += 0.05 * env2;
+      squashX -= 0.03 * env2;
+      tilt = Math.sin(t * 6) * 0.06 * env2;
+      smile = 1;
+      mouthOpen = 0.25 * env2;
+      if (trickK < 0.05) lanternKick += 1.8;
     }
 
     // sitting and sleeping

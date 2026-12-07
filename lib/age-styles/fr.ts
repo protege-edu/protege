@@ -23,6 +23,9 @@ const TRICKS_FR: AgeStyle["copy"]["home"]["trickNames"] = {
   hum: "Fredonne (mal)",
   firefly: "A une luciole comme amie",
   pose: "Prend la pose",
+  bow: "Fait une révérence",
+  gaze: "Contemple les étoiles",
+  flourish: "Fait un grand geste",
 };
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -197,6 +200,9 @@ export const frSenior: FrenchStyle = {
         3: "Nouveau truc : il fredonne quand personne n'écrit. Mal.",
         4: "Nouveau truc : une luciole traîne avec lui maintenant.",
         5: "Nouveau truc : il prend la pose. On n'en parle pas.",
+        6: "Nouveau truc : il fait une petite révérence maintenant. L'audace.",
+        7: "Nouveau truc : il contemple les étoiles l'air profond. Il ne l'est pas.",
+        8: "Nouveau truc : un grand geste des deux bras. Insupportable. Mérité.",
       })[level] ?? null,
     introNext: "Suivant",
     introDone: "Allons-y",
@@ -444,6 +450,9 @@ export function frStorybook(big: boolean): FrenchStyle {
           3: "Nouveau truc : Gloam fredonne une petite chanson!",
           4: "Nouveau truc : Gloam a une luciole comme amie!",
           5: "Nouveau truc : Gloam fait une grande pose ta-da!",
+          6: "Nouveau truc : Gloam fait une petite révérence!",
+          7: "Nouveau truc : Gloam contemple les étoiles!",
+          8: "Nouveau truc : Gloam fait un grand geste!",
         })[level] ?? null,
       introNext: "Suivant",
       introDone: big ? "Allons-y!" : "On commence",
@@ -592,7 +601,7 @@ export function frStorybook(big: boolean): FrenchStyle {
         level: (level) => `Niveau ${level}`,
         levelHint: big ? "La lanterne de Gloam grandit quand tu lui apprends des choses!" : "Sa lanterne grandit avec chaque idée que tu lui apprends.",
         tricksTitle: big ? "Gloam sait…" : "Les trucs de Gloam",
-        trickNames: big ? { spin: "Faire tourner sa lanterne", hum: "Fredonner une chanson", firefly: "Jouer avec une luciole", pose: "Faire une pose ta-da" } : TRICKS_FR,
+        trickNames: big ? { spin: "Faire tourner sa lanterne", hum: "Fredonner une chanson", firefly: "Jouer avec une luciole", pose: "Faire une pose ta-da", bow: "Faire une révérence", gaze: "Contempler les étoiles", flourish: "Faire un grand geste" } : TRICKS_FR,
         noTricks: big ? "Pas encore de trucs. Apprends des choses à Gloam pour en voir un!" : "Pas encore de trucs. Apprends-lui quelques idées et tu verras!",
         lessonsTitle: big ? "Choses à enseigner" : "Leçons",
         lessonNew: "Nouveau",
