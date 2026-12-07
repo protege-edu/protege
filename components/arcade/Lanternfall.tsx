@@ -1,5 +1,7 @@
 "use client";
 
+import { GloamCheers } from "./GloamCheers";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { GameApi } from "./engine/game";
@@ -155,6 +157,7 @@ export function Lanternfall() {
   return (
     <div data-age-style="senior" className="relative h-dvh w-full overflow-hidden bg-[#0a0812] text-[#e8e4f0] select-none">
       <div ref={host} className="absolute inset-0" />
+      <GloamCheers />
 
       {/* ---------- HUD (top edge only) ---------- */}
       {(phase === "playing" || phase === "paused" || phase === "levelup") && (

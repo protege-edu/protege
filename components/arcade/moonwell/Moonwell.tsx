@@ -1,5 +1,7 @@
 "use client";
 
+import { GloamCheers } from "../GloamCheers";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -91,6 +93,7 @@ export function Moonwell() {
   return (
     <div data-age-style="senior" style={BODY} className="relative h-dvh w-full overflow-hidden bg-[#05060d] text-[#e8e4f0] select-none">
       <div ref={host} className="absolute inset-0 [touch-action:none]" />
+      <GloamCheers />
 
       {phase === "playing" && (
         <>
