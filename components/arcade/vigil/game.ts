@@ -222,6 +222,13 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   let spiralTick = 0;
   let slowmo = 1; // 1 = normal; dips toward ~0.35 on a flare, eases back (skipped when reduced)
   let damageFlash = 0; // red vignette on hit, decays fast (never a repeating strobe)
+  // the CLUTCH: thread a bolt within a hair of the core and time hitches for a breath — the "I-can't-believe-
+  // I-made-that" beat that makes dodging addictive. Rate-limited so it stays a thrill, never a stutter.
+  let clutchCd = 0;
+  let clutchFlash = 0;
+  // the LAST STAND: on your final life the valley cools and a slow red heartbeat breathes at the edges and the
+  // maw leans in. A held breath, not a jump-scare. Eases in/out; stilled under reduced motion.
+  let lastStand = 0;
   let hudAcc = 0;
   const flares: { life: number }[] = [];
   const BOLT_CAP = Math.round(240 * Math.max(0.4, budget.particles));
@@ -374,6 +381,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     elapsed += dtRaw;
     if (invuln > 0) invuln -= dtRaw;
     if (grazeCd > 0) grazeCd -= dtRaw;
+    if (clutchCd > 0) clutchCd -= dtRaw;
     score += dtRaw * 100;
 
     // movement — focus is slow + precise. Focus speed nudged up (170→195) so focusing isn't a trap that
@@ -420,6 +428,9 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     // bolts
     for (let i = bolts.length - 1; i >= 0; i--) {
       const b = bolts[i];
+      // a hit() mid-loop calls clearBolts(), which splices this very array — so a stale index can land past the
+      // new end. Skip the hole rather than read .x off undefined. (The bolts near Gloam were just cleared anyway.)
+      if (!b) continue;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.s.position.set(b.x, b.y);
@@ -448,6 +459,14 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
         if (focusMeter >= 1 && focusMeter - 0.05 < 1) sfx.lock(); // the "flare ready" gold tick, once at full
         score += 20 + grazeCombo * 2;
         onEvent({ t: "graze", combo: grazeCombo });
+      }
+      // a CLUTCH: a bolt threaded within a hair of the core — closer than a graze, and only when truly in
+      // danger (not mid-invuln). Time hitches for a breath so the save feels earned. Rate-limited to stay special.
+      if (clutchCd <= 0 && !reduced && invuln <= 0 && d >= CORE_R + b.r && d < CORE_R + b.r + 11) {
+        clutchCd = 1.15;
+        clutchFlash = 1;
+        slowmo = Math.min(slowmo, 0.55);
+        shake = Math.max(shake, 3);
       }
       if (b.x < -40 || b.x > VW + 40 || b.y < -40 || b.y > VH + 40) {
         b.active = false;
@@ -480,13 +499,17 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     back.rect(0, 0, VW, VH).fill({ color: 0x070611 });
     back.rect(0, 0, VW, VH * 0.3).fill({ color: (Math.round(30 + dang * 40) << 16) | (10 << 8) | 40, alpha: 0.4 });
 
+    // the last stand eases in on your final life (and back out if a flare/charm buys a life back)
+    const wantLast = lives === 1 && !over ? 1 : 0;
+    lastStand += (wantLast - lastStand) * Math.min(1, dtRaw * 3);
+
     // boss: a breathing dark presence whose eyes flare and whose body swells when it fires — you can read a volley coming
     bossFire = Math.max(0, bossFire - dtRaw * 2.2);
     bossEyes.clear();
-    const bp = 1 + Math.sin(elapsed * 2) * 0.03 + bossFire * 0.08;
+    const bp = 1 + Math.sin(elapsed * 2) * 0.03 + bossFire * 0.08 + lastStand * 0.06; // leans in on your last life
     boss.scale.set(((VH * 0.62) / (bossPaintTex.height || 1020)) * bp);
-    boss.alpha = 0.9 + Math.sin(elapsed * 2) * 0.06;
-    boss.tint = bossFire > 0.4 ? 0xffb0c0 : 0xffffff; // the whole maw flushes as it winds up to fire
+    boss.alpha = 0.9 + Math.sin(elapsed * 2) * 0.06 + lastStand * 0.05;
+    boss.tint = bossFire > 0.4 ? 0xffb0c0 : lastStand > 0.3 ? 0xffccc6 : 0xffffff; // flushes to fire; cools red on the last stand
 
     // vignette: damage red + a faint graze-chain warm edge glow. Both ease down; neither flickers.
     damageFlash = Math.max(0, damageFlash - dtRaw * 3);
@@ -497,16 +520,28 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     } else if (chainGlow > 0.01 && !reduced) {
       vignette.rect(0, 0, VW, VH).fill({ color: 0xc6a0ff, alpha: chainGlow });
     }
+    // the last stand: a slow red heartbeat breathing at the edges only, so the middle stays clear to dodge in
+    if (lastStand > 0.02 && !reduced) {
+      const beat = 0.5 + 0.5 * Math.sin(elapsed * 5.2);
+      const a = lastStand * (0.12 + beat * 0.18);
+      const t = Math.max(24, VW * 0.06);
+      vignette.rect(0, 0, VW, t).fill({ color: 0xff2a3a, alpha: a });
+      vignette.rect(0, VH - t, VW, t).fill({ color: 0xff2a3a, alpha: a });
+      vignette.rect(0, 0, t, VH).fill({ color: 0xff2a3a, alpha: a });
+      vignette.rect(VW - t, 0, t, VH).fill({ color: 0xff2a3a, alpha: a });
+    }
 
     gloamC.position.set(gx, gy);
     gloamC.alpha = invuln > 0 ? 0.45 + Math.sin(invuln * 42) * 0.35 : 1;
     gGlow.scale.set(1 + Math.sin(elapsed * 3) * 0.04); // gentle idle breathing of the big soft glow
     gLant.scale.set(1 + focusMeter * 0.35);
     gLant.alpha = 0.8 + focusMeter * 0.2 + (focusMeter >= 1 ? Math.sin(elapsed * 6) * 0.08 : 0); // pulses when flare-ready
-    hitDot.alpha = focus ? 0.95 : 0.3; // the true hitbox is always faintly legible, bright in focus
+    clutchFlash = Math.max(0, clutchFlash - dtRaw * 3.2);
+    hitDot.alpha = Math.min(1, (focus ? 0.95 : 0.3) + clutchFlash); // flares bright for a beat on a clutch
+    hitDot.scale.set(1 + clutchFlash * 0.9);
     grazeFlash = Math.max(0, grazeFlash - dtRaw * 4);
-    grazeRing.alpha = (focus ? 0.5 : 0) + grazeFlash * 0.6;
-    grazeRing.scale.set(1 + grazeFlash * 0.25);
+    grazeRing.alpha = (focus ? 0.5 : 0) + grazeFlash * 0.6 + clutchFlash * 0.55;
+    grazeRing.scale.set(1 + grazeFlash * 0.25 + clutchFlash * 0.5);
 
     // flare core burst
     for (let i = flares.length - 1; i >= 0; i--) {
@@ -636,6 +671,9 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       bossFire = 0;
       damageFlash = 0;
       grazeFlash = 0;
+      clutchCd = 0;
+      clutchFlash = 0;
+      lastStand = 0;
       shake = 0;
       pointerActive = false;
       running = true;
