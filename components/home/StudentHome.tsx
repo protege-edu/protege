@@ -78,12 +78,15 @@ export function StudentHome({ home }: { home: Home }) {
   useEffect(() => {
     const over = home.lessons.some((l) => !l.finished && l.dueAt != null && dueStatus(l.dueAt, Date.now()) === "overdue");
     const hellos = t.hello(home.nickname);
-    // the re-entry hook: if Gloam remembers the last idea this student taught it, it greets them BY that idea —
-    // a companion with history, the one thing a mass-market game can't personalise. Falls back to the level hello.
+    // the memory hook: Gloam greets by an idea this student taught it — rotating through its WHOLE year of
+    // keepsakes, not just the last one, so a month-6 Gloam recalls a month-1 idea. A companion with history,
+    // the one thing a mass-market game can't personalise. Falls back to the last concept, then the level hello.
+    const memory = home.keepsakes.map((k) => k.concept).filter(Boolean);
+    const recalled = memory.length ? memory[(level + taught) % memory.length] : home.lastConcept;
     const greeting = over
       ? t.overdue
-      : home.lastConcept && home.metGloam && t.helloMemory
-        ? t.helloMemory(home.nickname, home.lastConcept)
+      : recalled && home.metGloam && t.helloMemory
+        ? t.helloMemory(home.nickname, recalled)
         : hellos[level % hellos.length];
     const show = setTimeout(() => setLine(home.paused ? null : greeting), calm ? 0 : 1200);
     const hide = setTimeout(() => setLine(null), over ? 11000 : 7000);
@@ -92,7 +95,7 @@ export function StudentHome({ home }: { home: Home }) {
       clearTimeout(show);
       clearTimeout(hide);
     };
-  }, [t, home.nickname, home.paused, home.metGloam, home.lessons, home.lastConcept, level, calm]);
+  }, [t, home.nickname, home.paused, home.metGloam, home.lessons, home.lastConcept, home.keepsakes, taught, level, calm]);
 
   const signOut = async () => {
     await fetch("/api/me", { method: "DELETE" });
