@@ -537,8 +537,9 @@ export function ArcadeWorld() {
           return;
         }
 
-        // walk along the path
-        const speed = 230;
+        // walk along the path — brisk, so reaching a far shrine never drags (and you can click any visible
+        // shrine to glide straight there and step in)
+        const speed = 360;
         if (walkDir !== 0) {
           sPos = Math.max(0, Math.min(LEN, sPos + walkDir * speed * dt));
           walkPhase += dt * 9;
