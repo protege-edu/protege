@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { gloams } from "@/lib/db/schema";
 import { GAMES } from "@/components/arcade/games";
+import { charm } from "@/lib/arcade/charms";
 
 /**
  * The arcade economy, on the SAME one firefly jar a student fills by teaching Gloam (gloams.fireflies - spent).
@@ -11,27 +12,11 @@ import { GAMES } from "@/components/arcade/games";
  * - Games are WOKEN one at a time (never a lock on the whole arcade). A few starters are free from day one so a
  *   brand-new student always has something to play. The rest are dark corners of Gloam's valley that the
  *   student's teaching lights up — permanent once woken, never re-locked, never decaying, no FOMO timer.
- * - Charms are anti-frustration power-ups, each tied to a concept the student taught (never pay-to-win; the
- *   arcade is single-player/co-op, so a charm never gives an edge over another kid).
+ * - Charms (lib/arcade/charms.ts) are anti-frustration power-ups, each tied to a concept the student taught
+ *   (never pay-to-win; the arcade is single-player/co-op, so a charm never gives an edge over another kid).
  *
  * Spends use the same atomic conditional update as the stash buy, so two taps can't spend the same light twice.
  */
-
-export interface Charm {
-  id: string;
-  name: string;
-  blurb: string;
-  cost: number;
-}
-
-/** Charms (arcade power-ups), bought with teaching-light. Anti-frustration aids, not advantages over other kids. */
-export const CHARMS: Charm[] = [
-  { id: "spare-lantern", name: "Spare lantern", blurb: "Begin a run with one light already circling you.", cost: 150 },
-  { id: "quickfoot", name: "Quickfoot charm", blurb: "A shorter dash cooldown in the games that dash.", cost: 180 },
-  { id: "steady-flame", name: "Steady flame", blurb: "One forgiving extra life — a run isn't lost on the first slip.", cost: 240 },
-  { id: "gloams-company", name: "Gloam's company", blurb: "Gloam rides along, cheering you on in its own voice.", cost: 300 },
-];
-export const charm = (id: string) => CHARMS.find((c) => c.id === id);
 
 /** the games open from day one (price 0), so the arcade is never a wall a new student hits before teaching */
 export const STARTER_SLUGS = GAMES.filter((g) => g.price === 0).map((g) => g.slug);

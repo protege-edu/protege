@@ -109,7 +109,7 @@ export function Vigil() {
             </div>
             <div className="flex flex-col items-end gap-1.5">
               <div className="flex gap-1.5">
-                {[0, 1, 2].map((i) => (
+                {Array.from({ length: Math.max(3, lives) }, (_, i) => (
                   <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < lives ? "bg-[#79c8ff]" : "bg-white/15"}`} />
                 ))}
               </div>

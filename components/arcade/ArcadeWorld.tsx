@@ -7,6 +7,7 @@ import type * as PixiNS from "pixi.js";
 import { deviceBudget } from "@/lib/perf/device";
 import { glowTexture, ringTexture } from "./engine/textures";
 import { GAMES, type ArcadeGame } from "./games";
+import { CHARMS } from "@/lib/arcade/charms";
 
 /** the student's arcade wallet from /api/arcade: one teaching-light jar + what they've woken */
 interface ArcadeWallet {
@@ -56,6 +57,7 @@ export function ArcadeWorld() {
   const [wallet, setWallet] = useState<ArcadeWallet | null>(null);
   const walletRef = useRef<ArcadeWallet | null>(null);
   const [wakeFor, setWakeFor] = useState<ArcadeGame | null>(null); // the locked game whose "wake it?" prompt is open
+  const [charmsOpen, setCharmsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // refs the Pixi scene reads/sets, so the canvas and React stay in sync without rebuilding the world
@@ -126,6 +128,39 @@ export function ArcadeWorld() {
       setBusy(false);
     }
   };
+
+  // buy a charm (power-up) with teaching-light
+  const doBuyCharm = async (id: string) => {
+    if (busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch("/api/arcade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "charm", id }) });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        setErr(d.error ?? "Couldn't get that charm. Try again.");
+        setBusy(false);
+        return;
+      }
+      const w: ArcadeWallet = { signedIn: true, jar: d.arcade.jar, games: d.arcade.games, charms: d.arcade.charms, lastConcept: d.arcade.lastConcept };
+      walletRef.current = w;
+      setWallet(w);
+      setBusy(false);
+    } catch {
+      setErr("Couldn't reach Gloam's valley. Try again.");
+      setBusy(false);
+    }
+  };
+
+  // mirror owned charms to localStorage so each game can read + apply them at run start (offline-tolerant)
+  useEffect(() => {
+    if (!wallet) return;
+    try {
+      localStorage.setItem("protege.arcade.charms", JSON.stringify(wallet.signedIn ? wallet.charms : []));
+    } catch {
+      /* no storage */
+    }
+  }, [wallet]);
 
   const isLocked = (g: ArcadeGame) => !!wallet?.signedIn && g.price > 0 && !wallet.games.includes(g.slug);
 
@@ -696,10 +731,21 @@ export function ArcadeWorld() {
           <Link href="/me" className="rounded-full bg-black/35 px-4 py-1.5 text-[13px] text-[#cfc7e6] backdrop-blur-sm hover:text-white">
             ← your Gloam
           </Link>
-          <span className="rounded-full bg-black/35 px-4 py-1.5 text-[14px] backdrop-blur-sm">
-            <span className="text-[#8a82a8]">light </span>
-            <span className="font-semibold tabular-nums text-[#f6d79a]">✦ {wallet.jar}</span>
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setErr(null);
+                setCharmsOpen(true);
+              }}
+              className="rounded-full bg-black/35 px-4 py-1.5 text-[13px] text-[#cfc7e6] backdrop-blur-sm hover:text-white"
+            >
+              charms{wallet.charms.length ? ` · ${wallet.charms.length}` : ""}
+            </button>
+            <span className="rounded-full bg-black/35 px-4 py-1.5 text-[14px] backdrop-blur-sm">
+              <span className="text-[#8a82a8]">light </span>
+              <span className="font-semibold tabular-nums text-[#f6d79a]">✦ {wallet.jar}</span>
+            </span>
+          </div>
         </div>
       )}
 
@@ -730,6 +776,55 @@ export function ArcadeWorld() {
               )}
               <button disabled={busy} onClick={() => setWakeFor(null)} className="rounded-full border border-white/15 px-5 py-2 text-[14px] text-[#cfc7e6] hover:bg-white/5">
                 not yet
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* charms — power-ups made from teaching-light. Anti-frustration aids, each a little of what you taught. */}
+      {charmsOpen && wallet && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#05060b]/75 px-6" style={{ fontFamily: "var(--font-atkinson)" }} onClick={() => !busy && setCharmsOpen(false)}>
+          <div className="w-full max-w-[460px] rounded-[22px] border border-white/10 bg-[#0c0e18] p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-baseline justify-between">
+              <h2 style={{ fontFamily: "var(--font-fraunces)" }} className="text-[24px] font-semibold text-[#f4ead2]">Charms</h2>
+              <span className="text-[13px]">
+                <span className="text-[#8a82a8]">light </span>
+                <span className="font-semibold text-[#f6d79a]">✦ {wallet.jar}</span>
+              </span>
+            </div>
+            <p className="mt-1 text-[13px] leading-relaxed text-[#b9b0d0]">
+              Little helpers made from the light you taught Gloam{wallet.lastConcept ? ` — like ${wallet.lastConcept}` : ""}. They make a run kinder, never unfair.
+            </p>
+            {err && <p className="mt-2 text-[13px] text-[#ff8a7a]">{err}</p>}
+            <ul className="mt-4 space-y-2.5">
+              {CHARMS.map((c) => {
+                const owned = wallet.charms.includes(c.id);
+                const afford = wallet.jar >= c.cost;
+                return (
+                  <li key={c.id} className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-semibold text-[#e8e4f0]">{c.name}</div>
+                      <div className="text-[13px] text-[#9f97c0]">{c.blurb}</div>
+                    </div>
+                    {owned ? (
+                      <span className="shrink-0 rounded-full border border-[#86e6b4]/40 px-3 py-1 text-[12px] text-[#86e6b4]">owned</span>
+                    ) : afford ? (
+                      <button disabled={busy} onClick={() => doBuyCharm(c.id)} className="shrink-0 rounded-full bg-[#f6d79a] px-4 py-1.5 text-[13px] font-semibold text-[#2a1e08] transition-transform hover:scale-[1.03] disabled:opacity-50">
+                        ✦ {c.cost}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 text-[12px] text-[#8a82a8]" title="teach Gloam for more light">
+                        ✦ {c.cost}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-5 text-center">
+              <button onClick={() => setCharmsOpen(false)} className="rounded-full border border-white/15 px-6 py-2 text-[14px] text-[#cfc7e6] hover:bg-white/5">
+                done
               </button>
             </div>
           </div>
