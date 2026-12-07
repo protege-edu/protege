@@ -194,6 +194,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   let flashA = 0; // crash flash alpha (eased down each frame)
   let flareCd = 0; // whoosh cooldown so sfx.flare fires on big skims, not every frame
   let flowPulse = 0; // brief bump when a near-miss lands, for a screen "breathe"
+  let slowmo = 1; // razor-skim bullet-time: dips to ~0.45 for a beat on a thread-the-needle skim, then eases back
+  let slowmoCd = 0; // so bullet-time stays a rare thrill, not a constant stutter
   const SPAWN_SAFE = 0.78; // doubles must leave this fraction of width clear between the pair → always a gap
 
   const obPool: Obstacle[] = [];
@@ -302,6 +304,15 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
         world.position.set((Math.random() - 0.5) * shake * (reduced ? 0 : 1), (Math.random() - 0.5) * shake * (reduced ? 0 : 1));
       }
       return;
+    }
+
+    // razor-skim bullet-time: ease the slow-mo back toward real time and run the whole world on the slowed clock.
+    // The juice timers below just ride it — a ~0.2s dip is negligible to them, and the hitch sells the skim.
+    const rdt = dt;
+    if (slowmoCd > 0) slowmoCd -= rdt;
+    if (!reduced) {
+      if (slowmo < 1) slowmo = Math.min(1, slowmo + rdt / 0.35);
+      dt = dt * slowmo;
     }
 
     // difficulty ramp with distance. Slower, later cap so ~30s in isn't a wall; flow adds less raw speed so the
@@ -418,6 +429,11 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
           score += 15 + combo * 2 + Math.round(closeness * 15);
           shake = Math.max(shake, reduced ? 0 : 2 + closeness * 3);
           flowPulse = Math.min(1, flowPulse + 0.5 + closeness * 0.5);
+          // a thread-the-needle skim drops the world into bullet-time for a breath — the signature Glidepath thrill
+          if (!reduced && closeness > 0.8 && slowmoCd <= 0) {
+            slowmo = 0.45;
+            slowmoCd = 1.1;
+          }
           addSpark(o.x - Math.sign(dx) * o.r, GLOAM_Y, 0xffe6a8, 0.7 + closeness);
           // satisfying whoosh on a good skim — but cooled-down so it's an accent, not a per-frame buzz
           if (flareCd <= 0 && (closeness > 0.45 || combo % 4 === 0)) {
@@ -587,6 +603,8 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       flashA = 0;
       flareCd = 0;
       flowPulse = 0;
+      slowmo = 1;
+      slowmoCd = 0;
       streakAcc = 0;
       flash.alpha = 0;
       vignette.alpha = 0;
