@@ -28,6 +28,25 @@ Core principle: NOTHING IN THIS APP SHOULD FEEL LIKE A TEST, A PUNISHMENT, OR HO
 
 6. **KID-SAFE ALWAYS.** Users are teenagers. The companion stays on the lesson topic, keeps everything school-appropriate, never mocks or shames a student, and NEVER JUST GIVES AWAY THE ANSWER (it's the one learning, not teaching). If a student tries to drag it off-topic or into inappropriate stuff, it redirects in character.
 
+## THE BAR: THE WORLD'S BEST (the north star for every decision)
+
+Not "a great school app." **The best thing a teenager opens on purpose.** The real test: a kid picks Protégé over a game, and shows a friend without being asked. Hold every feature to that.
+
+**THE MOAT — the one thing no competitor can copy: the RELATIONSHIP with Gloam.** Fortnite can out-spend us on everything *except* an AI creature that remembers the exact idea a kid taught it in September and brings it back up in March. It only exists because of the teaching. Every bet below serves that moat.
+
+**Addiction here is EARNED and ETHICAL** — built on attachment, mastery, identity, belonging, and earned status, NEVER on FOMO timers, loot boxes, randomized paid rewards, or guilt. The rule: if a mechanic would work on a slot machine, it doesn't belong here. We want kids to *love* coming back, not feel trapped into it.
+
+**The bets, in priority order (lead with 1 and 2 — the moat and the hook):**
+
+1. **GLOAM IS THE MOST ALIVE CHARACTER IN ANY APP** (~70% of the whole thing). Reactions that are *obviously* to what THIS kid just said — riff on their actual words. Running bits and inside jokes *per kid*. Moods with history. The "it heard me" moment is the entire game. The last 10% of this is **real-kid play-testing** — never call the character done without watching a real kid react.
+2. **THE "I MADE THAT" PRIDE ENGINE.** Kids get hooked on feeling smart and in charge. Give undeniable, personal proof you made Gloam smarter: **earned titles Gloam calls you**, a trophy-case of everything you taught, **keepsakes that mean status**, Gloam crediting you out loud. Make teaching feel like the flex it genuinely is. Go DEEP here — this is where pride compounds.
+3. **SHAREABILITY = how it goes world-WIDE.** One clip-worthy artifact that leaves the app (a **"My Gloam" card** — portrait, level, title, best lines, what you taught). One kid shows one friend = growth with zero ad spend. This is the spread loop.
+4. **GENTLE SOCIAL STATUS (ethical).** Belonging + light competition. The shared class valley, seeing classmates' Gloams, "most-taught idea this week" (celebrate, never shame), shared triumph when the class lights a chapter together.
+5. **AUDIO IDENTITY.** The world's best apps *sound* unforgettable. A signature Gloam sound, a theme that sticks, deeply satisfying candle/eureka/level-up audio. All synthesized or free — never a paid service.
+6. **THE ETHICAL DAILY HOOK.** A reason to return built on *care*, not guilt: Gloam genuinely missed you, one delicious thing to teach today, the arcade waiting.
+
+Every new feature must deepen **attachment, pride, belonging, or delight**. If it doesn't, cut it — even if it's "educational." The learning is the Trojan horse; the love is the product.
+
 ## TECH STACK
 
 - Next.js (App Router) + TypeScript (strict mode)
