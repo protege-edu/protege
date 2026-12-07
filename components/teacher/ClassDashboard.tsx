@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Access } from "@/lib/access/settings";
+import type { ConceptTimeline } from "@/lib/teacher/classes";
 import { styleForGrade } from "@/lib/age-styles";
 import { keySize } from "@/lib/student/pictures";
 import { Sheet } from "@/components/ui/Sheet";
@@ -470,6 +471,7 @@ function Transcript({
   onRemoved: () => void;
 }) {
   const [msgs, setMsgs] = useState<{ from: string; text: string }[] | null>(null);
+  const [timeline, setTimeline] = useState<ConceptTimeline[]>([]);
   const [access, setAccessState] = useState<Access | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -502,9 +504,12 @@ function Transcript({
     close.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    void api<{ messages: { from: string; text: string }[]; access: Access }>(`/api/teacher/classes/${classId}/students/${student.id}?lesson=${encodeURIComponent(lessonId)}`).then((r) => {
+    void api<{ messages: { from: string; text: string }[]; access: Access; timeline: ConceptTimeline[] }>(`/api/teacher/classes/${classId}/students/${student.id}?lesson=${encodeURIComponent(lessonId)}`).then((r) => {
       setMsgs(r.ok ? r.data.messages : []);
-      if (r.ok) setAccessState(r.data.access);
+      if (r.ok) {
+        setAccessState(r.data.access);
+        setTimeline(r.data.timeline ?? []);
+      }
     });
     return () => window.removeEventListener("keydown", onKey);
   }, [classId, lessonId, student.id, onClose]);
@@ -569,6 +574,7 @@ function Transcript({
             </p>
           )}
         </div>
+        <GrowthTimeline timeline={timeline} />
         {concepts.length > 0 && (
           <Candles
             nickname={student.nickname}
@@ -594,6 +600,55 @@ function Transcript({
         </ol>
       </section>
     </div>
+  );
+}
+
+const LEVEL_WORDS = ["not yet", "a spark", "flickering", "lit"] as const;
+const QUALITY_COLOR: Record<string, string> = {
+  wrong: "var(--t-warn)", // a wrong version of the idea
+  vague: "var(--t-line)", // on the way, nothing concrete yet
+  partial: "#d9a441", // a good start, missing the why
+  clear: "var(--color-lantern)", // a real explanation (gold = understanding)
+};
+
+/**
+ * The competence timeline: how each concept's understanding grew, explanation by explanation. Each bar is one
+ * thing the student explained — taller means Gloam understood more, colour means how good the explanation was.
+ * Rising bars are the proof a teacher can see at a glance: this kid understood more after teaching than before.
+ */
+function GrowthTimeline({ timeline }: { timeline: ConceptTimeline[] }) {
+  if (!timeline.length) return null;
+  const taught = timeline.filter((t) => t.level >= 3).length;
+  return (
+    <section className="border-b border-line px-5 py-4">
+      <h3 className="text-sm font-bold text-ink">How their understanding grew</h3>
+      <p className="mt-0.5 text-xs text-ink-dim">
+        Each bar is one explanation — taller is more understood, colour is how clear it was.
+        {taught > 0 ? ` They taught Gloam ${taught} idea${taught > 1 ? "s" : ""} all the way.` : ""}
+      </p>
+      <ul className="mt-3 space-y-3">
+        {timeline.map((t) => (
+          <li key={t.conceptId}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="truncate text-sm font-bold text-ink">{t.name}</span>
+              <span className="shrink-0 text-xs font-bold" style={{ color: t.level >= 3 ? "var(--color-lantern)" : "var(--t-ink-dim)" }}>
+                {LEVEL_WORDS[t.level] ?? "not yet"}
+              </span>
+            </div>
+            <div className="mt-1.5 flex h-7 items-end gap-1" aria-hidden="true">
+              {t.steps.map((s, i) => (
+                <span
+                  key={i}
+                  title={`${s.quality} → ${LEVEL_WORDS[s.to]}`}
+                  className="w-2.5 shrink-0 rounded-sm"
+                  style={{ height: `${6 + s.to * 7}px`, background: QUALITY_COLOR[s.quality] ?? "var(--t-line)" }}
+                />
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

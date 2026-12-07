@@ -289,6 +289,39 @@ function bestSession<T extends { understanding: Record<string, number>; finished
   );
 }
 
+/** One concept's journey for a student: how their understanding of it grew, explanation by explanation. */
+export interface ConceptTimeline {
+  conceptId: string;
+  name: string;
+  /** current level (0 not yet .. 3 lit) — the teacher may have corrected it, so this wins */
+  level: number;
+  /** each explanation they gave, in order: its quality and the level it moved understanding to */
+  steps: { quality: "wrong" | "vague" | "partial" | "clear"; to: number; at: number }[];
+}
+
+/**
+ * The competence timeline: for one session, how each concept's understanding GREW over time — the proof that a
+ * student understood more after teaching than before. Built from conceptEvents (every judged explanation, with
+ * a timestamp and the level it moved to). Only concepts the student actually worked on appear.
+ */
+export async function studentTimeline(sessionId: string, lesson: LessonBlueprint): Promise<ConceptTimeline[]> {
+  const evs = await db.select().from(conceptEvents).where(eq(conceptEvents.sessionId, sessionId)).orderBy(asc(conceptEvents.createdAt)).all();
+  const byConcept = new Map<string, typeof evs>();
+  for (const e of evs) byConcept.set(e.conceptId, [...(byConcept.get(e.conceptId) ?? []), e]);
+  const sess = await db.select({ u: teachSessions.understanding }).from(teachSessions).where(eq(teachSessions.id, sessionId)).get();
+  const u = (sess?.u ?? {}) as Record<string, number>;
+  return lesson.concepts.flatMap((c) => {
+    const list = byConcept.get(c.id) ?? [];
+    if (!list.length) return [];
+    return [{
+      conceptId: c.id,
+      name: c.name,
+      level: u[c.id] ?? list[list.length - 1].levelAfter,
+      steps: list.map((e) => ({ quality: e.quality, to: e.levelAfter, at: e.createdAt.getTime() })),
+    }];
+  });
+}
+
 export async function studentSessionId(classId: string, studentId: string, lessonId: string) {
   // their most complete go at the lesson in this class (the same one the dashboard shows)
   const rows = await db
