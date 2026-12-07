@@ -424,7 +424,11 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
       if (ev.recap) setRecap(ev.recap);
       if (ev.feats) setFeats(ev.feats);
       if (ev.gloam) setGloam(ev.gloam);
-      if (ev.levelUp && ev.gloam) setLevelUp(ev.gloam);
+      if (ev.levelUp && ev.gloam) {
+        setLevelUp(ev.gloam);
+        // a beat after the eureka chime, Gloam's level-up fanfare lands — two moments, not one muddled one
+        if (sound) setTimeout(() => sfx.levelUp(), 450);
+      }
       if (ev.clicked.length) {
         const concept = lesson.concepts.find((c) => c.id === ev.clicked[0]);
         const firstEver = lesson.concepts.every((c) => (shownRef.current[c.id] ?? 0) < 3);
@@ -532,7 +536,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
         setEmotion("asleep");
       }
     },
-    [sessionId, style, fill, onReply, test],
+    [sessionId, style, fill, onReply, test, sound],
   );
 
   /** TEST MODE: teach the next idea (or everything) instantly, through the real save path */

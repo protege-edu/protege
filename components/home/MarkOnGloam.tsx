@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { AgeStyle } from "@/lib/age-styles";
 import { titleFor } from "@/lib/companion/titles";
+import { useAccess } from "@/lib/access/store";
+import { levelUp as fanfare } from "@/lib/sound";
 
 /**
  * Your mark on Gloam: the title it has come to call you by, earned only by teaching. The "I made that" flex —
@@ -15,6 +17,7 @@ export function MarkOnGloam({ style, taught, calm, onOpen }: { style: AgeStyle; 
   const t = style.copy.home;
   const title = titleFor(taught);
   const idx = title.index;
+  const sound = useAccess(style).sound;
 
   const [celebrate, setCelebrate] = useState<string | null>(null);
   /* eslint-disable react-hooks/set-state-in-effect -- one-time client read of the last-seen title from localStorage */
@@ -22,10 +25,13 @@ export function MarkOnGloam({ style, taught, calm, onOpen }: { style: AgeStyle; 
     const key = "protege.gloam.title";
     const seen = Number(localStorage.getItem(key) ?? "-1");
     if (idx > seen) {
-      if (seen >= 0 && idx >= 0) setCelebrate(t.titles[idx] ?? null);
+      if (seen >= 0 && idx >= 0) {
+        setCelebrate(t.titles[idx] ?? null);
+        if (sound) fanfare();
+      }
       localStorage.setItem(key, String(idx));
     }
-  }, [idx, t.titles]);
+  }, [idx, t.titles, sound]);
   /* eslint-enable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!celebrate) return;

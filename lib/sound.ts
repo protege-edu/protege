@@ -61,6 +61,15 @@ export function chime(big = false) {
   notes.forEach((n, i) => tone(n, i * 0.09, 0.9, 0.07));
 }
 
+/** Gloam levels up, or the student earns a new title / the class lights a chapter: a bright little fanfare —
+ *  a rising arpeggio landing on an octave, with a shimmer of dust. Warm and earned, never a slot-machine blare. */
+export function levelUp() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => tone(n, i * 0.08, 0.55, 0.06, "triangle"));
+  tone(1046.5, 0.34, 0.7, 0.04, "sine");
+  tone(1567.98, 0.42, 0.6, 0.025, "sine");
+  noise(0.3, 0.45, 0.02, "highpass", 4000, 0.5, 9000);
+}
+
 /** One soft, felt-footed step (a short low thump, slightly different each time) */
 export function step() {
   const pitch = 95 + Math.random() * 25;
