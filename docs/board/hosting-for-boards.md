@@ -8,27 +8,29 @@ teacher computers. There are two ways a board can use it.
 | Address | https://protege-edu.vercel.app | An address the board chooses |
 | Who runs it | The Protégé project **[Operator to complete: legal name and contact of whoever operates the shared service]** | The board's IT department |
 | Hosting, database, AI | Vercel, Turso and Anthropic accounts held by the operator | Accounts the board holds, with providers and regions it chooses |
-| Data location | United States (see below) | Wherever the board's providers run it |
+| Data location | Canada: the database and app are in Canada. Gloam's AI (Claude) is in the US — see below | Wherever the board's providers run it |
 | Contract terms | The operator's, and the operator's agreements with Vercel, Turso and Anthropic | The board's own agreements |
-| Good for | A pilot, or a board comfortable with the US processors below | A board that needs Canadian data residency, its own AI agreement, or its own retention rule |
+| Good for | A pilot, or a board comfortable with Gloam's AI (Claude) running in the US while stored information stays in Canada | A board that needs everything — including what students write to the AI — inside Canada, its own AI agreement, or its own retention rule |
 
 ## Where the shared service runs
 
 | Part | Company | Location | What it handles |
 |---|---|---|---|
-| The app and its public website (pages and server code) | **Vercel**, Hobby plan | Functions in Washington, D.C., USA (region `iad1`) | Every request from students and teachers passes through it, over https |
-| The database | **Turso** (hosted libSQL/SQLite) | AWS US East (Virginia, USA) | Everything Protégé keeps: see [data inventory](data-inventory.md) |
+| The app and its public website (pages and server code) | **Vercel**, Hobby plan | Functions in Montreal, Canada (region `yul1`) | Every request from students and teachers passes through it, over https |
+| The database | **Turso** (hosted libSQL/SQLite) | Canada (Montreal region, beside the app) | Everything Protégé keeps: see [data inventory](data-inventory.md) |
 | Gloam's AI | **Anthropic** (Claude Haiku 5.5, through Anthropic's API, under its commercial terms) | United States | Lesson notes when a teacher drafts a lesson; a student's message, the last few messages and the lesson's ideas when Gloam answers. Never a nickname or account information. See [AI transparency](ai-transparency.md). |
 | "Continue with Google" (optional) | **Google** | Google's | Only if a teacher allows it for a class. Protégé asks only for `openid` (students) and keeps a keyed hash of the account number. |
 
 Student devices only ever connect to the app. They never connect to Turso or Anthropic
 directly: the app's server does that.
 
-**What this means for a board.** Students' information is stored and processed in the United States by three
-companies. Information held by US companies can be subject to US legal process (for example, under the US
-CLOUD Act). Some boards have policies, or contracts, that require personal information to stay in Canada. If
-yours does, the shared service does not meet that requirement, and the board's own copy is the way to use
-Protégé.
+**What this means for a board.** Students' information is **stored** in Canada (the Turso database) and the app
+runs in Canada (Vercel). **Gloam's AI, Claude, runs in the United States:** when Gloam answers, what a student
+wrote — never their nickname or anything that identifies them — is sent to Anthropic in the US. So the stored
+information stays in Canada, but what students write to Gloam is processed in the US. Information processed by a
+US company can be subject to US legal process (for example, under the US CLOUD Act). A board whose policy
+requires that **nothing** about a student leave Canada — including the words they type to Gloam — would need its
+own copy with an AI option inside Canada (or without the AI), since Claude runs in the US.
 
 ## Before using the shared service: what the board should check
 
@@ -43,9 +45,10 @@ These are open items. None of them should be read as done.
   how long Vercel keeps request and function logs (which include network addresses).
 - **Turso's terms and data processing addendum,** including encryption at rest and how long its point-in-time
   history keeps deleted data.
-- **Cross-border transfer:** whether the board's policies allow storage in the US; for Québec, the assessment
-  required before information is communicated outside Québec; for the EU or UK, a valid transfer mechanism
-  for each processor.
+- **Cross-border transfer:** storage is now in Canada, but what students write to Gloam is sent to Anthropic
+  (Claude) in the US. Check whether the board's policies allow that transfer to the AI; for Québec, the
+  assessment required before information is communicated outside Québec; for the EU or UK, a valid transfer
+  mechanism for the transfer to Anthropic.
 - **Retention rule:** on the shared service, **one rule applies to every school** (it's a setting of the
   service). **[Operator to complete: the rule currently set.]** Teachers can still set an earlier delete date
   for any class, or delete it.

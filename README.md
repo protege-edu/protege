@@ -193,10 +193,10 @@ Protégé is two free services and one paid one. Accounts on all of them must be
    | `CRON_SECRET` | any long random password (it protects the daily clean-up) |
    | `ADMIN_PASSWORD` | a hard password only you know (it unlocks `/admin`, the dashboard below) |
 
-   Deploy. `vercel.json` makes the build set up the database tables first (`npm run db:migrate`) and runs the
-   daily clean-up. In **Settings → Functions**, pick the region closest to the database (Washington, D.C.,
-   `iad1`, for AWS US East), then redeploy. Under **General → Data Preferences**, switch off sharing the
-   project's data for AI training.
+   Deploy. `vercel.json` makes the build set up the database tables first (`npm run db:migrate`), runs the
+   daily clean-up, and pins the functions to **Montreal (`yul1`)**, beside the Turso database in Canada (create
+   the Turso DB in a Canada location, `yul`/Montreal, so the app and data sit together). Under **General → Data
+   Preferences**, switch off sharing the project's data for AI training.
 4. **Your account:** open `/teacher` on your app. It asks for a **setup code**: find it in Vercel's **Logs**
    (search for `setup code`). That first account is the owner. Then add your school on the Owner page.
 

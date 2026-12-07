@@ -92,7 +92,7 @@ const en = {
     points: [
       ["Gloam's brain is Claude, made by Anthropic.", "It gets what students write, never their nickname. Anthropic doesn't train its AI on it."],
       ["Nicknames, not names.", "No emails, birthdays or photos. Students sign in with secret pictures."],
-      ["Kept online, in the United States,", "in Protégé's own database."],
+      ["Kept online, in Canada,", "in Protégé's own database."],
       ["No trackers, ads or analytics,", "anywhere in Protégé."],
       ["Deleted on your school board's schedule,", "with tools to see, correct or delete one student's information."],
     ],
@@ -236,7 +236,7 @@ const fr: SiteCopy = {
     points: [
       ["Le cerveau de Gloam, c'est Claude, d'Anthropic.", "Il reçoit ce que les élèves écrivent, jamais leur surnom. Anthropic n'entraîne pas son IA avec ça."],
       ["Des surnoms, pas des noms.", "Ni courriels, ni dates de naissance, ni photos. Les élèves se connectent avec des images secrètes."],
-      ["Gardé en ligne, aux États-Unis,", "dans la base de données de Protégé."],
+      ["Gardé en ligne, au Canada,", "dans la base de données de Protégé."],
       ["Aucun traceur, publicité ni outil d'analyse,", "nulle part dans Protégé."],
       ["Effacé selon le calendrier de votre conseil scolaire,", "avec des outils pour voir, corriger ou effacer les renseignements d'un élève."],
     ],
