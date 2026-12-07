@@ -34,6 +34,9 @@ const storybookCopy = (big: boolean): AgeStyle["copy"] => ({
       3: "New trick: Gloam hums a little song!",
       4: "New trick: Gloam has a firefly friend!",
       5: "New trick: Gloam does a big ta-da pose!",
+      6: "New trick: Gloam takes a little bow!",
+      7: "New trick: Gloam gazes up at the stars!",
+      8: "New trick: Gloam does a big flourish!",
     })[level] ?? null,
   introNext: "Next",
   introDone: big ? "Let's go!" : "Let's start",
@@ -168,8 +171,8 @@ const storybookCopy = (big: boolean): AgeStyle["copy"] => ({
     levelHint: big ? "Gloam's lantern grows when you teach it!" : "Its lantern grows with every idea you teach it.",
     tricksTitle: big ? "Gloam can…" : "Tricks Gloam knows",
     trickNames: big
-      ? { spin: "Twirl its lantern", hum: "Hum a song", firefly: "Play with a firefly", pose: "Do a ta-da pose" }
-      : { spin: "Twirls its lantern", hum: "Hums a little song", firefly: "Has a firefly friend", pose: "Does a big pose" },
+      ? { spin: "Twirl its lantern", hum: "Hum a song", firefly: "Play with a firefly", pose: "Do a ta-da pose", bow: "Take a bow", gaze: "Gaze at the stars", flourish: "Do a big flourish" }
+      : { spin: "Twirls its lantern", hum: "Hums a little song", firefly: "Has a firefly friend", pose: "Does a big pose", bow: "Takes a bow", gaze: "Gazes at the stars", flourish: "Does a big flourish" },
     noTricks: big ? "No tricks yet. Teach Gloam to see one!" : "No tricks yet. Teach it a few ideas and see what happens!",
     lessonsTitle: big ? "Things to teach" : "Lessons",
     lessonNew: "New",
