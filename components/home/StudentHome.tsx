@@ -110,6 +110,9 @@ export function StudentHome({ home }: { home: Home }) {
           mood={home.paused ? "asleep" : behind ? "sheepish" : "curious"}
           // the lantern only ever shows understanding: it glows with what this student has taught it
           brightness={taught ? Math.min(0.9, 0.25 + level * 0.08) : 0}
+          // the valley itself: a faint dawn that keeps growing with EVERYTHING taught all year (not the meter) —
+          // the world this student has slowly been waking. Noticeable after a lesson or two, caps gently.
+          dawn={Math.min(0.28, Math.sqrt(taught) * 0.05)}
           concepts={[]}
           understanding={{}}
           flash={null}

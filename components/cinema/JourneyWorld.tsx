@@ -55,6 +55,10 @@ export interface JourneyProps {
   boss?: BossState;
   /** what Gloam is wearing (from its stash) */
   outfit?: string[];
+  /** 0..1 a faint, always-on dawn across the WHOLE valley that grows with everything this student has taught
+   *  over the year — the world they've slowly been waking. Separate from `light` (the lantern = understanding);
+   *  defaults to 0 so the teach screen and cinema stay dark except around Gloam. */
+  dawn?: number;
 }
 
 /**
@@ -139,6 +143,12 @@ export function JourneyWorld(props: JourneyProps) {
       });
       // all the light pools (Gloam's lantern + every lit shrine) are drawn into one mask
       const spillGroup = new PIXI.Container();
+      // the dawn: a faint, flat reveal of the lit painting across the whole mask, drawn behind the lantern's
+      // pool, so a valley taught all year sits in a gentle glow even away from Gloam. Alpha set each frame.
+      const dawnFill = new PIXI.Graphics();
+      dawnFill.rect(0, 0, 1, 1).fill(0xffffff);
+      dawnFill.visible = false;
+      spillGroup.addChild(dawnFill);
       const lanternSpill = new PIXI.Sprite(spillTex);
       lanternSpill.anchor.set(0.5);
       spillGroup.addChild(lanternSpill);
@@ -640,6 +650,14 @@ export function JourneyWorld(props: JourneyProps) {
           waveReveal.width = waveReveal.height = r;
           waveReveal.alpha = Math.pow(1 - wv, 1.4);
         } else if (waveT > 1.2) waveT = -1;
+        // the year's dawn: a flat baseline reveal under everything, held back by the Muddle and a safety alarm
+        const dawn = Math.max(0, Math.min(0.5, L.dawn ?? 0)) * dim * (1 - alarm);
+        dawnFill.visible = dawn > 0.002;
+        if (dawnFill.visible) {
+          dawnFill.width = maskRT.width;
+          dawnFill.height = maskRT.height;
+          dawnFill.alpha = dawn;
+        }
         app.renderer.render({ container: spillGroup, target: maskRT, clear: true });
         haze.position.set(lanternScreen.x, feet.y - gh * 0.3);
         haze.width = vw * (0.4 + light * 1.2);

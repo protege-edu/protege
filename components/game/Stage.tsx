@@ -115,6 +115,7 @@ export function Stage({
   style,
   mood,
   brightness,
+  dawn = 0,
   concepts,
   understanding,
   flash,
@@ -141,6 +142,8 @@ export function Stage({
   style: AgeStyle;
   mood: GloamMood;
   brightness: number;
+  /** 0..1 a cumulative dawn across the whole valley (the year's teaching); separate from the lantern meter */
+  dawn?: number;
   concepts: ClientConcept[];
   understanding: Record<string, Level>;
   flash: string | null;
@@ -237,6 +240,7 @@ export function Stage({
           talking={journey.talking}
           waiting={journey.waiting}
           light={brightness}
+          dawn={dawn}
           level={journey.level}
           levels={journey.levels}
           stop={journey.stop}
