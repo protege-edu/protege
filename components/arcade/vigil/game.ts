@@ -7,6 +7,7 @@
 import type * as PixiNS from "pixi.js";
 import { deviceBudget } from "@/lib/perf/device";
 import { glowTexture, ringTexture } from "../engine/textures";
+import { hasCharm } from "@/lib/arcade/charms-client";
 import * as sfx from "@/components/codex/sound";
 
 export type HudEvent =
@@ -621,7 +622,7 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       gy = VH * 0.72;
       focus = false;
       focusMeter = 0;
-      lives = 3;
+      lives = hasCharm("steady-flame") ? 4 : 3; // the Steady flame charm (bought with teaching-light) grants one extra life
       invuln = 1.2; // a slightly longer grace to settle in at the start
       elapsed = 0;
       score = 0;

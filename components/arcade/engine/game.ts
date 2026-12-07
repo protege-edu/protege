@@ -2,6 +2,7 @@
 // global hit-stop / slow-mo clock, run the camera, and expose a small imperative API for the React shell.
 
 import { deviceBudget } from "@/lib/perf/device";
+import { hasCharm } from "@/lib/arcade/charms-client";
 import { ARENA, CAM, LIVES, PALETTE, XP, RUN_SECONDS } from "./config";
 import { buildTextures } from "./textures";
 import { createInput } from "./input";
@@ -258,6 +259,11 @@ export async function createGame(el: HTMLElement, emit: (e: HudEvent) => void, r
     if (relic === "dashMastery") g.upg.dash = 1;
     if (relic === "orbitLantern") g.upg.orbit = 1;
     if (relic === "extraLife") g.lives = LIVES + 1;
+
+    // charms bought with teaching-light stack on top — power-ups earned by teaching Gloam
+    if (hasCharm("quickfoot")) g.upg.dash = 1;
+    if (hasCharm("spare-lantern")) g.upg.orbit = 1;
+    if (hasCharm("steady-flame")) g.lives += 1;
 
     g.emit({ t: "lives", lives: g.lives });
     g.emit({ t: "fireflies", count: 0 });
