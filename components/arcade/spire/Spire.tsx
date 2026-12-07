@@ -1,6 +1,8 @@
 "use client";
 
 import { GloamCheers } from "../GloamCheers";
+import { NeedLight } from "../NeedLight";
+import { spendPlay } from "@/lib/arcade/charms-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -63,9 +65,13 @@ export function Spire() {
   }, []);
   useEffect(() => () => teardown(), [teardown]);
 
+  const [needLight, setNeedLight] = useState<string | null>(null);
+
   const begin = useCallback(async () => {
     teardown();
     if (!host.current) return;
+    const gate = await spendPlay("spire");
+    if (!gate.ok) return setNeedLight(gate.error ?? "Teach Gloam for more light to play.");
     setHeight(0);
     setScore(0);
     setCombo(0);
@@ -82,6 +88,7 @@ export function Spire() {
     <div data-age-style="senior" style={BODY} className="relative h-dvh w-full overflow-hidden bg-[#070912] text-[#e8e4f0] select-none">
       <div ref={host} className="absolute inset-0" />
       <GloamCheers />
+      {needLight && <NeedLight message={needLight} onClose={() => setNeedLight(null)} />}
 
       {phase === "playing" && (
         <>

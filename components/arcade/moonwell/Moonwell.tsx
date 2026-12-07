@@ -1,6 +1,8 @@
 "use client";
 
 import { GloamCheers } from "../GloamCheers";
+import { NeedLight } from "../NeedLight";
+import { spendPlay } from "@/lib/arcade/charms-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -33,6 +35,7 @@ export function Moonwell() {
   const [chain, setChain] = useState(0);
   const chainT = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [result, setResult] = useState<{ score: number; tier: number; newBest: boolean } | null>(null);
+  const [needLight, setNeedLight] = useState<string | null>(null);
   const maxTier = useRef(0);
   const bump = useRef(0); // merge pulse key for the score
 
@@ -77,6 +80,8 @@ export function Moonwell() {
   const begin = useCallback(async () => {
     teardown();
     if (!host.current) return;
+    const gate = await spendPlay("moonwell"); // a run costs a spark of teaching-light
+    if (!gate.ok) return setNeedLight(gate.error ?? "Teach Gloam for more light to play.");
     setScore(0);
     setDanger(false);
     setChain(0);
@@ -94,6 +99,7 @@ export function Moonwell() {
     <div data-age-style="senior" style={BODY} className="relative h-dvh w-full overflow-hidden bg-[#05060d] text-[#e8e4f0] select-none">
       <div ref={host} className="absolute inset-0 [touch-action:none]" />
       <GloamCheers />
+      {needLight && <NeedLight message={needLight} onClose={() => setNeedLight(null)} />}
 
       {phase === "playing" && (
         <>

@@ -1,6 +1,8 @@
 "use client";
 
 import { GloamCheers } from "../GloamCheers";
+import { NeedLight } from "../NeedLight";
+import { spendPlay } from "@/lib/arcade/charms-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -32,6 +34,7 @@ export function Vigil() {
   const [focus, setFocus] = useState(0);
   const [combo, setCombo] = useState(0);
   const [result, setResult] = useState<{ time: number; score: number; newBest: boolean } | null>(null);
+  const [needLight, setNeedLight] = useState<string | null>(null);
   const comboT = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* eslint-disable react-hooks/set-state-in-effect -- one-time client read of saved best */
@@ -69,6 +72,8 @@ export function Vigil() {
   const begin = useCallback(async () => {
     teardown();
     if (!host.current) return;
+    const gate = await spendPlay("vigil"); // a run costs a spark of teaching-light
+    if (!gate.ok) return setNeedLight(gate.error ?? "Teach Gloam for more light to play.");
     setTime(0);
     setScore(0);
     setLives(3);
@@ -101,6 +106,7 @@ export function Vigil() {
     <div data-age-style="senior" style={BODY} className="relative h-dvh w-full overflow-hidden bg-[#070611] text-[#e8e4f0] select-none">
       <div ref={host} className="absolute inset-0" />
       <GloamCheers />
+      {needLight && <NeedLight message={needLight} onClose={() => setNeedLight(null)} />}
 
       {phase === "playing" && (
         <>

@@ -13,10 +13,13 @@ export interface ArcadeGame {
   art: string; // backdrop under public/
   /** localStorage key holding the game's meta, so the shelf can show a best-score ribbon */
   metaKey?: string;
-  /** teaching-light needed to WAKE this game. Spent from the one firefly jar a student fills by teaching Gloam.
-   *  NO game is free — every one is earned by teaching (the cheapest is reachable after a little). Never money,
-   *  never randomized, permanent once woken. */
+  /** teaching-light needed to WAKE this game (a one-time discovery). Spent from the one firefly jar a student
+   *  fills by teaching Gloam. NO game is free — every one is earned by teaching (the cheapest is reachable after
+   *  a little). Never money, never randomized. */
   price: number;
+  /** teaching-light each RUN costs (a spark to feed the lantern). So waking a game isn't infinite free play —
+   *  ongoing play needs ongoing teaching. Small; a lesson's worth of light funds many runs. */
+  playCost: number;
 }
 
 export const GAMES: ArcadeGame[] = [
@@ -30,6 +33,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/valley-1-dark.webp",
     metaKey: "lanternfall.meta.v1",
     price: 320,
+    playCost: 6,
   },
   {
     slug: "nightsong",
@@ -41,6 +45,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/valley-2-dark.webp",
     metaKey: "nightsong.meta.v1",
     price: 120,
+    playCost: 4,
   },
   {
     slug: "glidepath",
@@ -52,6 +57,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-2-dark.webp",
     metaKey: "glidepath.meta.v1",
     price: 100,
+    playCost: 4,
   },
   {
     slug: "constellation",
@@ -63,6 +69,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-0-dark.webp",
     metaKey: "constellation.meta.v1",
     price: 60,
+    playCost: 3,
   },
   {
     slug: "spire",
@@ -74,6 +81,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-1-dark.webp",
     metaKey: "spire.meta.v1",
     price: 80,
+    playCost: 3,
   },
   {
     slug: "tether",
@@ -85,6 +93,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-3-dark.webp",
     metaKey: "tether.meta.v1",
     price: 160,
+    playCost: 5,
   },
   {
     slug: "plunge",
@@ -96,6 +105,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/journey-0-dark.webp",
     metaKey: "plunge.meta.v1",
     price: 260,
+    playCost: 6,
   },
   {
     slug: "vigil",
@@ -107,6 +117,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/valley-3-dark.webp",
     metaKey: "vigil.meta.v1",
     price: 400,
+    playCost: 8,
   },
   {
     slug: "kindle",
@@ -118,6 +129,7 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/valley-0-dark.webp",
     metaKey: "kindle.meta.v1",
     price: 200,
+    playCost: 5,
   },
   {
     slug: "moonwell",
@@ -129,5 +141,6 @@ export const GAMES: ArcadeGame[] = [
     art: "/art/senior/valley-1-dark.webp",
     metaKey: "moonwell.meta.v1",
     price: 40,
+    playCost: 3,
   },
 ];
