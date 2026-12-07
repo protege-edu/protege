@@ -358,6 +358,10 @@ export const frSenior: FrenchStyle = {
       ],
       helloMemory: (nick, last) => `oh. ${nick.toLowerCase()}. c'est toi qui m'as appris ${last.toLowerCase()}. j'y repense. pas tout le temps. ...tout le temps.`,
       overdue: "celle-ci était à rendre et on l'a pas finie. je suis resté là, dans le noir, à attendre. je suis pas fâché. j'ai juste... attendu. on la reprend?",
+      classValley: (lit) =>
+        lit <= 1
+          ? "toute cette vallée est sombre. tu es le premier ici. quelqu'un doit commencer à l'allumer."
+          : `vous êtes ${lit} à allumer cette vallée. elle est moins sombre qu'avant. ...j'ai remarqué. c'est tout.`,
     },
   },
 };
@@ -624,6 +628,9 @@ export function frStorybook(big: boolean): FrenchStyle {
         overdue: big
           ? "Celle-ci était à rendre et on l'a pas finie. J'ai attendu et attendu dans le noir! On la fait maintenant? S'il te plaît?"
           : "celle-ci était à rendre et on l'a jamais finie. je suis resté dans le noir à t'attendre. pas fâché! juste... on la reprend?",
+        classValley: big
+          ? (lit) => (lit <= 1 ? "Cette vallée est à toi! Apprends-moi et elle s'illumine!" : `Vous êtes ${lit} amis à illuminer cette vallée ensemble! Regarde comme c'est brillant!`)
+          : (lit) => (lit <= 1 ? "illumine cette vallée! apprends-moi et regarde!" : `vous êtes ${lit} à illuminer cette vallée ensemble!`),
       },
     },
   };

@@ -33,6 +33,9 @@ export interface StudentHome {
   /** the NAME of the last concept this student fully taught Gloam, so Gloam greets them remembering it on the
    *  home screen (a hand-written line only — never sent to the AI). null until they've lit their first idea. */
   lastConcept: string | null;
+  /** the shared class valley: how much light the WHOLE class has brought to this world together. Counts only —
+   *  never a nickname — so it stays privacy-safe. `lit` = how many classmates have taught Gloam at least one idea. */
+  classLight: { ideas: number; classmates: number; lit: number };
 }
 
 /** Everything on a student's home page ("your Gloam") */
@@ -58,6 +61,22 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
     return [{ id: lesson.id, title: lesson.title, ideas: lesson.concepts.length, lit: lesson.concepts.filter((x) => u[x.id] === 3).length, finished: !!mine?.finishedAt, started: !!mine, dueAt: a.dueAt }];
   });
 
+  // the shared class valley: tally the light the whole class has brought in (counts only, no nicknames).
+  const classSessions = await db
+    .select({ studentId: teachSessions.studentId, understanding: teachSessions.understanding })
+    .from(teachSessions)
+    .where(eq(teachSessions.classId, c.id))
+    .all();
+  const litBy = new Set<string>();
+  let classIdeas = 0;
+  for (const cs of classSessions) {
+    const n = Object.values(cs.understanding ?? {}).filter((v) => v === 3).length;
+    classIdeas += n;
+    if (n > 0) litBy.add(cs.studentId);
+  }
+  const roster = await db.select({ id: students.id }).from(students).where(eq(students.classId, c.id)).all();
+  const classLight = { ideas: classIdeas, classmates: roster.length, lit: litBy.size };
+
   const journal = sessions.flatMap((x) => {
     const lesson = found.get(x.lessonId);
     if (!lesson) return [];
@@ -70,6 +89,7 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
     moths: g?.moths ?? [],
     keepsakes: g?.keepsakes ?? [],
     lastConcept: g?.lastLitConcept ?? null,
+    classLight,
     nickname: s.nickname,
     className: c.name,
     ageStyle: styleForGrade(c.grade).id,

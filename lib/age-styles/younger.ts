@@ -195,6 +195,9 @@ const storybookCopy = (big: boolean): AgeStyle["copy"] => ({
     overdue: big
       ? "This one was due and we didn't finish it. I waited and waited in the dark! Can we do it now? Please?"
       : "this one was due and we never finished it. i've been sitting in the dark waiting for you. not mad! just... come back to it?",
+    classValley: big
+      ? (lit) => (lit <= 1 ? "This valley is yours to light up! Teach me and it glows!" : `${lit} friends are lighting up this valley together! Look how bright!`)
+      : (lit) => (lit <= 1 ? "light up this valley! teach me and watch!" : `${lit} friends are lighting this valley with you!`),
   },
 });
 

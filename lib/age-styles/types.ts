@@ -217,6 +217,9 @@ export interface HomeCopy {
   helloMemory?: (nickname: string, last: string) => string;
   /** Gloam's gentle line when a lesson's deadline has passed and it isn't finished: it misses them, no shame */
   overdue: string;
+  /** the shared class valley: a quiet line that the whole class is lighting this one world together. `lit` =
+   *  how many classmates (incl. them) have taught Gloam at least one idea. Counts only — never a nickname. */
+  classValley: (lit: number) => string;
 }
 
 export interface AgeStyle {
