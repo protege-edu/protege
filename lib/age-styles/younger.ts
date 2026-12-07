@@ -198,6 +198,11 @@ const storybookCopy = (big: boolean): AgeStyle["copy"] => ({
     classValley: big
       ? (lit) => (lit <= 1 ? "This valley is yours to light up! Teach me and it glows!" : `${lit} friends are lighting up this valley together! Look how bright!`)
       : (lit) => (lit <= 1 ? "light up this valley! teach me and watch!" : `${lit} friends are lighting this valley with you!`),
+    classQuestTitle: big ? "Your class's valley" : "your class's valley",
+    classChapters: ["First spark", "Little fires", "The glowing path", "The valley wakes up", "Sunrise!", "The whole valley shines"],
+    classChapterUnlocked: big
+      ? (name) => `Your class lit a new part of the valley together — ${name}! We did it!`
+      : (name) => `your class lit up ${name.toLowerCase()} together! we did it!`,
   },
 });
 

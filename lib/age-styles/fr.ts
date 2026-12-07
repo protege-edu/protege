@@ -362,6 +362,9 @@ export const frSenior: FrenchStyle = {
         lit <= 1
           ? "toute cette vallée est sombre. tu es le premier ici. quelqu'un doit commencer à l'allumer."
           : `vous êtes ${lit} à allumer cette vallée. elle est moins sombre qu'avant. ...j'ai remarqué. c'est tout.`,
+      classQuestTitle: "La vallée de ta classe",
+      classChapters: ["La première étincelle", "Des braises dans le noir", "Le sentier se souvient", "La vallée s'éveille", "L'aube sur la crête", "La longue nuit se lève"],
+      classChapterUnlocked: (name) => `ta classe vient d'allumer une nouvelle partie de la vallée, ensemble — ${name.toLowerCase()}. hein. c'est vous qui avez fait ça. vous tous.`,
     },
   },
 };
@@ -631,6 +634,11 @@ export function frStorybook(big: boolean): FrenchStyle {
         classValley: big
           ? (lit) => (lit <= 1 ? "Cette vallée est à toi! Apprends-moi et elle s'illumine!" : `Vous êtes ${lit} amis à illuminer cette vallée ensemble! Regarde comme c'est brillant!`)
           : (lit) => (lit <= 1 ? "illumine cette vallée! apprends-moi et regarde!" : `vous êtes ${lit} à illuminer cette vallée ensemble!`),
+        classQuestTitle: big ? "La vallée de ta classe" : "la vallée de ta classe",
+        classChapters: ["Première étincelle", "Petits feux", "Le sentier qui brille", "La vallée se réveille", "Le lever du soleil!", "Toute la vallée brille"],
+        classChapterUnlocked: big
+          ? (name) => `Ta classe a allumé une nouvelle partie de la vallée ensemble — ${name}! On a réussi!`
+          : (name) => `ta classe a allumé ${name.toLowerCase()} ensemble! on a réussi!`,
       },
     },
   };
