@@ -94,8 +94,8 @@ readers. See [accessibility](docs/board/accessibility.md).
 
 - **Students:** a nickname, a scrambled picture key, what they write to Gloam, and Gloam's estimate of each
   idea (not a mark: teachers can correct it). No real names, emails, birthdays or photos.
-- **Where it lives:** in Protégé's online database (Turso). The app runs on Vercel. Both are in the United
-  States.
+- **Where it lives:** in Protégé's online database (Turso), and the app runs on Vercel — both in Canada.
+  (Gloam's AI, Claude, runs in the US; see below.)
 - **What goes to Claude:** the lesson, Gloam's instructions, and what the student wrote, with the last few
   messages of that conversation. Never their nickname or anything else about who they are. Anthropic doesn't
   use it to train its AI.
@@ -179,8 +179,8 @@ Protégé is two free services and one paid one. Accounts on all of them must be
 | The database | [Turso](https://turso.tech) | free (5 GB) |
 | Gloam's brain | [Claude API](https://console.anthropic.com) | about 11 cents per class |
 
-1. **Turso:** create a database named `protege` near your schools (e.g. AWS US East). Copy its URL
-   (`libsql://…`) and make a **Read & Write** token.
+1. **Turso:** create a database named `protege` in a Canada location (`yul`/Montreal, to sit beside the app).
+   Copy its URL (`libsql://…`) and make a **Read & Write** token.
 2. **Claude:** in the Anthropic Console, make an API key, and set a monthly spending limit.
 3. **Vercel:** **Add New → Project**, import this repository, then under **Settings → Environments →
    Production → Environment Variables** add:
