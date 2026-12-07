@@ -211,6 +211,10 @@ export interface HomeCopy {
   paused: string;
   /** Gloam greets the student (picked by the level, no randomness) */
   hello: (nickname: string) => string[];
+  /** Gloam greets them REMEMBERING the last idea they taught it — the re-entry hook that makes it feel like a
+   *  companion with history. Optional: styles without it fall back to `hello`. `last` is a concept NAME only,
+   *  never anything personal, and this is a hand-written line — never sent to the AI. */
+  helloMemory?: (nickname: string, last: string) => string;
   /** Gloam's gentle line when a lesson's deadline has passed and it isn't finished: it misses them, no shame */
   overdue: string;
 }
