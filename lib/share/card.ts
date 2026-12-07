@@ -1,0 +1,195 @@
+// The "My Gloam" card: a shareable portrait of your Gloam and what you made it — the one artifact that leaves
+// the app and brings a friend back (bet #3). Drawn with the Canvas 2D API (no dependencies), so it exports as a
+// PNG and shares anywhere. A night valley, your Gloam glowing in it, the title it calls you, and what you taught.
+
+export interface CardData {
+  nickname: string;
+  level: number;
+  /** the title Gloam calls you (null before the first idea) */
+  title: string | null;
+  callsMeLabel: string;
+  taughtLabel: string;
+  /** the ideas to show off (newest/clearest first); we draw up to 5 */
+  ideas: string[];
+  /** where a friend goes to get their own — printed on the card so it can spread */
+  url: string;
+  tone: "light" | "dark";
+  /** real font-family strings read from the live page, so the card wears the app's type */
+  fonts: { display: string; body: string };
+}
+
+function loadImg(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/** Draw the card into `canvas`. Returns once images are loaded and the frame is painted. */
+export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, bodySrc: string, lanternSrc: string): Promise<void> {
+  const W = 1080;
+  const H = 1350; // a clean 4:5 share portrait
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const dark = data.tone !== "light";
+
+  // ---- sky ----
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  if (dark) {
+    sky.addColorStop(0, "#0a0a1c");
+    sky.addColorStop(0.5, "#141033");
+    sky.addColorStop(1, "#0b0a18");
+  } else {
+    sky.addColorStop(0, "#1a2540");
+    sky.addColorStop(0.55, "#394b73");
+    sky.addColorStop(1, "#6a5a7a");
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // ---- stars (a steady scatter, seeded so the card is the same each time) ----
+  let seed = 1337;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  ctx.save();
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * W;
+    const y = rnd() * H * 0.62;
+    const r = rnd() * 1.8 + 0.4;
+    ctx.globalAlpha = 0.25 + rnd() * 0.6;
+    ctx.fillStyle = "#fef7e0";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // ---- ground silhouette ----
+  const groundY = H * 0.5;
+  ctx.fillStyle = dark ? "#07060f" : "#241f33";
+  ctx.beginPath();
+  ctx.moveTo(0, groundY + 40);
+  for (let x = 0; x <= W; x += 60) {
+    const h = Math.sin(x * 0.012) * 26 + Math.sin(x * 0.03 + 2) * 14;
+    ctx.lineTo(x, groundY + 40 - h);
+  }
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // ---- Gloam: a warm glow + the painted body + its lantern light ----
+  const body = await loadImg(bodySrc);
+  const lantern = await loadImg(lanternSrc);
+  const cx = W / 2;
+  const cy = groundY - 16;
+  // the lantern glow (gold = understanding; here it's the Gloam you grew)
+  const glow = ctx.createRadialGradient(cx, cy - 60, 10, cx, cy - 60, 300);
+  glow.addColorStop(0, "rgba(255,214,130,0.55)");
+  glow.addColorStop(0.4, "rgba(255,196,110,0.22)");
+  glow.addColorStop(1, "rgba(255,196,110,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - 340, cy - 380, 680, 680);
+  if (body) {
+    const bh = 360;
+    const bw = (body.width / body.height) * bh;
+    ctx.drawImage(body, cx - bw / 2, cy - bh, bw, bh);
+    if (lantern) {
+      const lh = bh * 0.3;
+      const lw = (lantern.width / lantern.height) * lh;
+      ctx.drawImage(lantern, cx - lw / 2 + bw * 0.22, cy - bh - lh * 0.35, lw, lh);
+    }
+  }
+
+  // ---- a soft panel behind the words ----
+  const panelY = H * 0.53;
+  const panel = ctx.createLinearGradient(0, panelY - 40, 0, H);
+  panel.addColorStop(0, "rgba(10,9,20,0)");
+  panel.addColorStop(0.18, "rgba(10,9,20,0.78)");
+  panel.addColorStop(1, "rgba(10,9,20,0.95)");
+  ctx.fillStyle = panel;
+  ctx.fillRect(0, panelY - 40, W, H - panelY + 40);
+
+  // ---- words (a running cursor, so nothing ever collides, and ideas are capped to what fits) ----
+  ctx.textAlign = "center";
+  const gold = "#ffd27a";
+  const ink = "#f1ecdf";
+  const dim = "#a9a2c0";
+  const footerY = H - 48;
+  let y = panelY + 58;
+
+  // headline: "{nickname} & Gloam"
+  ctx.fillStyle = ink;
+  ctx.font = `700 72px ${data.fonts.display}`;
+  ctx.fillText(`${data.nickname} & Gloam`, cx, y);
+  y += 54;
+
+  // level, in gold (understanding)
+  ctx.fillStyle = gold;
+  ctx.font = `700 32px ${data.fonts.body}`;
+  ctx.fillText(`level ${data.level}`, cx, y);
+  y += 64;
+
+  // the title Gloam calls you
+  if (data.title) {
+    ctx.fillStyle = dim;
+    ctx.font = `700 24px ${data.fonts.body}`;
+    ctx.fillText(data.callsMeLabel.toUpperCase(), cx, y);
+    y += 50;
+    ctx.fillStyle = ink;
+    ctx.font = `italic 700 44px ${data.fonts.display}`;
+    const lines = wrapCenter(ctx, data.title, cx, y, W - 180, 48);
+    y += lines * 48 + 42;
+  }
+
+  // what you taught — a column of ideas, capped to what fits above the footer
+  const room = Math.max(0, footerY - 36 - (y + 44));
+  const maxIdeas = Math.min(5, Math.floor(room / 42) + 1);
+  const ideas = data.ideas.filter(Boolean).slice(0, Math.max(0, maxIdeas));
+  if (ideas.length) {
+    ctx.fillStyle = dim;
+    ctx.font = `700 24px ${data.fonts.body}`;
+    ctx.fillText(data.taughtLabel.toUpperCase(), cx, y);
+    y += 46;
+    ctx.fillStyle = ink;
+    ctx.font = `400 30px ${data.fonts.body}`;
+    for (const idea of ideas) {
+      wrapCenter(ctx, `✦ ${idea}`, cx, y, W - 140, 38, 1);
+      y += 42;
+    }
+  }
+
+  // ---- footer: where a friend gets their own ----
+  ctx.fillStyle = dim;
+  ctx.font = `700 26px ${data.fonts.body}`;
+  ctx.fillText(data.url, cx, footerY);
+}
+
+/** Centre-wrap a short string to at most `maxLines`, so a long title or idea never spills off the card.
+ *  Returns how many lines were drawn (so the caller can advance its cursor). */
+function wrapCenter(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, maxW: number, lineH: number, maxLines = 2): number {
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = w;
+    } else line = test;
+  }
+  if (line) lines.push(line);
+  let shown = lines.slice(0, maxLines);
+  // if we clipped, trim the last shown line with an ellipsis so it reads as "there's more"
+  if (lines.length > maxLines && shown.length) {
+    let last = shown[shown.length - 1];
+    while (last.length > 1 && ctx.measureText(`${last}…`).width > maxW) last = last.slice(0, -1);
+    shown = [...shown.slice(0, -1), `${last}…`];
+  }
+  shown.forEach((l, i) => ctx.fillText(l, cx, y + i * lineH));
+  return shown.length;
+}

@@ -210,6 +210,10 @@ const storybookCopy = (big: boolean): AgeStyle["copy"] => ({
     titleEarned: big
       ? (name) => `Gloam calls you "${name}" now! That's a big deal!`
       : (name) => `gloam calls you "${name}" now! whoa!`,
+    cardButton: big ? "My Gloam card" : "my Gloam card",
+    cardCallsMe: big ? "Gloam calls me" : "Gloam calls me",
+    cardTaught: big ? "I taught Gloam" : "I taught Gloam",
+    cardSave: big ? "save / share" : "save / share",
   },
 });
 
