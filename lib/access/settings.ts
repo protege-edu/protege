@@ -39,7 +39,8 @@ export function defaultAccess(style: Pick<AgeStyle, "input">): Access {
     contrast: false,
     reading: "normal",
     calm: false,
-    sound: false,
+    // sound on by default — Gloam has a voice and the world has a feel; a teacher can turn it off per class/student
+    sound: true,
   };
 }
 

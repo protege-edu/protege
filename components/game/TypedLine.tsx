@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 
 /**
@@ -9,13 +9,20 @@ import { useCalmMotion } from "@/lib/useCalmMotion";
  * Shantell Sans bounces; Recursive (high school) gets looser and heavier when Gloam is thrilled and leans
  * when it's sheepish or unimpressed. The CSS for the age style decides which axes apply.
  */
-export function TypedLine({ text, shape, animate, className = "" }: { text: string; shape: number; animate: boolean; className?: string }) {
+export function TypedLine({ text, shape, animate, onBlip, className = "" }: { text: string; shape: number; animate: boolean; onBlip?: () => void; className?: string }) {
   const calm = useCalmMotion();
   const play = animate && !calm;
   const [shown, setShown] = useState(play ? 0 : text.length);
+  // Gloam's voice: a blip every few spoken characters (skip spaces/punctuation), so a line chatters, not machine-guns
+  const spoken = useRef(0);
+  const blipRef = useRef(onBlip);
+  useEffect(() => {
+    blipRef.current = onBlip;
+  }, [onBlip]);
 
   useEffect(() => {
     if (!play) return;
+    spoken.current = 0;
     // Count up from wherever we are, so clicking to skip doesn't get undone by the next tick
     const t = setInterval(() => {
       setShown((prev) => {
@@ -26,6 +33,18 @@ export function TypedLine({ text, shape, animate, className = "" }: { text: stri
     }, 24);
     return () => clearInterval(t);
   }, [text, play]);
+
+  // Gloam's voice: a soft blip as each new spoken character appears (reacts to `shown`, never the typing loop)
+  useEffect(() => {
+    if (!play || shown <= 0 || shown > text.length) return;
+    const ch = text[shown - 1];
+    if (blipRef.current && ch && /[\p{L}\p{N}]/u.test(ch)) {
+      if (spoken.current % 3 === 0) blipRef.current();
+      spoken.current++;
+    }
+    // intentionally only on newly-revealed characters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
 
   const t = (Math.max(-40, Math.min(100, shape)) + 40) / 140;
   const done = shown >= text.length;
