@@ -381,6 +381,14 @@ export const frSenior: FrenchStyle = {
       cardCallsMe: "Gloam m'appelle",
       cardTaught: "J'ai appris à Gloam",
       cardSave: "enregistrer / partager",
+      mark: {
+        title: "Ta marque sur Gloam",
+        called: "Gloam t'a appelé",
+        next: (n) => (n === 1 ? "encore 1 idée et Gloam décide comment t'appeler ensuite." : `encore ${n} idées et Gloam décide comment t'appeler ensuite.`),
+        ideas: "idées apprises",
+        lessons: "leçons",
+        keepsakes: "souvenirs",
+      },
     },
   },
 };
@@ -666,6 +674,16 @@ export function frStorybook(big: boolean): FrenchStyle {
         cardCallsMe: "Gloam m'appelle",
         cardTaught: "J'ai appris à Gloam",
         cardSave: big ? "enregistrer / partager" : "enregistrer / partager",
+        mark: {
+          title: big ? "Ta marque sur Gloam" : "ta marque sur Gloam",
+          called: "Gloam t'a appelé",
+          next: big
+            ? (n) => (n === 1 ? "encore 1 idée et Gloam te choisit un nouveau nom!" : `encore ${n} idées et Gloam te choisit un nouveau nom!`)
+            : (n) => (n === 1 ? "encore 1 idée et gloam te donne un nouveau nom!" : `encore ${n} idées et gloam te donne un nouveau nom!`),
+          ideas: "idées apprises",
+          lessons: "leçons",
+          keepsakes: "souvenirs",
+        },
       },
     },
   };
