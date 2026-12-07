@@ -365,6 +365,18 @@ export const frSenior: FrenchStyle = {
       classQuestTitle: "La vallée de ta classe",
       classChapters: ["La première étincelle", "Des braises dans le noir", "Le sentier se souvient", "La vallée s'éveille", "L'aube sur la crête", "La longue nuit se lève"],
       classChapterUnlocked: (name) => `ta classe vient d'allumer une nouvelle partie de la vallée, ensemble — ${name.toLowerCase()}. hein. c'est vous qui avez fait ça. vous tous.`,
+      titleIntro: "Gloam t'appelle",
+      titles: [
+        "une voix en qui il croit à moitié",
+        "quelqu'un qui explique pour vrai",
+        "son prof (c'est lui qui l'a dit. pas moi.)",
+        "celui qu'il écoute",
+        "son mentor",
+        "la raison pour laquelle il a bien tourné",
+        "sa personne",
+        "une légende (il niera avoir dit ça)",
+      ],
+      titleEarned: (name) => `...gloam a commencé à t'appeler « ${name} ». il voulait pas le dire tout haut. il le reprend pas non plus.`,
     },
   },
 };
@@ -639,6 +651,13 @@ export function frStorybook(big: boolean): FrenchStyle {
         classChapterUnlocked: big
           ? (name) => `Ta classe a allumé une nouvelle partie de la vallée ensemble — ${name}! On a réussi!`
           : (name) => `ta classe a allumé ${name.toLowerCase()} ensemble! on a réussi!`,
+        titleIntro: "Gloam t'appelle",
+        titles: big
+          ? ["un nouvel ami", "quelqu'un qui explique bien", "le prof de Gloam!", "celui que Gloam écoute", "le héros de Gloam", "le MEILLEUR prof", "la personne préférée de Gloam", "une LÉGENDE!"]
+          : ["un nouvel ami", "quelqu'un qui explique très bien", "le prof de Gloam!", "celui que Gloam écoute", "le héros de Gloam", "le meilleur prof au monde", "la personne préférée de Gloam", "une LÉGENDE"],
+        titleEarned: big
+          ? (name) => `Gloam t'appelle « ${name} » maintenant! C'est énorme!`
+          : (name) => `gloam t'appelle « ${name} » maintenant! wow!`,
       },
     },
   };

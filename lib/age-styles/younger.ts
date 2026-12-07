@@ -203,6 +203,13 @@ const storybookCopy = (big: boolean): AgeStyle["copy"] => ({
     classChapterUnlocked: big
       ? (name) => `Your class lit a new part of the valley together — ${name}! We did it!`
       : (name) => `your class lit up ${name.toLowerCase()} together! we did it!`,
+    titleIntro: big ? "Gloam calls you" : "Gloam calls you",
+    titles: big
+      ? ["a new friend", "a good explainer", "Gloam's teacher!", "the one Gloam listens to", "Gloam's hero", "the BEST teacher", "Gloam's favourite person", "a LEGEND!"]
+      : ["a new friend", "a really good explainer", "Gloam's teacher!", "the one Gloam listens to", "Gloam's hero", "the best teacher ever", "Gloam's favourite person", "a LEGEND"],
+    titleEarned: big
+      ? (name) => `Gloam calls you "${name}" now! That's a big deal!`
+      : (name) => `gloam calls you "${name}" now! whoa!`,
   },
 });
 
