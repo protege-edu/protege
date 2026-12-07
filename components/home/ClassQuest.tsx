@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { AgeStyle } from "@/lib/age-styles";
 import { classQuest } from "@/lib/class/chapters";
+import { useAccess } from "@/lib/access/store";
+import { levelUp as fanfare } from "@/lib/sound";
 
 /**
  * The shared class valley as a story the class writes together: a trail of lantern-chapters the class lights
@@ -16,6 +18,7 @@ export function ClassQuest({ style, ideas, lit, classmates, calm }: { style: Age
   const quest = classQuest(ideas);
   const names = t.classChapters;
   const current = quest.current;
+  const sound = useAccess(style).sound;
 
   // celebrate only a chapter the class has newly crossed since this student last looked (per device, no nagging)
   const [celebrate, setCelebrate] = useState<string | null>(null);
@@ -24,10 +27,13 @@ export function ClassQuest({ style, ideas, lit, classmates, calm }: { style: Age
     const key = "protege.class.chapter";
     const seen = Number(localStorage.getItem(key) ?? "-1");
     if (current > seen) {
-      if (seen >= 0 && current >= 0) setCelebrate(names[current] ?? null);
+      if (seen >= 0 && current >= 0) {
+        setCelebrate(names[current] ?? null);
+        if (sound) fanfare();
+      }
       localStorage.setItem(key, String(current));
     }
-  }, [current, names]);
+  }, [current, names, sound]);
   /* eslint-enable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!celebrate) return;
