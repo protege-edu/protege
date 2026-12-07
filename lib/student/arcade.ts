@@ -9,16 +9,18 @@ import { charm } from "@/lib/arcade/charms";
  * The arcade economy, on the SAME one firefly jar a student fills by teaching Gloam (gloams.fireflies - spent).
  * Teaching is the ONLY source of light; the arcade only ever SPENDS it, so fun can never become its own fuel.
  *
- * - Games are WOKEN one at a time (never a lock on the whole arcade). A few starters are free from day one so a
- *   brand-new student always has something to play. The rest are dark corners of Gloam's valley that the
- *   student's teaching lights up — permanent once woken, never re-locked, never decaying, no FOMO timer.
+ * - Games are WOKEN one at a time (never a lock on the whole arcade). NO game is free — every one is a dark
+ *   corner of Gloam's valley that the student's teaching lights up. Entry games are cheap (the cheapest is
+ *   reachable after a little teaching), deeper/wilder ones cost more. Permanent once woken, never re-locked,
+ *   never decaying, no FOMO timer.
  * - Charms (lib/arcade/charms.ts) are anti-frustration power-ups, each tied to a concept the student taught
  *   (never pay-to-win; the arcade is single-player/co-op, so a charm never gives an edge over another kid).
  *
  * Spends use the same atomic conditional update as the stash buy, so two taps can't spend the same light twice.
  */
 
-/** the games open from day one (price 0), so the arcade is never a wall a new student hits before teaching */
+/** games open without spending light: none today (every game is earned). Kept as a derivation in case a free
+ *  game is ever added — currently always empty, so a signed-in student must wake every game by teaching. */
 export const STARTER_SLUGS = GAMES.filter((g) => g.price === 0).map((g) => g.slug);
 export const gamePrice = (slug: string): number | null => {
   const g = GAMES.find((x) => x.slug === slug);
@@ -28,7 +30,7 @@ export const gamePrice = (slug: string): number | null => {
 export interface ArcadeState {
   /** teaching-light in the jar right now (caught minus spent) — the same jar as the stash */
   jar: number;
-  /** slugs this student can play: the free starters plus every game they've woken with light */
+  /** slugs this student can play: every game they've woken with teaching-light */
   games: string[];
   /** charm ids this student has bought */
   charms: string[];
@@ -50,7 +52,7 @@ export async function arcadeOf(studentId: string): Promise<ArcadeState> {
 
 type BuyResult = { ok: true; arcade: ArcadeState } | { ok: false; error: string; arcade: ArcadeState };
 
-/** Wake (unlock) a game by spending teaching-light. Free starters and already-woken games just succeed. */
+/** Wake (unlock) a game by spending teaching-light. Already-woken games just succeed. */
 export async function wakeGame(studentId: string, slug: string): Promise<BuyResult> {
   const game = GAMES.find((x) => x.slug === slug);
   const state = await arcadeOf(studentId);
