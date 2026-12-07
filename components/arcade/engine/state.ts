@@ -200,6 +200,7 @@ export interface GameState {
   flash: number; // white screen flash 0..1
   dim: number; // world-gutter dim 0..1
   vignette: number; // elite-wave vignette 0..1
+  lastStand: number; // 0..1 eases in on your final lantern — a red heartbeat at the screen edges
   hitStop: number; // sim-pause timer
   slowmo: number; // slow-mo timer
 

@@ -151,7 +151,7 @@ export async function createGame(el: HTMLElement, emit: (e: HudEvent) => void, r
     lightPower: 0.05,
     bloomFilter: null,
     camX: ARENA.w / 2, camY: ARENA.h / 2, shake: 0, shakeDX: 0, shakeDY: 0,
-    flash: 0, dim: 0, vignette: 0, hitStop: 0, slowmo: 0,
+    flash: 0, dim: 0, vignette: 0, lastStand: 0, hitStop: 0, slowmo: 0,
     time: 0, spawnTimer: 0.5, running: false, paused: false, over: false, won: false,
     eliteDone: [false, false], bossSpawned: false,
     rng: Math.random,
@@ -250,6 +250,7 @@ export async function createGame(el: HTMLElement, emit: (e: HudEvent) => void, r
     g.rerollsLeft = 1;
     g.over = false;
     g.won = false;
+    g.lastStand = 0;
     g.boss.active = false;
     g.upg = initUpgrades();
     g.camX = g.gx;
@@ -313,6 +314,7 @@ export async function createGame(el: HTMLElement, emit: (e: HudEvent) => void, r
 
   let muted = false;
   let letterboxH = 0;
+  let prevLives = LIVES; // to catch the moment you drop to your last lantern
 
   const ticker = (tk: { deltaMS: number }) => {
     const wallDt = Math.min(0.05, tk.deltaMS / 1000);
@@ -394,6 +396,16 @@ export async function createGame(el: HTMLElement, emit: (e: HudEvent) => void, r
     const shy = (Math.random() - 0.5) * g.shake + g.shakeDY;
     worldRoot.position.set(VW / 2 - (g.camX + shx) * sc, VH / 2 - (g.camY + shy) * sc);
 
+    // ---- the last lantern: ease the danger state in on your final life, and announce it once ----
+    const inDanger = g.running && !g.over && !g.won && g.lives === 1;
+    g.lastStand += ((inDanger ? 1 : 0) - g.lastStand) * Math.min(1, wallDt * 3);
+    if (g.running && g.lives === 1 && prevLives > 1) {
+      g.emit({ t: "banner", text: "last lantern" });
+      g.flash = Math.max(g.flash, 0.3);
+      g.shake = Math.max(g.shake, 8);
+    }
+    prevLives = g.lives;
+
     // ---- overlay: flash, dim, vignette, letterbox ----
     gFlash.alpha = g.flash;
     // world dim + vignette drawn as a dark frame
@@ -405,6 +417,16 @@ export async function createGame(el: HTMLElement, emit: (e: HudEvent) => void, r
       gVignette.rect(0, VH - band, VW, band).fill({ color: 0x04060a, alpha: vig });
       gVignette.rect(0, 0, band, VH).fill({ color: 0x04060a, alpha: vig });
       gVignette.rect(VW - band, 0, band, VH).fill({ color: 0x04060a, alpha: vig });
+    }
+    // the last lantern: a red heartbeat breathing at the edges only (the middle stays clear to fight in)
+    if (g.lastStand > 0.02 && !g.reduced) {
+      const beat = 0.5 + 0.5 * Math.sin(performance.now() / 150);
+      const a = g.lastStand * (0.12 + beat * 0.16);
+      const band = Math.min(VW, VH) * 0.2;
+      gVignette.rect(0, 0, VW, band).fill({ color: 0xc41028, alpha: a });
+      gVignette.rect(0, VH - band, VW, band).fill({ color: 0xc41028, alpha: a });
+      gVignette.rect(0, 0, band, VH).fill({ color: 0xc41028, alpha: a });
+      gVignette.rect(VW - band, 0, band, VH).fill({ color: 0xc41028, alpha: a });
     }
     if (g.vignette > 0) g.vignette = Math.max(0, g.vignette - wallDt * 0.6);
 
