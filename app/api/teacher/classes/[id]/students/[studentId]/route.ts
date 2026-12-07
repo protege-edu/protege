@@ -7,7 +7,8 @@ import { messages, students } from "@/lib/db/schema";
 import { bad, notYours, requireTeacher } from "@/lib/teacher/api";
 import { studentAccessParts, updateAccommodations } from "@/lib/student/access";
 import { checkNickname } from "@/lib/student/auth";
-import { correctCandle, getClass, removeStudent, studentSessionId } from "@/lib/teacher/classes";
+import { correctCandle, getClass, removeStudent, studentSessionId, studentTimeline } from "@/lib/teacher/classes";
+import { getApprovedLesson } from "@/lib/teacher/lessons";
 import { logAccess } from "@/lib/privacy/log";
 
 const inClass = async (studentId: string, classId: string) => !!await db.select({ id: students.id }).from(students).where(and(eq(students.id, studentId), eq(students.classId, classId))).get();
@@ -23,10 +24,13 @@ export async function GET(request: Request, ctx: RouteContext<"/api/teacher/clas
   const access = { ...defaultAccess(styleForGrade(cls.grade)), ...((await studentAccessParts(studentId)).accommodations ?? {}) };
   const lessonId = new URL(request.url).searchParams.get("lesson") ?? "";
   const sessionId = await studentSessionId(id, studentId, lessonId);
-  if (!sessionId) return Response.json({ messages: [], access });
+  if (!sessionId) return Response.json({ messages: [], access, timeline: [] });
   await logAccess(me.id, "viewed-conversation", { classId: id, studentId });
   const rows = await db.select({ from: messages.from, text: messages.text }).from(messages).where(eq(messages.sessionId, sessionId)).orderBy(asc(messages.id)).all();
-  return Response.json({ messages: rows, access });
+  // how each concept's understanding grew over time — the competence timeline (proof of learning)
+  const lesson = lessonId ? await getApprovedLesson(lessonId) : null;
+  const timeline = lesson ? await studentTimeline(sessionId, lesson) : [];
+  return Response.json({ messages: rows, access, timeline });
 }
 
 const Change = z.union([
