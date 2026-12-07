@@ -157,6 +157,7 @@ export function ArcadeWorld() {
     if (!wallet) return;
     try {
       localStorage.setItem("protege.arcade.charms", JSON.stringify(wallet.signedIn ? wallet.charms : []));
+      localStorage.setItem("protege.arcade.lastConcept", (wallet.signedIn && wallet.lastConcept) || "");
     } catch {
       /* no storage */
     }

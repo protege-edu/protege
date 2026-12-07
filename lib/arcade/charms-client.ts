@@ -14,3 +14,13 @@ export function ownedCharms(): string[] {
 }
 
 export const hasCharm = (id: string): boolean => ownedCharms().includes(id);
+
+/** the last concept the student taught Gloam (cached by the arcade shelf), for the "Gloam's company" charm */
+export function arcadeLastConcept(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem("protege.arcade.lastConcept") || null;
+  } catch {
+    return null;
+  }
+}
