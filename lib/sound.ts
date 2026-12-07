@@ -37,6 +37,18 @@ export function pip() {
   tone(880, 0.07, 0.1, 0.05, "triangle");
 }
 
+/**
+ * Gloam's VOICE: one short, soft blip, played per few characters as a line types out — so Gloam chatters like
+ * it's talking, not beeping. `pitch` carries the mood (≈0.8 glum .. 1.4 thrilled); each blip wobbles a touch so
+ * a sentence sounds alive rather than monotone. Kept very quiet on purpose: it's a texture, never a nuisance.
+ */
+export function voice(pitch = 1) {
+  const base = 300 * Math.max(0.6, Math.min(1.7, pitch));
+  const f = base * (0.94 + Math.random() * 0.12);
+  tone(f, 0, 0.05, 0.02, "triangle");
+  tone(f * 2.02, 0, 0.035, 0.008, "sine");
+}
+
 /** A pre-verbal "oh—": a short, quiet upward swish the instant the judge sees progress, before Gloam has words */
 export function swish() {
   slide(430, 760, 0, 0.16, 0.045, "triangle");

@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { MicButton } from "@/components/access/MicButton";
 import { ReadAloudButton, useCanReadAloud } from "@/components/access/ReadAloud";
 import { POSES } from "@/components/gloam/poses";
+import { voice } from "@/lib/sound";
 import { EncounterCard } from "@/components/encounters/EncounterCard";
 import { InkButton } from "@/components/ui/InkButton";
 import { Sheet } from "@/components/ui/Sheet";
@@ -224,7 +225,15 @@ export function DialogueBand({
           </span>
         </p>
       ) : lastGloam?.kind === "gloam" ? (
-        <TypedLine key={lastGloam.id} text={lastGloam.text} shape={POSES[lastGloam.emotion].bounce} animate={lastGloam.fresh} className="text-md text-ink" />
+        <TypedLine
+          key={lastGloam.id}
+          text={lastGloam.text}
+          shape={POSES[lastGloam.emotion].bounce}
+          animate={lastGloam.fresh}
+          // Gloam's voice chatters as it talks, pitched by its mood (glum = low, thrilled = bright). Only if sound's on.
+          onBlip={access.sound ? () => voice(0.85 + ((Math.max(-40, Math.min(100, POSES[lastGloam.emotion].bounce)) + 40) / 140) * 0.6) : undefined}
+          className="text-md text-ink"
+        />
       ) : null}
       {/* read it to me, directly under the line it reads — clear of the lesson title at the top of a phone */}
       {showRead && s.status === "ready" && lastGloam?.kind === "gloam" && lastGloam.text && (
@@ -399,7 +408,8 @@ export function IntroBand({
   }, [i, steps, setEmotion]);
 
   // "Every line" read-aloud covers the intro too
-  const auto = useAccess(style).readAloud === "auto";
+  const access = useAccess(style);
+  const auto = access.readAloud === "auto";
   useEffect(() => {
     if (auto) readAloud(steps[i].text, style);
   }, [auto, i, steps, style]);
@@ -408,7 +418,14 @@ export function IntroBand({
     <SpeechPanel gloam={gloam} wide={wide} seed="intro">
       <div aria-live="polite" className="min-h-[4.2em]">
         <GloamName style={style} line={steps[i].text} />
-        <TypedLine key={i} text={steps[i].text} shape={POSES[steps[i].mood as keyof typeof POSES]?.bounce ?? 20} animate className="text-md text-ink" />
+        <TypedLine
+          key={i}
+          text={steps[i].text}
+          shape={POSES[steps[i].mood as keyof typeof POSES]?.bounce ?? 20}
+          animate
+          onBlip={access.sound ? () => voice(0.85 + ((Math.max(-40, Math.min(100, POSES[steps[i].mood as keyof typeof POSES]?.bounce ?? 20)) + 40) / 140) * 0.6) : undefined}
+          className="text-md text-ink"
+        />
       </div>
       <div className="mt-4 flex items-center gap-2">
         <InkButton ref={next} onClick={() => (last ? finishIntro() : setI(i + 1))}>
