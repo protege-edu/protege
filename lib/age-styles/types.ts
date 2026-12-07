@@ -239,6 +239,15 @@ export interface HomeCopy {
   cardCallsMe: string; // on the card, first-person: "Gloam calls me"
   cardTaught: string; // on the card: "I taught Gloam"
   cardSave: string; // the save/share action
+  /** the "Your mark on Gloam" trophy case: your title history, stats and keepsakes in one proud place */
+  mark: {
+    title: string; // "Your mark on Gloam"
+    called: string; // "Gloam has called you" (the title history)
+    next: (n: number) => string; // "N more ideas and Gloam decides what to call you next"
+    ideas: string; // stat label: "ideas taught"
+    lessons: string; // stat label: "lessons"
+    keepsakes: string; // stat label: "keepsakes"
+  };
 }
 
 export interface AgeStyle {

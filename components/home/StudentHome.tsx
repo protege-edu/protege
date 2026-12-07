@@ -6,6 +6,7 @@ import { MothBoard } from "./MothBoard";
 import { KeepsakeCord } from "./KeepsakeCord";
 import { ClassQuest } from "./ClassQuest";
 import { MarkOnGloam } from "./MarkOnGloam";
+import { MarkDetail } from "./MarkDetail";
 import { GloamCard } from "./GloamCard";
 import { useRem, useWordsTop } from "@/lib/useWordsTop";
 import { AnimatePresence, motion } from "motion/react";
@@ -38,6 +39,7 @@ export function StudentHome({ home }: { home: Home }) {
   const [wordsRef, wordsTop] = useWordsTop();
   const rem = useRem();
   const [journal, setJournal] = useState(false);
+  const [markOpen, setMarkOpen] = useState(false);
   const [showCard, setShowCard] = useState(false);
   const [mothsOpen, setMothsOpen] = useState(false);
   // Gloam's stash: what's bought and placed (it changes here, without a reload), and the newest, which drops in
@@ -169,7 +171,7 @@ export function StudentHome({ home }: { home: Home }) {
           </p>
           <p className="mt-1 max-w-[44ch] text-sm text-ink-dim">{t.levelHint}</p>
 
-          <MarkOnGloam style={style} taught={taught} calm={calm} />
+          <MarkOnGloam style={style} taught={taught} calm={calm} onOpen={() => setMarkOpen(true)} />
 
           {home.classLight.classmates >= 2 && (
             <ClassQuest style={style} ideas={home.classLight.ideas} lit={home.classLight.lit} classmates={home.classLight.classmates} calm={calm} />
@@ -255,6 +257,7 @@ export function StudentHome({ home }: { home: Home }) {
       </main>
 
       <AnimatePresence>{journal && <Journal key="journal" home={home} onClose={() => setJournal(false)} />}</AnimatePresence>
+      <AnimatePresence>{markOpen && <MarkDetail key="mark" home={home} taught={taught} onClose={() => setMarkOpen(false)} onOpenCard={() => { setMarkOpen(false); setShowCard(true); }} />}</AnimatePresence>
       <AnimatePresence>{showCard && <GloamCard key="card" style={style} home={home} taught={taught} onClose={() => setShowCard(false)} />}</AnimatePresence>
       <AnimatePresence>{mothsOpen && <MothBoard key="moths" moths={home.moths} lowercase={style.voice.lowercase} onClose={() => setMothsOpen(false)} />}</AnimatePresence>
       <AnimatePresence>

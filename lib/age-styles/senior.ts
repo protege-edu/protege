@@ -410,6 +410,14 @@ export const senior: AgeStyle = {
       cardCallsMe: "Gloam calls me",
       cardTaught: "I taught Gloam",
       cardSave: "save / share",
+      mark: {
+        title: "Your mark on Gloam",
+        called: "Gloam has called you",
+        next: (n) => (n === 1 ? "1 more idea and Gloam decides what to call you next." : `${n} more ideas and Gloam decides what to call you next.`),
+        ideas: "ideas taught",
+        lessons: "lessons",
+        keepsakes: "keepsakes",
+      },
     },
   },
 

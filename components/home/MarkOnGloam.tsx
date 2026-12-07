@@ -11,7 +11,7 @@ import { titleFor } from "@/lib/companion/titles";
  * no nagging). Gold is reserved for understanding itself, so the title wears the voice font and plain ink — the
  * pride is in the words, not decoration.
  */
-export function MarkOnGloam({ style, taught, calm }: { style: AgeStyle; taught: number; calm: boolean }) {
+export function MarkOnGloam({ style, taught, calm, onOpen }: { style: AgeStyle; taught: number; calm: boolean; onOpen?: () => void }) {
   const t = style.copy.home;
   const title = titleFor(taught);
   const idx = title.index;
@@ -36,8 +36,8 @@ export function MarkOnGloam({ style, taught, calm }: { style: AgeStyle; taught: 
   if (idx < 0) return null;
   const name = t.titles[idx] ?? "";
 
-  return (
-    <div className="mt-3">
+  const badge = (
+    <>
       <p className="text-xs font-bold tracking-wide text-ink-dim">{t.titleIntro}</p>
       <motion.p
         key={name}
@@ -48,6 +48,19 @@ export function MarkOnGloam({ style, taught, calm }: { style: AgeStyle; taught: 
       >
         {name}
       </motion.p>
+    </>
+  );
+
+  return (
+    <div className="mt-3">
+      {onOpen ? (
+        <button onClick={onOpen} className="group -mx-2 rounded-lg px-2 py-1 text-left transition hover:bg-[rgb(var(--t-line)/0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]">
+          {badge}
+          <span className="mt-0.5 block text-xs text-ink-dim/70 transition group-hover:text-ink-dim">{t.mark.title.toLowerCase()} →</span>
+        </button>
+      ) : (
+        badge
+      )}
       <AnimatePresence>
         {celebrate && (
           <motion.p
