@@ -154,6 +154,11 @@ export function DialogueBand({
   const lang = style.language ?? "en";
   const voiceReady = useVoiceReady(lang);
   const showMic = access.voice && voiceReady === true;
+  // read-aloud lives UNDER Gloam's line (not above it): on a phone the band grows up from the bottom, and a
+  // top-aligned button rode up into the lesson title in the TopBar. Below the line, it's always clear of it.
+  const canRead = useCanReadAloud(lang);
+  const showRead = access.readAloud !== "off" && canRead;
+  useEffect(() => () => stopReading(), []);
   // the little kids' mic is big and comes first: talking is their main way in
   const bigMic = style.id === "little";
   const heard = (text: string) => {
@@ -194,7 +199,8 @@ export function DialogueBand({
 
   const speech = (
     <div aria-live="polite">
-      <GloamName style={style} line={s.status === "ready" && lastGloam?.kind === "gloam" ? lastGloam.text : undefined} />
+      {/* screen readers hear who's speaking before the line; the visible "read it to me" sits under the line */}
+      <span className="sr-only">{style.copy.gloamName}: </span>
       {s.status === "paused" ? (
         <div role="status">
           <p className="text-sm font-bold text-ink">{style.copy.home.paused}</p>
@@ -220,6 +226,12 @@ export function DialogueBand({
       ) : lastGloam?.kind === "gloam" ? (
         <TypedLine key={lastGloam.id} text={lastGloam.text} shape={POSES[lastGloam.emotion].bounce} animate={lastGloam.fresh} className="text-md text-ink" />
       ) : null}
+      {/* read it to me, directly under the line it reads — clear of the lesson title at the top of a phone */}
+      {showRead && s.status === "ready" && lastGloam?.kind === "gloam" && lastGloam.text && (
+        <div className="mt-0.5 flex justify-end">
+          <ReadAloudButton style={style} text={lastGloam.text} />
+        </div>
+      )}
       {/* what you just said, tucked under Gloam's line like a note */}
       <AnimatePresence initial={false}>
         {studentAfterGloam && lastStudent?.kind === "student" && (
