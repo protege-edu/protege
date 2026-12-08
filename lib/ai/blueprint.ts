@@ -34,6 +34,9 @@ const ConceptLines = z.object({
     gotIt: z.string().min(3).max(300),
   }),
   questions: z.array(z.string().min(5).max(200)).min(2).max(4),
+  // the NAMED misconceptions for the teacher's diagnostic: 2-4 specific common wrong beliefs for this idea, each
+  // a short teacher-facing label + the belief in a student's voice. Drives the "N students confuse X" read.
+  misconceptions: z.array(z.object({ label: z.string().min(3).max(50), belief: z.string().min(5).max(200) })).min(2).max(4),
   // the adaptive ladder (R7): a smaller rung for a struggling kid, a deeper one for a flying kid
   scaffold: z.string().min(5).max(200),
   spar: z.string().min(5).max(200),
@@ -147,7 +150,7 @@ export async function draftBlueprint(opts: { source: string; grade: number; titl
     while (ids.has(id)) id = `${id}-${i}`;
     ids.add(id);
     const prompt = conceptPrompt({ style, lessonTitle: outline.title, name: c.name, truth: c.truth, misconception: c.misconception, otherIdeas: outline.concepts.filter((o) => o !== c).map((o) => o.name) });
-    const vetLines = (l: z.infer<typeof ConceptLines>) => unsafe([...Object.values(l.beliefs), ...l.questions, l.scaffold, l.spar]);
+    const vetLines = (l: z.infer<typeof ConceptLines>) => unsafe([...Object.values(l.beliefs), ...l.questions, l.scaffold, l.spar, ...l.misconceptions.map((m) => m.belief)]);
     let lines = await ask("concept", ConceptLines, prompt, 3, vetLines);
     // Gloam starts with the wrong idea and ends with the true one. Check it, and redo it if it's backwards.
     const checkStages = () => ask("belief_check", BeliefCheck, beliefCheckPrompt({ truth: c.truth, misconception: c.misconception, ...lines.beliefs }), 2).catch(() => null);
@@ -179,6 +182,16 @@ export async function draftBlueprint(opts: { source: string; grade: number; titl
       misconception: c.misconception,
       beliefs: [lines.beliefs.wrong, lines.beliefs.doubting, lines.beliefs.almost, lines.beliefs.gotIt],
       questions: lines.questions,
+      // named misconceptions with unique ids (slug of the label), for the teacher's diagnostic read
+      misconceptions: (() => {
+        const seen = new Set<string>();
+        return lines.misconceptions.map((m, k) => {
+          let mid = slug(m.label) || `m${k + 1}`;
+          while (seen.has(mid)) mid = `${mid}-${k}`;
+          seen.add(mid);
+          return { id: mid, label: m.label, belief: m.belief };
+        });
+      })(),
       scaffold: lines.scaffold,
       spar: lines.spar,
       // Answer words are matched exactly, so a long phrase protects nothing: keep the short ones

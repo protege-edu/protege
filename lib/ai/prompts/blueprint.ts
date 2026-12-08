@@ -75,6 +75,9 @@ For ONE idea in the lesson "${opts.lessonTitle}", return JSON:
    [0] and [1] are neutral (they do NOT mention the answer at all), [2] is more specific. Never answer them.
    Gloam asks them while it STILL believes the wrong idea. A question must never contain the answer,
    and never say or hint that Gloam's idea is wrong (so never "why is it NOT ...?").
+- misconceptions: 2 to 4 of the SPECIFIC common wrong beliefs a real student might hold about THIS idea (include the WRONG IDEA given as one). Each has:
+   label: a short teacher-facing name, 2 to 5 words (like "weather vs climate" or "closer = summer") — this is what the teacher's dashboard shows kids "confuse"
+   belief: that wrong belief stated plainly in a student's own voice (one sentence)
 - scaffold: ONE much smaller, concrete question in Gloam's voice for a student who is STRUGGLING with this idea:
    the smallest honest first step, no jargon, about ONE tiny concrete piece (often a yes/or question). Still must
    NOT contain or hint the answer, and never say Gloam's idea is wrong.
