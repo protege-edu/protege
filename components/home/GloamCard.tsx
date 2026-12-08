@@ -51,7 +51,7 @@ export function GloamCard({ style, home, taught, onClose }: { style: AgeStyle; h
         tone: style.look.tone,
         fonts: { display, body },
       };
-      await drawGloamCard(canvas, data, style.look.rig?.body.src ?? "", style.look.rig?.lantern.lit ?? "");
+      await drawGloamCard(canvas, data, style.look.rig ?? null);
       if (!cancelled) setBusy(false);
     })();
     return () => {

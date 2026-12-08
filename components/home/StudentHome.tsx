@@ -147,6 +147,8 @@ export function StudentHome({ home }: { home: Home }) {
         style={{ ["--words" as string]: `${wordsTop ?? 0.45 * 800}px` }}
       />
 
+      {/* a soft top scrim so content scrolling up vanishes UNDER the header instead of colliding with the wordmark */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 bg-[linear-gradient(180deg,rgb(var(--t-scrim)/0.97)_0%,rgb(var(--t-scrim)/0.92)_44%,rgb(var(--t-scrim)/0.5)_66%,transparent_100%)]" />
       <header ref={header} className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 px-5 py-3 min-[56rem]:px-[5vw]">
         <span className="text-lg text-ink">
           <Wordmark tone={style.look.tone} mark={false} />
@@ -159,7 +161,7 @@ export function StudentHome({ home }: { home: Home }) {
         </span>
       </header>
 
-      <main className="relative flex h-full flex-col justify-end-safe overflow-y-auto px-5 pt-20 pb-6 max-[56rem]:absolute max-[56rem]:inset-x-0 max-[56rem]:top-[max(40dvh,calc(var(--head)+12rem))] max-[56rem]:bottom-0 max-[56rem]:h-auto max-[56rem]:pt-2 min-[56rem]:w-[min(620px,52vw)] min-[56rem]:justify-center-safe min-[56rem]:px-[5vw] min-[56rem]:pb-0"
+      <main className="relative flex h-full flex-col justify-end-safe overflow-y-auto scroll-pt-24 px-5 pt-24 pb-8 max-[56rem]:absolute max-[56rem]:inset-x-0 max-[56rem]:top-[max(40dvh,calc(var(--head)+12rem))] max-[56rem]:bottom-0 max-[56rem]:h-auto max-[56rem]:pt-2 min-[56rem]:w-[min(620px,52vw)] min-[56rem]:justify-center-safe min-[56rem]:px-[5vw] min-[56rem]:pb-0"
         // (narrow screens: the scrolling box starts under the header, Gloam's hello and Gloam)
         style={{ ["--head" as string]: `${headerH}px` }}
       >
@@ -183,7 +185,7 @@ export function StudentHome({ home }: { home: Home }) {
             </p>
           )}
 
-          <section aria-labelledby="lessons-title" className="mt-7">
+          <section aria-labelledby="lessons-title" className="mt-9">
             <h2 id="lessons-title" className="text-md font-bold text-ink">
               {t.lessonsTitle}
             </h2>
@@ -192,7 +194,7 @@ export function StudentHome({ home }: { home: Home }) {
             ) : (
               <ul className="mt-2 divide-y divide-dashed divide-line border-y border-dashed border-line">
                 {home.lessons.map((l) => (
-                  <li key={l.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
+                  <li key={l.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-4">
                     <div className="min-w-48 flex-1">
                       <p className="text-md font-bold text-ink">{l.title}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -231,7 +233,7 @@ export function StudentHome({ home }: { home: Home }) {
 
           <KeepsakeCord keepsakes={home.keepsakes} lowercase={style.voice.lowercase} />
 
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-8 flex flex-wrap gap-2.5">
             <InkButton variant="quiet" onClick={() => router.push("/arcade")}>
               {t.arcade}
               {/* the light the student has to spend in the arcade — gold, because it's teaching-light (understanding) */}
