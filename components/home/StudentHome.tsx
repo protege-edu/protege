@@ -233,7 +233,11 @@ export function StudentHome({ home }: { home: Home }) {
             {home.gloam.tricks.length ? (
               <ul className="mt-2 flex flex-wrap gap-2">
                 {home.gloam.tricks.map((k) => (
-                  <li key={k} className="voice rounded-full border border-line px-3 py-1 text-sm text-ink" style={{ ["--casual" as string]: 1 }}>
+                  <li
+                    key={k}
+                    className="voice rounded-full border border-line/70 bg-[color-mix(in_srgb,var(--t-chip)_42%,transparent)] px-3.5 py-1.5 text-sm text-ink shadow-[inset_0_1px_0_rgb(255_246_226/0.12),0_1px_2px_rgb(0_0_0/0.25)]"
+                    style={{ ["--casual" as string]: 1 }}
+                  >
                     {t.trickNames[k]}
                   </li>
                 ))}
