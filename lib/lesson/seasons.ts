@@ -26,6 +26,10 @@ export const seasons: LessonBlueprint = {
       truth:
         "Earth's axis is tilted about 23.5 degrees, and it stays pointed the same way in space as Earth orbits the sun. So for part of the year one hemisphere leans toward the sun, and later it leans away.",
       misconception: "Earth stands perfectly straight up and down, like a spinning top.",
+      misconceptions: [
+        { id: "upright", label: "Earth stands upright", belief: "earth spins straight up and down — it isn't tilted" },
+        { id: "tilt-swings", label: "the tilt swings around", belief: "earth's tilt points a different way as it goes around the sun" },
+      ],
       beliefs: [
         "earth spins perfectly straight. like a very serious top.",
         "wait. earth is... crooked?",
@@ -60,6 +64,10 @@ export const seasons: LessonBlueprint = {
       truth:
         "When sunlight hits the ground more directly (sun high in the sky), the same energy is packed into a smaller area, so it heats more. Slanted light spreads the same energy over a bigger area, so it heats less.",
       misconception: "Sunlight is sunlight. It doesn't matter what angle it comes in at.",
+      misconceptions: [
+        { id: "angle-irrelevant", label: "angle doesn't matter", belief: "the angle sunlight comes in at doesn't change how much it heats" },
+        { id: "high-sun-closer", label: "high sun = closer sun", belief: "summer is warmer because the sun is closer when it's higher, not because of the angle" },
+      ],
       beliefs: [
         "sunlight is sunlight. angles are a math class problem.",
         "so the sun being high or low in the sky... matters?",
@@ -94,6 +102,10 @@ export const seasons: LessonBlueprint = {
       truth:
         "In summer the days are longer, so the ground gets more hours of sunlight to heat up and fewer hours of night to cool down. In winter it's the opposite.",
       misconception: "Days are always the same length. Twelve hours, done.",
+      misconceptions: [
+        { id: "always-12", label: "days are always 12h", belief: "every day is the same length all year round" },
+        { id: "length-no-heat", label: "day length doesn't warm", belief: "how long the sun is up doesn't affect how warm it gets" },
+      ],
       beliefs: [
         "every day is the same length. that's what a day is.",
         "summer days feel longer. is that real or is it just no school.",
@@ -128,6 +140,10 @@ export const seasons: LessonBlueprint = {
       truth:
         "Distance from the sun is NOT the reason for seasons. Earth's orbit is almost a circle, and Earth is actually closest to the sun in early January, which is winter in the northern hemisphere.",
       misconception: "Summer happens because Earth gets closer to the sun.",
+      misconceptions: [
+        { id: "closer-is-summer", label: "closer = summer", belief: "it's summer because earth moves closer to the sun" },
+        { id: "very-oval-orbit", label: "orbit is very stretched", belief: "earth's orbit is so oval that the distance change is what makes the seasons" },
+      ],
       beliefs: [
         "summer = closer to the sun. campfire logic. undefeated.",
         "wait. you're saying distance isn't it? but. the campfire.",
@@ -179,6 +195,10 @@ export const seasons: LessonBlueprint = {
       truth:
         "The northern and southern hemispheres have opposite seasons at the same time, because when one half leans toward the sun the other half leans away.",
       misconception: "The whole planet has the same season at the same time.",
+      misconceptions: [
+        { id: "same-everywhere", label: "same season everywhere", belief: "the whole planet has the same season at the same time" },
+        { id: "july-summer-global", label: "July = summer globally", belief: "it's summer everywhere on earth in july" },
+      ],
       beliefs: [
         "it's winter everywhere at once. global sweater season.",
         "hold on. it can be summer somewhere while it's winter here?",

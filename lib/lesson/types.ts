@@ -17,6 +17,14 @@ export interface Concept {
   truth: string;
   /** The wrong idea Gloam starts with */
   misconception: string;
+  /**
+   * NAMED misconceptions for the teacher's diagnostic (the thing that makes Protégé more than a score): 2–4 of the
+   * common, specific wrong beliefs for THIS concept, each with a short teacher-facing `label` ("weather vs climate")
+   * and the `belief` itself in a student's voice. The judge tags WHICH one a wrong answer matched, so the dashboard
+   * can say "14 kids confuse X with Y — in their own words" instead of "14 scored low". Teacher-approved in the
+   * blueprint. Optional + backward-compatible: older lessons just have the single `misconception` and the shallow read.
+   */
+  misconceptions?: { id: string; label: string; belief: string }[];
   /** What Gloam believes at each level, in Gloam's own voice (shown on candles) */
   beliefs: [string, string, string, string];
   /** Questions Gloam can ask to nudge the student toward this idea */

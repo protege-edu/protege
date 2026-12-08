@@ -9,7 +9,14 @@ import { ORDER_ID, whatIfId } from "@/lib/game/engine";
  */
 export function judgePrompt(lesson: LessonBlueprint): string {
   const ideas = [
-    ...lesson.concepts.map((c) => `- id "${c.id}"\n  TRUE: ${c.truth}\n  WRONG: ${c.misconception}`),
+    ...lesson.concepts.map((c) => {
+      const base = `- id "${c.id}"\n  TRUE: ${c.truth}\n  WRONG: ${c.misconception}`;
+      // if the teacher named the common wrong beliefs, list them so the judge can tag WHICH one the student holds
+      const named = c.misconceptions?.length
+        ? `\n  NAMED WRONG IDEAS (if the message matches WRONG, set misconceptionId to the matching one's id, else null):\n${c.misconceptions.map((m) => `    * ${m.id}: ${m.belief}`).join("\n")}`
+        : "";
+      return base + named;
+    }),
     // the lesson's challenges ("what if?" twists, and why the cards go in their order) are judged the same way
     ...lesson.concepts.flatMap((c) => (c.whatIf ? [`- id "${whatIfId(c.id)}" (answers the question "${c.whatIf.scenario}")\n  TRUE: ${c.whatIf.truth}\n  WRONG: ${c.whatIf.misconception}`] : [])),
     ...(lesson.sequence ? [`- id "${ORDER_ID}" (why these happen in this order: ${lesson.sequence.cards.join(" → ")})\n  TRUE: ${lesson.sequence.why}\n  WRONG: The order doesn't matter, or it happens the other way around.`] : []),
@@ -34,7 +41,8 @@ ideas: only the ideas the message actually says something about. Leave out every
 - Slang, typos, short answers and other languages still count. Judge what they mean, not how well it's written.
 - The student is often answering the question Gloam just asked. Judge a short answer in that context: "in ontario" answering
   "where do most people live?" says where people live.
-- gaveReason: true only if the message also says WHY or HOW (because, so, which means).`;
+- gaveReason: true only if the message also says WHY or HOW (because, so, which means).
+- misconceptionId: only when matches is "WRONG" AND the idea lists NAMED WRONG IDEAS — set it to the id of the one the message matches; otherwise null. Never invent an id; use only the ones listed for that idea.`;
 }
 
 /** The message, and what Gloam just said (a short answer only makes sense next to its question) */
