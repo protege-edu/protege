@@ -36,6 +36,8 @@ export const BlueprintInput = z.object({
         name: z.string().min(1).max(60),
         truth: z.string().max(600),
         misconception: z.string().max(400),
+        // the NAMED misconceptions for the teacher's diagnostic read (optional; older lessons don't have them)
+        misconceptions: z.array(z.object({ id: z.string().min(1).max(60), label: z.string().max(60), belief: z.string().max(220) })).max(6).optional(),
         beliefs: z.tuple([z.string().max(300), z.string().max(300), z.string().max(300), z.string().max(300)]),
         questions: z.array(z.string().max(220)).max(6),
         // the adaptive ladder (R7): a smaller question and a deeper one (optional; older lessons don't have them)
