@@ -8,7 +8,7 @@ import { retentionRule } from "@/lib/privacy/retention";
 import { joinPlaces } from "@/lib/hosting/app";
 import { queueStats } from "@/lib/ai/queue";
 import { bad, notYours, requireTeacher } from "@/lib/teacher/api";
-import { assignLesson, classLessonList, dashboard, deleteClass, getClass, moveLesson, overdueCounts, setClassGrade, setLessonDeadline, unassignLesson } from "@/lib/teacher/classes";
+import { assignLesson, classLessonList, classMisconceptions, dashboard, deleteClass, getClass, moveLesson, overdueCounts, setClassGrade, setLessonDeadline, unassignLesson } from "@/lib/teacher/classes";
 import { getUnit } from "@/lib/teacher/units";
 import { classBossForTeacher, endClassBoss, startClassBoss } from "@/lib/student/class-boss";
 import { acknowledgeAlert, openAlerts } from "@/lib/teacher/alerts";
@@ -44,6 +44,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/teacher/clas
     line: queueStats(),
     class: cls,
     lesson: { id: lesson.id, title: lesson.title, concepts: lesson.concepts.map((c) => ({ id: c.id, name: c.name, misconception: c.misconception })) },
+    // the class-wide "N students confuse X" read, with their own words — the whole teacher pitch on one screen
+    misconceptions: await classMisconceptions(id, lesson),
     ...await dashboard(id, lesson),
     // the whole-class boss on the projector (how much fog is left, and how many students helped: never who)
     classBoss: cls.game ? await classBossForTeacher(id) : null,
