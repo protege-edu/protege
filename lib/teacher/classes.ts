@@ -334,6 +334,48 @@ export async function studentTimeline(sessionId: string, lesson: LessonBlueprint
   });
 }
 
+/** The class-wide misconception roll-up for one lesson: per concept, which named wrong beliefs students held,
+ *  how MANY students held each, and a few of their own words — the "14 of 30 confuse X" read, with proof. */
+export interface ClassMisconception {
+  conceptId: string;
+  name: string;
+  /** named misconceptions held by students in this class, most common first */
+  held: { id: string; label: string; students: number; samples: string[] }[];
+}
+
+export async function classMisconceptions(classId: string, lesson: LessonBlueprint): Promise<ClassMisconception[]> {
+  const sess = await db.select({ id: teachSessions.id, studentId: teachSessions.studentId }).from(teachSessions).where(and(eq(teachSessions.classId, classId), eq(teachSessions.lessonId, lesson.id))).all();
+  if (!sess.length) return [];
+  const studentOf = new Map(sess.map((s) => [s.id, s.studentId]));
+  const evs = await db
+    .select({ sessionId: conceptEvents.sessionId, conceptId: conceptEvents.conceptId, misconceptionId: conceptEvents.misconceptionId, message: conceptEvents.message })
+    .from(conceptEvents)
+    .where(and(inArray(conceptEvents.sessionId, sess.map((s) => s.id)), isNotNull(conceptEvents.misconceptionId)))
+    .all();
+  // conceptId -> misconceptionId -> { distinct students, a few verbatim samples }
+  const byConcept = new Map<string, Map<string, { students: Set<string>; samples: string[] }>>();
+  for (const e of evs) {
+    if (!e.misconceptionId) continue;
+    const c = byConcept.get(e.conceptId) ?? new Map<string, { students: Set<string>; samples: string[] }>();
+    byConcept.set(e.conceptId, c);
+    const m = c.get(e.misconceptionId) ?? { students: new Set<string>(), samples: [] };
+    c.set(e.misconceptionId, m);
+    const sid = studentOf.get(e.sessionId);
+    if (sid) m.students.add(sid);
+    if (e.message && m.samples.length < 4 && !m.samples.includes(e.message)) m.samples.push(e.message);
+  }
+  return lesson.concepts.flatMap((concept) => {
+    const c = byConcept.get(concept.id);
+    if (!c) return [];
+    const labels = new Map((concept.misconceptions ?? []).map((m) => [m.id, m.label]));
+    const held = [...c.entries()]
+      .filter(([id]) => labels.has(id))
+      .map(([id, v]) => ({ id, label: labels.get(id)!, students: v.students.size, samples: v.samples }))
+      .sort((a, b) => b.students - a.students);
+    return held.length ? [{ conceptId: concept.id, name: concept.name, held }] : [];
+  });
+}
+
 export async function studentSessionId(classId: string, studentId: string, lessonId: string) {
   // their most complete go at the lesson in this class (the same one the dashboard shows)
   const rows = await db

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Access } from "@/lib/access/settings";
-import type { ConceptTimeline } from "@/lib/teacher/classes";
+import type { ConceptTimeline, ClassMisconception } from "@/lib/teacher/classes";
 import { styleForGrade } from "@/lib/age-styles";
 import { keySize } from "@/lib/student/pictures";
 import { Sheet } from "@/components/ui/Sheet";
@@ -60,6 +60,8 @@ interface Data {
   /** Gloam's line right now: answering, and waiting */
   line: { active: number; waiting: number; live: number };
   insights: { conceptId: string; count: number; total: number; text: string }[];
+  /** the named-misconception roll-up: "N students confuse X", with their own words */
+  misconceptions: ClassMisconception[];
   litCount: Record<string, number>;
   /** fireflies the whole class has caught (one number: no names, no ranking) */
   fireflies?: number;
@@ -305,8 +307,51 @@ export function ClassDashboard() {
             </p>
           )}
 
-          {/* What the class thinks: the most useful thing a teacher can act on right now */}
-          {data.insights.length > 0 && (
+          {/* The named-misconception roll-up: the whole teacher pitch on one screen — which specific wrong idea
+              each student held, how many of them, in their own words. Zero grading. */}
+          {data.misconceptions.length > 0 && (
+            <Sheet seed="stuck" tone="day" className="mt-8 p-5">
+              <section aria-labelledby="stuck-title">
+                <h2 id="stuck-title" className="text-md font-bold text-ink">
+                  What the class gets stuck on
+                </h2>
+                <p className="mt-0.5 text-sm text-ink-dim">The specific wrong idea each student held — with their own words. No grading.</p>
+                <ul className="mt-4 space-y-5">
+                  {data.misconceptions.map((c) => (
+                    <li key={c.conceptId}>
+                      <span className="mb-2 block text-xs font-bold tracking-wide text-ink-dim">{c.name}</span>
+                      <ul className="space-y-2">
+                        {c.held.map((h) => {
+                          const total = data.students.length;
+                          const lots = h.students / Math.max(1, total) >= 0.4;
+                          return (
+                            <li key={h.id} className="rounded-md border border-dashed border-[#e0a08f]/55 bg-[#e0a08f]/[0.08] px-3 py-2.5">
+                              <span className="text-sm text-ink">
+                                <span className="font-bold text-[#d98b78]">{h.students}</span> {h.students === 1 ? "student" : "students"} confuse <span className="font-bold">{h.label}</span>
+                              </span>
+                              {h.samples.length > 0 && (
+                                <ul className="mt-1.5 space-y-0.5">
+                                  {h.samples.slice(0, 3).map((s, i) => (
+                                    <li key={i} className="text-xs text-ink-dim">
+                                      “{s}”
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                              {lots && <span className="mt-1.5 block text-xs font-bold text-ink-dim">That&apos;s a lot of the class — worth a quick whole-class clear-up.</span>}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </Sheet>
+          )}
+
+          {/* older lessons without named misconceptions: the coarse "what the class thinks" read */}
+          {data.insights.length > 0 && data.misconceptions.length === 0 && (
             <Sheet seed="thinks" tone="day" className="mt-8 p-5">
             <section aria-labelledby="thinks">
               <h2 id="thinks" className="text-md font-bold text-ink">
