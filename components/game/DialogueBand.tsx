@@ -300,7 +300,7 @@ export function DialogueBand({
                     setDraft((d) => (d.trim() ? `${d.trimEnd()} ${start}` : start));
                     input.current?.focus();
                   }}
-                  className="min-h-11 shrink-0 cursor-pointer rounded-full border border-line bg-panel px-4 text-sm font-bold text-ink hover:bg-chip disabled:cursor-default disabled:opacity-50"
+                  className="voice min-h-11 shrink-0 cursor-pointer rounded-full border border-line/70 bg-[color-mix(in_srgb,var(--t-chip)_42%,transparent)] px-4 text-sm font-bold text-ink shadow-[inset_0_1px_0_rgb(255_246_226/0.12),0_1px_2px_rgb(0_0_0/0.25)] transition-colors hover:bg-[color-mix(in_srgb,var(--t-chip)_72%,transparent)] disabled:cursor-default disabled:opacity-50"
                 >
                   {st}
                 </button>
