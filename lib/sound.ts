@@ -37,16 +37,64 @@ export function pip() {
   tone(880, 0.07, 0.1, 0.05, "triangle");
 }
 
+// Vowel formants (F1, F2 in Hz): ee, ih, eh, ah, aw, oh, oo, uh. Cycling through these per syllable makes the
+// voice babble "bee-bah-boh" instead of beeping one note — this is what turns a tone into speech.
+const VOWELS: readonly [number, number][] = [
+  [300, 2300],
+  [400, 2000],
+  [530, 1840],
+  [660, 1720],
+  [570, 1000],
+  [540, 840],
+  [330, 760],
+  [640, 1190],
+];
+
 /**
- * Gloam's VOICE: one short, soft blip, played per few characters as a line types out — so Gloam chatters like
- * it's talking, not beeping. `pitch` carries the mood (≈0.8 glum .. 1.4 thrilled); each blip wobbles a touch so
- * a sentence sounds alive rather than monotone. Kept very quiet on purpose: it's a texture, never a nuisance.
+ * Gloam's VOICE: one short "syllable", played per few characters as a line types out, so Gloam sounds like it's
+ * TALKING, not beeping. A buzzy sawtooth (the voice source) is pushed through two vowel formant filters — the
+ * thing that makes a sound read as a vowel — with a random vowel and a small pitch glide per syllable so a line
+ * babbles. `pitch` carries the mood (≈0.8 glum .. 1.5 thrilled). Quiet on purpose: a texture, never a nuisance.
  */
 export function voice(pitch = 1) {
-  const base = 300 * Math.max(0.6, Math.min(1.7, pitch));
-  const f = base * (0.94 + Math.random() * 0.12);
-  tone(f, 0, 0.05, 0.02, "triangle");
-  tone(f * 2.02, 0, 0.035, 0.008, "sine");
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime;
+  const p = Math.max(0.6, Math.min(1.7, pitch));
+  const f0 = (150 + Math.random() * 48) * p; // fundamental — a small creature's chirpy register, wobbling per syllable
+  const dur = 0.085 + Math.random() * 0.035;
+
+  // the voice source: a buzzy sawtooth with a little downward glide, the way a spoken syllable falls
+  const src = a.createOscillator();
+  src.type = "sawtooth";
+  src.frequency.setValueAtTime(f0 * 1.07, t);
+  src.frequency.exponentialRampToValueAtTime(f0 * 0.93, t + dur);
+
+  // the envelope + overall (low) volume — this gain is where everything sums
+  const env = a.createGain();
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(0.085, t + 0.012);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  env.connect(a.destination);
+
+  // two formants = a vowel. Brighter moods lift the formants a touch (a smile in the voice).
+  const [f1, f2] = VOWELS[Math.floor(Math.random() * VOWELS.length)];
+  const shift = p > 1.15 ? 1.08 : 1;
+  for (const [freq, q, g] of [
+    [f1 * shift, 6, 1],
+    [f2 * shift, 7, 0.9], // F2 louder + a little wider, so the vowel reads clearly instead of a muffled buzz
+  ] as const) {
+    const bp = a.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = freq;
+    bp.Q.value = q;
+    const fg = a.createGain();
+    fg.gain.value = g;
+    src.connect(bp).connect(fg).connect(env);
+  }
+
+  src.start(t);
+  src.stop(t + dur + 0.03);
 }
 
 /** A pre-verbal "oh—": a short, quiet upward swish the instant the judge sees progress, before Gloam has words */
