@@ -197,6 +197,13 @@
       "when": 1796741322653,
       "tag": "0027_square_old_lace",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1796742133529,
+      "tag": "0028_careless_mariko_yashida",
+      "breakpoints": true
     }
   ]
 }

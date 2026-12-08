@@ -676,8 +676,10 @@ function GrowthTimeline({ timeline }: { timeline: ConceptTimeline[] }) {
           <li key={t.conceptId}>
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate text-sm font-bold text-ink">{t.name}</span>
-              <span className="shrink-0 text-xs font-bold" style={{ color: t.level >= 3 ? "var(--color-lantern)" : "var(--t-ink-dim)" }}>
+              <span className="shrink-0 text-right text-xs font-bold" style={{ color: t.level >= 3 ? "var(--color-lantern)" : "var(--t-ink-dim)" }}>
                 {LEVEL_WORDS[t.level] ?? "not yet"}
+                {/* lit but never explained WHY — the "got there without reasoning" the teacher may want to probe */}
+                {t.level >= 3 && !t.reasoned && <span className="ml-1 font-bold text-[#d98b78]">· no why yet</span>}
               </span>
             </div>
             <div className="mt-1.5 flex h-7 items-end gap-1" aria-hidden="true">

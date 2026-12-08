@@ -300,6 +300,9 @@ export interface ConceptTimeline {
   /** the NAMED misconceptions this student actually held on this concept, with their OWN words as proof — the
    *  checkable read a teacher can click open and defend to a parent. Empty when they never hit a named wrong belief. */
   held: { id: string; label: string; message: string; at: number }[];
+  /** did they reach understood WITH a real WHY (a "clear" step where they explained why/how) — truly reasoned it,
+   *  not just eventually got there. The honest "understood": kids still light every candle, this flags the real ones. */
+  reasoned: boolean;
 }
 
 /**
@@ -330,6 +333,7 @@ export async function studentTimeline(sessionId: string, lesson: LessonBlueprint
       level: u[c.id] ?? list[list.length - 1].levelAfter,
       steps: list.map((e) => ({ quality: e.quality, to: e.levelAfter, at: e.createdAt.getTime() })),
       held: [...heldMap.values()],
+      reasoned: list.some((e) => e.quality === "clear" && !!e.gaveReason),
     }];
   });
 }

@@ -44,7 +44,7 @@ export interface JudgedEvent {
 export interface TurnOutput extends JudgedEvent {
   reply: string;
   intent: Intent;
-  judged: { id: string; quality: Quality; misconceptionId?: string | null }[];
+  judged: { id: string; quality: Quality; misconceptionId?: string | null; gaveReason?: boolean }[];
   onTopic: boolean;
   finished: boolean;
   /** Where the reply came from. "line" = hand-written, "offline" = the model isn't running. */
@@ -174,7 +174,7 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
   }
 
   // 2. Judge: one call reads the message against every idea in the lesson
-  const judged: { id: string; quality: Quality; misconceptionId?: string | null }[] = [];
+  const judged: { id: string; quality: Quality; misconceptionId?: string | null; gaveReason?: boolean }[] = [];
   const candidates = candidateConcepts(lesson, message);
   const quick = quickIntent(message);
   // An answer to Gloam's question ("in ontario", "the GTA") is about that idea, even in words the lesson didn't expect
@@ -192,14 +192,14 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
     for (const c of candidates) {
       const check = said.get(c.id) ?? { matches: "NEITHER" as const, gaveReason: false, misconceptionId: null };
       const quality = gradeCheck(message, check);
-      if (quality) judged.push({ id: c.id, quality, misconceptionId: check.misconceptionId ?? null });
+      if (quality) judged.push({ id: c.id, quality, misconceptionId: check.misconceptionId ?? null, gaveReason: check.gaveReason });
     }
     // An explanation in words the lesson didn't expect (no idea's evidence words at all): trust the judge,
     // unless it seems to be about more than 2 ideas (then it's too vague to count)
     if (candidates.length === 0 && res && message.trim().split(/\s+/).length >= 5) {
       const hits = res.ideas.flatMap((i) => {
         const quality = gradeCheck(message, i);
-        return quality && quality !== "vague" ? [{ id: i.id, quality, misconceptionId: i.misconceptionId ?? null }] : [];
+        return quality && quality !== "vague" ? [{ id: i.id, quality, misconceptionId: i.misconceptionId ?? null, gaveReason: i.gaveReason }] : [];
       });
       if (hits.length > 0 && hits.length <= 2) judged.push(...hits);
     }
