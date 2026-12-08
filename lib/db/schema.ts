@@ -329,6 +329,11 @@ export const conceptEvents = sqliteTable("concept_events", {
   quality: text("quality", { enum: ["wrong", "vague", "partial", "clear"] }).notNull(),
   levelBefore: integer("level_before").notNull(),
   levelAfter: integer("level_after").notNull(),
+  /** which NAMED misconception this turn matched (Concept.misconceptions id), for the teacher's "confuses X" read;
+   *  null when it's not a wrong-and-named answer. Nickname-only data — never sent to the AI. */
+  misconceptionId: text("misconception_id"),
+  /** the student's verbatim words for this turn — the PROOF behind the read a teacher can click and defend. */
+  message: text("message"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
