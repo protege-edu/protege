@@ -18,6 +18,7 @@ import { Stage, type GloamBox } from "@/components/game/Stage";
 import { InkButton } from "@/components/ui/InkButton";
 import { Sheet } from "@/components/ui/Sheet";
 import { Wordmark } from "@/components/ui/Logo";
+import { FilmGrain } from "@/components/ui/FilmGrain";
 import { adoptAccess } from "@/lib/access/store";
 import { getAgeStyle, type AgeStyleId } from "@/lib/age-styles";
 import type { StudentHome as Home } from "@/lib/student/home";
@@ -142,6 +143,8 @@ export function StudentHome({ home }: { home: Home }) {
           <Props placed={stash.placed} age={style.id} gloam={gloamBox} fresh={fresh} minX={wide && gloamBox ? Math.min(620, gloamBox.stageW * 0.52) : 0} />
         </Stage>
       </div>
+      {/* the painted frame: fine grain + a soft vignette over the valley, so the scene reads hand-painted */}
+      <FilmGrain />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--t-scrim)/calc(0.92_+_var(--scrim-boost)))_0%,rgb(var(--t-scrim)/calc(0.75_+_var(--scrim-boost)))_42%,transparent_66%)] max-[56rem]:bg-[linear-gradient(180deg,transparent_0,transparent_calc(var(--words)-3rem),rgb(var(--t-scrim)/calc(0.85_+_var(--scrim-boost)))_calc(var(--words)-0.5rem),rgb(var(--t-scrim)/calc(0.96_+_var(--scrim-boost)))_100%)]"
         // narrow screens: the shading starts where the words do, so Gloam above them stays clear
         style={{ ["--words" as string]: `${wordsTop ?? 0.45 * 800}px` }}
