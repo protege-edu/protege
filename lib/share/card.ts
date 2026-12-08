@@ -18,6 +18,27 @@ export interface CardData {
   fonts: { display: string; body: string };
 }
 
+/** Just the bits of the age's Gloam rig the card needs: the painted body, its lantern, and the face to draw on top
+ *  (the body art has no face — the app draws Gloam's eyes in code, so the card must too, or Gloam looks blank). */
+export interface CardRig {
+  body: { src: string; w: number; h: number };
+  lantern: { lit: string };
+  face: {
+    eyes: [[number, number], [number, number]];
+    eyeR: [number, number];
+    sclera: string;
+    iris: string;
+    irisDark: string;
+    irisR: number;
+    cheeks?: [[number, number], [number, number]];
+    cheekColor?: string;
+    cheekR?: number;
+    mouth?: [number, number];
+    mouthW?: number;
+    mouthColor?: string;
+  };
+}
+
 function loadImg(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -29,7 +50,7 @@ function loadImg(src: string): Promise<HTMLImageElement | null> {
 }
 
 /** Draw the card into `canvas`. Returns once images are loaded and the frame is painted. */
-export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, bodySrc: string, lanternSrc: string): Promise<void> {
+export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, rig: CardRig | null): Promise<void> {
   const W = 1080;
   const H = 1350; // a clean 4:5 share portrait
   canvas.width = W;
@@ -82,9 +103,9 @@ export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, b
   ctx.closePath();
   ctx.fill();
 
-  // ---- Gloam: a warm glow + the painted body + its lantern light ----
-  const body = await loadImg(bodySrc);
-  const lantern = await loadImg(lanternSrc);
+  // ---- Gloam: a warm glow + the painted body + its FACE (drawn in code) + its lantern light ----
+  const body = rig ? await loadImg(rig.body.src) : null;
+  const lantern = rig ? await loadImg(rig.lantern.lit) : null;
   const cx = W / 2;
   const cy = groundY - 16;
   // the lantern glow (gold = understanding; here it's the Gloam you grew)
@@ -94,10 +115,36 @@ export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, b
   glow.addColorStop(1, "rgba(255,196,110,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(cx - 340, cy - 380, 680, 680);
-  if (body) {
+  if (body && rig) {
     const bh = 360;
-    const bw = (body.width / body.height) * bh;
-    ctx.drawImage(body, cx - bw / 2, cy - bh, bw, bh);
+    const bw = (rig.body.w / rig.body.h) * bh;
+    const x0 = cx - bw / 2;
+    const y0 = cy - bh;
+    ctx.drawImage(body, x0, y0, bw, bh);
+    // map a point in the body painting's own pixels onto the card
+    const sx = bw / rig.body.w;
+    const sy = bh / rig.body.h;
+    const el = (px: number, py: number, rx: number, ry: number, fill: string, alpha = 1) => {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.ellipse(x0 + px * sx, y0 + py * sy, rx * sx, ry * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+    const f = rig.face;
+    // cheeks (a soft blush), behind the eyes
+    if (f.cheeks && f.cheekColor && f.cheekR) for (const [cxp, cyp] of f.cheeks) el(cxp, cyp, f.cheekR, f.cheekR * 0.8, f.cheekColor, 0.5);
+    // eyes: sclera, iris looking straight down a touch, a bright catchlight — this is what makes Gloam read as alive
+    const [erx, ery] = f.eyeR;
+    for (const [exp, eyp] of f.eyes) {
+      el(exp, eyp, erx, ery, f.sclera);
+      el(exp, eyp + ery * 0.12, erx * 0.82 * f.irisR, ery * 0.92 * f.irisR, f.iris);
+      el(exp, eyp + ery * 0.2, erx * 0.5 * f.irisR, ery * 0.6 * f.irisR, f.irisDark);
+      el(exp - erx * 0.28, eyp - ery * 0.3, erx * 0.2, ery * 0.22, "#ffffff", 0.9);
+    }
+    // a small, content mouth
+    if (f.mouth && f.mouthW && f.mouthColor) el(f.mouth[0], f.mouth[1] + 4, f.mouthW * 0.5, f.mouthW * 0.26, f.mouthColor, 0.85);
     if (lantern) {
       const lh = bh * 0.3;
       const lw = (lantern.width / lantern.height) * lh;

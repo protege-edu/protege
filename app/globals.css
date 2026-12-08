@@ -546,19 +546,26 @@ html[data-reading="dyslexic"] [data-theme="teacher"] {
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 55%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 80%, transparent) transparent;
   }
 }
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 55%, transparent);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 72%, transparent);
+  border: 3px solid transparent; /* padding so the pill sits inset from the edge, reading as a soft capsule */
+  background-clip: padding-box;
+  border-radius: 999px;
+  min-height: 44px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 92%, transparent);
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-button {
   display: none;
