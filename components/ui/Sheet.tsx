@@ -54,7 +54,7 @@ export function Sheet({
   }
   return (
     <div ref={box} className={`grain relative ${className}`} style={style}>
-      <Cut w={w} h={h} seed={seed} radius={radius} wobble={1.6} fill={fill} stroke="var(--t-line)" strokeWidth={1.5} depth={6} depthFill="rgb(0 0 0 / 0.35)" extra={extra} />
+      <Cut w={w} h={h} seed={seed} radius={radius} wobble={1.6} fill={fill} stroke="var(--t-line)" strokeWidth={1.5} depth={6} depthFill="rgb(0 0 0 / 0.35)" extra={extra} lit />
       <div ref={bodyRef} tabIndex={bodyTabIndex} className={`relative z-[2] ${bodyClassName}`}>
         {children}
       </div>
