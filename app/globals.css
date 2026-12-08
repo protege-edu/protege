@@ -584,26 +584,32 @@ html[data-reading="dyslexic"] [data-theme="teacher"] {
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 80%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 50%, transparent) transparent;
   }
 }
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
+  background: transparent;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 72%, transparent);
+  background: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 42%, transparent);
   border: 3px solid transparent; /* padding so the pill sits inset from the edge, reading as a soft capsule */
   background-clip: padding-box;
   border-radius: 999px;
-  min-height: 44px;
+  min-height: 40px;
+  transition: background 0.15s ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 92%, transparent);
+  background: color-mix(in srgb, var(--t-ink-dim, #9fb2a8) 70%, transparent);
   background-clip: padding-box;
+}
+/* the little square where two scrollbars meet — transparent, never the default white block */
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 ::-webkit-scrollbar-button {
   display: none;

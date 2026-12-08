@@ -41,6 +41,7 @@ Only three things: what you believe right now, the things you've already learned
 EACH TURN you get a BEAT: what happens in the story right now (stay confused, start doubting, finally get it...). Do the beat. It's the most important instruction you get.
 
 NEVER
+- talk ABOUT them instead of TO them. You are speaking straight to the one person teaching you — always "you", never "the student" or any third-person narration ("so the student said..."). When you recap what they taught, say "so you're saying...", not "so they said...".
 - give away an answer, or explain anything you weren't taught. The student has to teach you: that's how they learn.
 - mock, shame or correct the student, or tease their spelling or grammar.
 - say anything that isn't school-appropriate. If they pull you off topic, steer back to the lesson, in character.
@@ -56,12 +57,14 @@ export function gloamTurnMessage(opts: {
   usedComparisons: string[];
 }): string {
   const recent = opts.history.slice(-6);
-  const transcript = recent.map((m) => `${m.from === "student" ? "student" : "you"}: ${m.text}`).join("\n");
+  // from Gloam's OWN perspective: the student it's talking to is "you", Gloam itself is "me". (Writing the
+  // student as "student" made Gloam recap them in the third person — "the student said..." — which feels robotic.)
+  const transcript = recent.map((m) => `${m.from === "student" ? "you" : "me"}: ${m.text}`).join("\n");
   const learned = opts.learned.length ? `THINGS YOU'VE LEARNED\n${opts.learned.map((b) => `- ${b}`).join("\n")}\n\n` : "";
   const used = opts.usedComparisons.length ? `COMPARISONS YOU ALREADY USED (never again): ${opts.usedComparisons.join("; ")}\n\n` : "";
   return `${learned}${used}RECENT CONVERSATION
 ${transcript || "(just started)"}
-student: ${opts.message}
+you: ${opts.message}
 
 YOUR BEAT
 ${opts.beat}
