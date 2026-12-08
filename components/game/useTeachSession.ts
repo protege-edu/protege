@@ -183,9 +183,19 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const [fireflies, setFireflies] = useState(0);
   const [dressed, setDressed] = useState<string[]>([]);
   const [caught, setCaught] = useState<{ n: number; key: number } | null>(null);
-  // moths drawn to the lantern THIS lesson: they fly in and perch there (this per-session state resets for the next
-  // lesson, so they don't carry over — the permanent collection lives on the board on /me)
-  const [perched, setPerched] = useState<{ species: string; seed: number }[]>([]);
+  // moths drawn to the lantern THIS lesson: they fly in and perch there. Persisted per lesson (localStorage), so
+  // a refresh keeps them flapping at the lantern for the rest of the lesson; a DIFFERENT lesson starts fresh (its
+  // own key), and the permanent collection lives on the board on /me.
+  const perchKey = `protege.perched.${lesson.id}`;
+  const [perched, setPerched] = useState<{ species: string; seed: number }[]>(() =>
+    safeStorage(() => {
+      const raw = localStorage.getItem(perchKey);
+      return raw ? (JSON.parse(raw) as { species: string; seed: number }[]) : [];
+    }, []),
+  );
+  useEffect(() => {
+    safeStorage(() => localStorage.setItem(perchKey, JSON.stringify(perched)), undefined);
+  }, [perched, perchKey]);
   // every real step of understanding fires a flare in the world, scaled to how much it moved (0..1), and KINDED:
   // a "crack" (broke a confidently-wrong idea) tears the fog over that candle — categorically different from a nudge
   const [impact, setImpact] = useState<{ strength: number; kind: "crack" | "edge" | "nudge"; concept: number; key: number } | null>(null);

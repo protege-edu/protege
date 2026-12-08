@@ -14,22 +14,27 @@ export function MothArt({
   size = 96,
   silhouette = false,
   flutter = false,
+  fast = false,
 }: {
   species: string;
   /** the catch's morph seed; 0 for a neutral/base look */
   seed?: number;
   size?: number;
   silhouette?: boolean;
+  /** a gentle perched wing-beat */
   flutter?: boolean;
+  /** hard, fast wing-beats — a moth in flight (overrides flutter) */
+  fast?: boolean;
 }) {
   const [noArt, setNoArt] = useState(false);
   const box = { width: size, height: size, display: "inline-block" } as const;
+  const wing = fast ? "moth-fly" : flutter ? "moth-flutter" : undefined;
 
   if (silhouette) {
     return <span aria-hidden style={box} dangerouslySetInnerHTML={{ __html: mothSvg(species, { silhouette: true, size }) }} />;
   }
   if (noArt) {
-    return <span className={flutter ? "moth-flutter" : undefined} aria-hidden style={box} dangerouslySetInnerHTML={{ __html: mothSvg(species, { seed, size }) }} />;
+    return <span className={wing} aria-hidden style={box} dangerouslySetInnerHTML={{ __html: mothSvg(species, { seed, size }) }} />;
   }
   return (
     <img
@@ -39,7 +44,7 @@ export function MothArt({
       height={size}
       loading="lazy"
       onError={() => setNoArt(true)}
-      className={flutter ? "moth-flutter" : undefined}
+      className={wing}
       style={{ width: size, height: size, objectFit: "contain", filter: morphFilter(seed) }}
     />
   );
