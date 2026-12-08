@@ -103,6 +103,14 @@ function SpeechPanel({ gloam, wide, children, seed, floorAt }: { gloam: GloamBox
   );
 }
 
+// Each age's Gloam has its own register: chirpy and high for little kids, dry and low for high school. Mood
+// (the line's `bounce`, -40 glum .. 100 thrilled) then lifts or drops it a little around that base.
+const VOICE_BASE: Record<string, number> = { little: 1.28, junior: 1.14, middle: 1.0, senior: 0.9 };
+function blipPitch(styleId: string, bounce: number): number {
+  const base = VOICE_BASE[styleId] ?? 1;
+  return base * (0.9 + ((Math.max(-40, Math.min(100, bounce)) + 40) / 140) * 0.45);
+}
+
 function GloamName({ style, line }: { style: AgeStyle; line?: string }) {
   // read-aloud, when the student wants it (Ways to play), and only with a private voice (one on this device)
   const wanted = useAccess(style).readAloud !== "off";
@@ -230,8 +238,8 @@ export function DialogueBand({
           text={lastGloam.text}
           shape={POSES[lastGloam.emotion].bounce}
           animate={lastGloam.fresh}
-          // Gloam's voice chatters as it talks, pitched by its mood (glum = low, thrilled = bright). Only if sound's on.
-          onBlip={access.sound ? () => voice(0.85 + ((Math.max(-40, Math.min(100, POSES[lastGloam.emotion].bounce)) + 40) / 140) * 0.6) : undefined}
+          // Gloam's voice chatters as it talks — its age's register, lifted/dropped by this line's mood. Only if sound's on.
+          onBlip={access.sound ? () => voice(blipPitch(style.id, POSES[lastGloam.emotion].bounce)) : undefined}
           className="text-md text-ink"
         />
       ) : null}
@@ -423,7 +431,7 @@ export function IntroBand({
           text={steps[i].text}
           shape={POSES[steps[i].mood as keyof typeof POSES]?.bounce ?? 20}
           animate
-          onBlip={access.sound ? () => voice(0.85 + ((Math.max(-40, Math.min(100, POSES[steps[i].mood as keyof typeof POSES]?.bounce ?? 20)) + 40) / 140) * 0.6) : undefined}
+          onBlip={access.sound ? () => voice(blipPitch(style.id, POSES[steps[i].mood as keyof typeof POSES]?.bounce ?? 20)) : undefined}
           className="text-md text-ink"
         />
       </div>
