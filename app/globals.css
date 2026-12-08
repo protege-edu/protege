@@ -372,19 +372,36 @@ h2,
   }
 }
 
-/* a moth at rest: a slow, soft wing-flutter (the global reduced-motion / calm rules switch it off) */
+/* a perched moth: a real, visible wing-beat (scaleX = wings opening/closing) with a tiny breath of lift.
+   Reduced-motion / calm rules switch it off. */
 @keyframes moth-flutter {
   0%,
   100% {
-    transform: scaleX(1) translateY(0);
+    transform: scaleX(1) translateY(0) rotate(0deg);
   }
   50% {
-    transform: scaleX(0.93) translateY(-1px);
+    transform: scaleX(0.62) translateY(-2px) rotate(-1.5deg);
   }
 }
 .moth-flutter {
-  animation: moth-flutter 2.6s ease-in-out infinite;
+  animation: moth-flutter 0.62s ease-in-out infinite;
+  transform-origin: center 62%;
+  will-change: transform;
+}
+/* a moth IN FLIGHT: wings beating hard and fast, with a little roll, so it reads as flapping, not gliding */
+@keyframes moth-fly {
+  0%,
+  100% {
+    transform: scaleX(1) translateY(1px) rotate(3deg);
+  }
+  50% {
+    transform: scaleX(0.4) translateY(-3px) rotate(-3deg);
+  }
+}
+.moth-fly {
+  animation: moth-fly 0.19s ease-in-out infinite;
   transform-origin: center 60%;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {

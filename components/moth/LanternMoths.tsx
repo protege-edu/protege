@@ -22,7 +22,18 @@ export function LanternMoths({ moths, gloam, lowercase }: { moths: { species: st
   // how many moths may flutter at once on THIS device (the rest perch still) — so a cheap Chromebook stays smooth
   const [animated, setAnimated] = useState(8);
   const seen = useRef(0);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time client read of this device's animation budget
   useEffect(() => setAnimated(deviceBudget().animated), []);
+  // which moths have finished flying in and settled at the lantern. New ones beat their wings hard in flight
+  // (moth-fly); settled ones keep a gentle wing-beat at the perch (moth-flutter) for the rest of the lesson.
+  const [settled, setSettled] = useState(moths.length);
+  useEffect(() => {
+    if (moths.length > settled) {
+      const n = moths.length;
+      const t = setTimeout(() => setSettled(n), calm ? 300 : 4300);
+      return () => clearTimeout(t);
+    }
+  }, [moths.length, settled, calm]);
   useEffect(() => {
     if (moths.length > seen.current) {
       seen.current = moths.length;
@@ -57,9 +68,10 @@ export function LanternMoths({ moths, gloam, lowercase }: { moths: { species: st
         const entryY = gloam.stageH * (0.02 + (i % 3) * 0.04);
         const fromX = Math.round(entryX - size / 2) - px;
         const fromY = Math.round(entryY) - py;
-        // a meandering flight, drifting in and settling — and it only LANDS after the lantern's moment (the delay)
-        const isNew = i >= seen.current;
-        const delay = calm ? 0 : (isNew ? 1.6 + (i - seen.current) * 0.9 : 0);
+        // a fluttering flight in, settling after the lantern's moment (the delay). `settled` (state) is safe to
+        // read in render; it lags behind moths.length while a new batch is still flying in.
+        const isNew = i >= settled;
+        const delay = calm ? 0 : isNew ? 1.6 + (i - settled) * 0.9 : 0;
         return (
           <motion.div
             key={`${i}:${m.species}:${m.seed}`}
@@ -73,7 +85,7 @@ export function LanternMoths({ moths, gloam, lowercase }: { moths: { species: st
             }
             transition={calm ? { duration: 0.2, delay } : { duration: 2.6, delay, ease: [0.33, 0, 0.3, 1], times: [0, 0.4, 0.78, 1] }}
           >
-            <MothArt species={m.species} seed={m.seed} size={size} flutter={i >= moths.length - animated} />
+            <MothArt species={m.species} seed={m.seed} size={size} fast={!calm && i >= settled} flutter={(calm || i < settled) && i >= moths.length - animated} />
           </motion.div>
         );
       })}
