@@ -377,6 +377,41 @@ export function LessonReview({ id }: { id: string }) {
                 </Button>
               )}
 
+              <h3 className="mt-6 text-sm font-bold text-ink">Common wrong ideas students have</h3>
+              <p className="mt-0.5 text-xs text-ink-dim">Your dashboard reports “N students confuse …” using these, with each kid’s own words. Edit the names and beliefs so they match what you actually see in class.</p>
+              <ol className="mt-2 space-y-3">
+                {(c.misconceptions ?? []).map((m, mi) => (
+                  <li key={mi} className="flex items-start gap-2">
+                    <div className="grid flex-1 gap-x-4 gap-y-1 md:grid-cols-[minmax(0,14rem)_1fr]">
+                      <Field label={`Short name ${mi + 1}`} value={m.label} onChange={(v) => edit((b) => void (b.concepts[ci].misconceptions![mi].label = v))} readOnly={readOnly} rows={1} />
+                      <Field label="The wrong belief, in a student's words" hideLabel value={m.belief} onChange={(v) => edit((b) => void (b.concepts[ci].misconceptions![mi].belief = v))} readOnly={readOnly} rows={2} />
+                    </div>
+                    {!readOnly && (
+                      <Button variant="danger" className="mt-1" onClick={() => edit((b) => void b.concepts[ci].misconceptions!.splice(mi, 1))} aria-label={`Remove wrong idea ${mi + 1}`}>
+                        Remove
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {!readOnly && (c.misconceptions?.length ?? 0) < 4 && (
+                <Button
+                  variant="quiet"
+                  className="mt-2"
+                  onClick={() =>
+                    edit((b) => {
+                      const cc = b.concepts[ci];
+                      if (!cc.misconceptions) cc.misconceptions = [];
+                      let n = 1;
+                      while (cc.misconceptions.some((x) => x.id === `m${n}`)) n++;
+                      cc.misconceptions.push({ id: `m${n}`, label: "", belief: "" });
+                    })
+                  }
+                >
+                  Add a wrong idea
+                </Button>
+              )}
+
               <div className="mt-4 grid gap-x-8 md:grid-cols-2">
                 <Field
                   label="A smaller question, if a student is stuck"
