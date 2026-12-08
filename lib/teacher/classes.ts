@@ -297,6 +297,9 @@ export interface ConceptTimeline {
   level: number;
   /** each explanation they gave, in order: its quality and the level it moved understanding to */
   steps: { quality: "wrong" | "vague" | "partial" | "clear"; to: number; at: number }[];
+  /** the NAMED misconceptions this student actually held on this concept, with their OWN words as proof — the
+   *  checkable read a teacher can click open and defend to a parent. Empty when they never hit a named wrong belief. */
+  held: { id: string; label: string; message: string; at: number }[];
 }
 
 /**
@@ -313,11 +316,20 @@ export async function studentTimeline(sessionId: string, lesson: LessonBlueprint
   return lesson.concepts.flatMap((c) => {
     const list = byConcept.get(c.id) ?? [];
     if (!list.length) return [];
+    const named = new Map((c.misconceptions ?? []).map((m) => [m.id, m.label]));
+    // the named misconceptions they held, with their verbatim words — most recent per misconception, so the
+    // teacher sees the clearest proof without a wall of repeats
+    const heldMap = new Map<string, { id: string; label: string; message: string; at: number }>();
+    for (const e of list) {
+      if (!e.misconceptionId || !named.has(e.misconceptionId)) continue;
+      heldMap.set(e.misconceptionId, { id: e.misconceptionId, label: named.get(e.misconceptionId)!, message: e.message ?? "", at: e.createdAt.getTime() });
+    }
     return [{
       conceptId: c.id,
       name: c.name,
       level: u[c.id] ?? list[list.length - 1].levelAfter,
       steps: list.map((e) => ({ quality: e.quality, to: e.levelAfter, at: e.createdAt.getTime() })),
+      held: [...heldMap.values()],
     }];
   });
 }
