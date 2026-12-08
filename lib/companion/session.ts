@@ -194,7 +194,7 @@ export async function recordTurn(opts: {
   resolved?: { kind: ChallengeKind | "boss"; conceptId: string | null; outcome: "won" | "skipped"; tries: number };
   before: Understanding;
   after: Understanding;
-  judged: { id: string; quality: Quality }[];
+  judged: { id: string; quality: Quality; misconceptionId?: string | null }[];
   finished: boolean;
 }): Promise<{ before: GloamLevel; after: GloamLevel; checkpoints: string[] }> {
   const now = new Date();
@@ -215,7 +215,17 @@ export async function recordTurn(opts: {
         ]),
     ...(opts.resolved ? [db.insert(encounters).values({ sessionId: opts.sessionId, ...opts.resolved, createdAt: now })] : []),
     ...opts.judged.map((j) =>
-      db.insert(conceptEvents).values({ sessionId: opts.sessionId, conceptId: j.id, quality: j.quality, levelBefore: opts.before[j.id] ?? 0, levelAfter: opts.after[j.id] ?? 0, createdAt: now }),
+      db.insert(conceptEvents).values({
+        sessionId: opts.sessionId,
+        conceptId: j.id,
+        quality: j.quality,
+        levelBefore: opts.before[j.id] ?? 0,
+        levelAfter: opts.after[j.id] ?? 0,
+        // the named misconception this turn matched + the student's own words — the teacher's checkable read
+        misconceptionId: j.misconceptionId ?? null,
+        message: opts.studentText,
+        createdAt: now,
+      }),
     ),
     db
       .update(teachSessions)
