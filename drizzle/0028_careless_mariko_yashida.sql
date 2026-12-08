@@ -1,0 +1,1 @@
+ALTER TABLE `concept_events` ADD `gave_reason` integer;

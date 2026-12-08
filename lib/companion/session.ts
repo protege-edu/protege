@@ -194,7 +194,7 @@ export async function recordTurn(opts: {
   resolved?: { kind: ChallengeKind | "boss"; conceptId: string | null; outcome: "won" | "skipped"; tries: number };
   before: Understanding;
   after: Understanding;
-  judged: { id: string; quality: Quality; misconceptionId?: string | null }[];
+  judged: { id: string; quality: Quality; misconceptionId?: string | null; gaveReason?: boolean }[];
   finished: boolean;
 }): Promise<{ before: GloamLevel; after: GloamLevel; checkpoints: string[] }> {
   const now = new Date();
@@ -224,6 +224,7 @@ export async function recordTurn(opts: {
         // the named misconception this turn matched + the student's own words — the teacher's checkable read
         misconceptionId: j.misconceptionId ?? null,
         message: opts.studentText,
+        gaveReason: j.gaveReason ?? false,
         createdAt: now,
       }),
     ),

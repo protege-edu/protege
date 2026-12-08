@@ -334,6 +334,9 @@ export const conceptEvents = sqliteTable("concept_events", {
   misconceptionId: text("misconception_id"),
   /** the student's verbatim words for this turn — the PROOF behind the read a teacher can click and defend. */
   message: text("message"),
+  /** did the student give a real WHY/HOW this turn (not just restate)? The teacher's "understood" means reasoned,
+   *  not "eventually got there" — kids still light every candle, but only reasoning counts as truly understood. */
+  gaveReason: integer("gave_reason", { mode: "boolean" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
