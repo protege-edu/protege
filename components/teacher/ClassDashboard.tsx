@@ -645,6 +645,17 @@ function GrowthTimeline({ timeline }: { timeline: ConceptTimeline[] }) {
                 />
               ))}
             </div>
+            {/* the diagnostic: WHICH named misconception they held, in their own words — the checkable proof */}
+            {t.held.length > 0 && (
+              <ul className="mt-2 space-y-1.5">
+                {t.held.map((h) => (
+                  <li key={h.id} className="rounded-md border border-dashed border-[#e0a08f]/55 bg-[#e0a08f]/[0.08] px-2.5 py-1.5">
+                    <span className="text-xs font-bold text-[#d98b78]">confused: {h.label}</span>
+                    {h.message && <p className="mt-0.5 text-xs text-ink-dim">“{h.message}”</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
