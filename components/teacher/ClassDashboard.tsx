@@ -194,6 +194,8 @@ export function ClassDashboard() {
   const [open, setOpen] = useState<Data["students"][number] | null>(null);
   const [showCode, setShowCode] = useState(false);
   const [showJar, setShowJar] = useState(false);
+  // a teacher projecting the dashboard can tuck the class-read away (and bring it back)
+  const [showClassRead, setShowClassRead] = useState(true);
 
   const loadInfo = useCallback(async () => {
     const res = await api<Info>(`/api/teacher/classes/${id}`);
@@ -312,9 +314,16 @@ export function ClassDashboard() {
           {data.misconceptions.length > 0 && (
             <Sheet seed="stuck" tone="day" className="mt-8 p-5">
               <section aria-labelledby="stuck-title">
-                <h2 id="stuck-title" className="text-md font-bold text-ink">
-                  What the class gets stuck on
-                </h2>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 id="stuck-title" className="text-md font-bold text-ink">
+                    What the class gets stuck on
+                  </h2>
+                  <button type="button" onClick={() => setShowClassRead((v) => !v)} aria-expanded={showClassRead} className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-ink-dim transition hover:bg-[rgb(var(--t-line)/0.4)] hover:text-ink">
+                    {showClassRead ? "hide" : "show"}
+                  </button>
+                </div>
+                {showClassRead && (
+                  <>
                 <p className="mt-0.5 text-sm text-ink-dim">The specific wrong idea each student held — with their own words. No grading.</p>
                 <ul className="mt-4 space-y-5">
                   {data.misconceptions.map((c) => (
@@ -346,6 +355,8 @@ export function ClassDashboard() {
                     </li>
                   ))}
                 </ul>
+                  </>
+                )}
               </section>
             </Sheet>
           )}
@@ -354,9 +365,15 @@ export function ClassDashboard() {
           {data.insights.length > 0 && data.misconceptions.length === 0 && (
             <Sheet seed="thinks" tone="day" className="mt-8 p-5">
             <section aria-labelledby="thinks">
-              <h2 id="thinks" className="text-md font-bold text-ink">
-                What the class thinks
-              </h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="thinks" className="text-md font-bold text-ink">
+                  What the class thinks
+                </h2>
+                <button type="button" onClick={() => setShowClassRead((v) => !v)} aria-expanded={showClassRead} className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-ink-dim transition hover:bg-[rgb(var(--t-line)/0.4)] hover:text-ink">
+                  {showClassRead ? "hide" : "show"}
+                </button>
+              </div>
+              {showClassRead && (
               <ul className="mt-3 space-y-3">
                 {data.insights.map((i) => (
                   <li key={i.conceptId} className="text-md text-ink">
@@ -369,6 +386,7 @@ export function ClassDashboard() {
                   </li>
                 ))}
               </ul>
+              )}
             </section>
             </Sheet>
           )}
