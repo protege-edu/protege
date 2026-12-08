@@ -107,7 +107,14 @@ export const InkButton = forwardRef<HTMLButtonElement, Props>(function InkButton
                 </>
               )}
               {variant === "quiet" && (
-                <path d={shape} fill="var(--t-chip)" fillOpacity={0} stroke="var(--t-line)" strokeWidth={1.5} className="transition-[fill-opacity,stroke] duration-150 group-hover:fill-opacity-100 group-hover:stroke-[var(--t-ink-dim)]" />
+                <>
+                  {/* a faint lit pane at rest, so it reads as a carved piece of lantern-paper, not an empty form outline */}
+                  <path d={shape} fill="var(--t-chip)" fillOpacity={0.42} stroke="var(--t-line)" strokeWidth={1.5} />
+                  {/* leaning in warms the fill and sharpens the edge (opacity animates reliably; fill-opacity utilities don't exist here) */}
+                  <path d={shape} fill="var(--t-chip)" stroke="var(--t-ink-dim)" strokeWidth={1.5} className="opacity-0 transition-opacity duration-150 group-hover:opacity-60" />
+                  {/* lantern-light falls across the top */}
+                  <path d={shape} fill={`url(#${lit})`} opacity={0.7} />
+                </>
               )}
               {variant === "ghost" && <path d={`M6 ${h - 9} Q ${w / 2} ${h - 6.5} ${w - 6} ${h - 9.5}`} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" className="opacity-0 transition-opacity group-hover:opacity-60" />}
               <g clipPath={`url(#${clip})`}>
