@@ -24,6 +24,7 @@ import { DialogueBand, IntroBand } from "./DialogueBand";
 import { EndingPanel, HelpDialog, LogDrawer, PauseMenu, StoryCaption, TitleScreen, TopBar, type Account } from "./Overlays";
 import { ChapterCard, LevelUpCard, TravelQuip } from "./JourneyMoments";
 import { Stage, type GloamBox } from "./Stage";
+import { FilmGrain } from "@/components/ui/FilmGrain";
 import { useTeachSession } from "./useTeachSession";
 
 type Overlay = null | "pause" | "help" | "log" | "map" | "access";
@@ -301,6 +302,9 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
           )}
         </Stage>
       </div>
+
+      {/* the painted frame: grain + vignette over the valley, so teaching feels like a hand-painted scene */}
+      <FilmGrain />
 
       {s.phase === "intro" && <IntroBand s={s} style={style} steps={steps} gloam={gloamBox} wide={wide} wordsRef={wordsRef} />}
       {s.phase === "teach" && <DialogueBand s={s} style={style} gloam={gloamBox} wide={wide} onOpenLog={() => setOverlay("log")} wordsRef={wordsRef} dockTop={wordsTop} />}
