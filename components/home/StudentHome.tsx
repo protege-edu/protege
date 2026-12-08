@@ -50,6 +50,9 @@ export function StudentHome({ home }: { home: Home }) {
   const [line, setLine] = useState<string | null>(null);
   const level = home.gloam.level;
   const taught = home.journal.reduce((n, j) => n + j.ideas.length, 0);
+  // the home wakes in sequence: each block catches light a beat after the last (stilled under reduced motion)
+  const riseAt = (delay: number) =>
+    calm ? {} : ({ initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] } } as const);
   // read the clock once after mount (null on the server) so a deadline label never differs between renders
   const [now, setNow] = useState<number | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time client-time read; no cascade
@@ -168,19 +171,22 @@ export function StudentHome({ home }: { home: Home }) {
         // (narrow screens: the scrolling box starts under the header, Gloam's hello and Gloam)
         style={{ ["--head" as string]: `${headerH}px` }}
       >
-        <motion.div ref={wide ? undefined : wordsRef} initial={calm ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-          <p className="text-sm font-bold text-ink-dim">{home.className}</p>
-          <h1 className="mt-1 text-xl font-bold text-ink md:text-2xl">{t.title(home.nickname)}</h1>
-          <p className="voice mt-2 text-md text-ink" style={{ ["--casual" as string]: 1, ["--slant" as string]: -6 }}>
-            {t.level(level)}
-          </p>
-          <p className="mt-1 max-w-[44ch] text-sm text-ink-dim">{t.levelHint}</p>
+        <div ref={wide ? undefined : wordsRef}>
+          <motion.div {...riseAt(0.08)}>
+            <p className="text-sm font-bold text-ink-dim">{home.className}</p>
+            <h1 className="mt-1 text-xl font-bold text-ink md:text-2xl">{t.title(home.nickname)}</h1>
+            <p className="voice mt-2 text-md text-ink" style={{ ["--casual" as string]: 1, ["--slant" as string]: -6 }}>
+              {t.level(level)}
+            </p>
+            <p className="mt-1 max-w-[44ch] text-sm text-ink-dim">{t.levelHint}</p>
+          </motion.div>
 
-          <MarkOnGloam style={style} taught={taught} calm={calm} onOpen={() => setMarkOpen(true)} />
-
-          {home.classLight.classmates >= 2 && (
-            <ClassQuest style={style} ideas={home.classLight.ideas} lit={home.classLight.lit} classmates={home.classLight.classmates} calm={calm} />
-          )}
+          <motion.div {...riseAt(0.16)}>
+            <MarkOnGloam style={style} taught={taught} calm={calm} onOpen={() => setMarkOpen(true)} />
+            {home.classLight.classmates >= 2 && (
+              <ClassQuest style={style} ideas={home.classLight.ideas} lit={home.classLight.lit} classmates={home.classLight.classmates} calm={calm} />
+            )}
+          </motion.div>
 
           {home.paused && (
             <p role="status" className="mt-5 max-w-[44ch] rounded-md border border-dashed border-line px-4 py-3 text-sm font-bold text-ink">
@@ -188,6 +194,7 @@ export function StudentHome({ home }: { home: Home }) {
             </p>
           )}
 
+          <motion.div {...riseAt(0.24)}>
           <section aria-labelledby="lessons-title" className="mt-9">
             <h2 id="lessons-title" className="text-md font-bold text-ink">
               {t.lessonsTitle}
@@ -216,7 +223,9 @@ export function StudentHome({ home }: { home: Home }) {
               </ul>
             )}
           </section>
+          </motion.div>
 
+          <motion.div {...riseAt(0.32)}>
           <section aria-labelledby="tricks-title" className="mt-6">
             <h2 id="tricks-title" className="text-md font-bold text-ink">
               {t.tricksTitle}
@@ -233,7 +242,9 @@ export function StudentHome({ home }: { home: Home }) {
               <p className="mt-1 max-w-[44ch] text-sm text-ink-dim">{t.noTricks}</p>
             )}
           </section>
+          </motion.div>
 
+          <motion.div {...riseAt(0.4)}>
           <KeepsakeCord keepsakes={home.keepsakes} lowercase={style.voice.lowercase} />
 
           <div className="mt-8 flex flex-wrap gap-2.5">
@@ -258,7 +269,8 @@ export function StudentHome({ home }: { home: Home }) {
               </InkButton>
             )}
           </div>
-        </motion.div>
+          </motion.div>
+        </div>
       </main>
 
       <AnimatePresence>{journal && <Journal key="journal" home={home} onClose={() => setJournal(false)} />}</AnimatePresence>
