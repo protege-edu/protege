@@ -25,6 +25,9 @@ export type Intent = (typeof INTENTS)[number];
 export interface ConceptCheck {
   matches: "TRUE" | "WRONG" | "NEITHER";
   gaveReason: boolean;
+  /** when matches="WRONG" and the concept has named misconceptions, WHICH one this message holds (its id), or
+   *  null if it's a wrong idea that isn't one of the named ones. Drives the teacher's "confuses X with Y" read. */
+  misconceptionId?: string | null;
 }
 
 /**
@@ -34,7 +37,7 @@ export interface ConceptCheck {
 export const judgeSchema = (ids: [string, ...string[]]) =>
   z.object({
     intent: z.enum(INTENTS),
-    ideas: z.array(z.object({ id: z.enum(ids), matches: z.enum(["TRUE", "WRONG"]), gaveReason: z.boolean() })),
+    ideas: z.array(z.object({ id: z.enum(ids), matches: z.enum(["TRUE", "WRONG"]), gaveReason: z.boolean(), misconceptionId: z.string().nullish() })),
   });
 
 /** Step 2 of a turn: Gloam performs the beat the director picked. */
