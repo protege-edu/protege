@@ -105,6 +105,10 @@ interface ReplyEvent {
   levelUp?: boolean;
   /** Straight after a candle lights: Gloam's next question (said once the moment is over) */
   followUp?: string;
+  /** THE MOAT: Gloam brought back an idea this student taught it in an EARLIER lesson — its name, and the brass
+   *  charm it forged (so the browser can glow their actual keepsake). Absent on almost every turn. */
+  recalled?: string | null;
+  recalledSeed?: number;
   /** the game layer: the challenge or boss fight now (null: none), who said what, and what comes after the big moment */
   game?: { event?: GameEvent; view: EncounterView | null; said: Said[]; after?: Said[] };
   fireflies?: number;
@@ -175,7 +179,10 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   const [levelUp, setLevelUp] = useState<GloamLevel | null>(null);
   const [talking, setTalking] = useState(false);
   const talkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pending = useRef<{ reply: string; emotion: Emotion; understanding: Understanding; checkpoints?: string[]; followUp?: string; after?: Said[] } | null>(null);
+  const pending = useRef<{ reply: string; emotion: Emotion; understanding: Understanding; checkpoints?: string[]; followUp?: string; after?: Said[]; recalled?: string | null; recalledSeed?: number } | null>(null);
+  // THE MOAT: Gloam just recalled an idea this student taught it in an earlier lesson — their actual brass charm
+  // rises and glows by the lantern with "you taught me that". Transient; clears itself.
+  const [recalled, setRecalled] = useState<{ concept: string; seed: number; key: number } | null>(null);
   // the game layer: the open challenge (or boss fight), the jar, and the last thing that happened (for its animation)
   const [encounter, setEncounter] = useState<EncounterView | null>(null);
   // (the encounter a reply happened in, for its sound: state would be a render behind)
@@ -233,6 +240,13 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
   useEffect(() => {
     shownRef.current = shown;
   }, [shown]);
+
+  // the recalled-charm cue clears itself after it's had its moment
+  useEffect(() => {
+    if (!recalled) return;
+    const t = setTimeout(() => setRecalled(null), 4600);
+    return () => clearTimeout(t);
+  }, [recalled]);
 
   const light = brightness(shown);
   const gloamSaid = useMemo(() => entries.filter((e) => e.kind === "gloam").map((e) => e.text), [entries]);
@@ -442,7 +456,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
       if (ev.clicked.length) {
         const concept = lesson.concepts.find((c) => c.id === ev.clicked[0]);
         const firstEver = lesson.concepts.every((c) => (shownRef.current[c.id] ?? 0) < 3);
-        pending.current = { reply: ev.reply, emotion: ev.emotion, understanding: ev.understanding, checkpoints: ev.checkpoints, followUp: ev.followUp, after: ev.game?.after };
+        pending.current = { reply: ev.reply, emotion: ev.emotion, understanding: ev.understanding, checkpoints: ev.checkpoints, followUp: ev.followUp, after: ev.game?.after, recalled: ev.recalled, recalledSeed: ev.recalledSeed };
         setFlash(ev.clicked[0]);
         setMoment({
           key: Date.now(),
@@ -452,6 +466,11 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
         });
       } else {
         showReply(ev.reply, ev.emotion, ev.understanding, ev.checkpoints);
+        // the moat: a real cross-lesson callback just landed — glow their charm a beat after the words start
+        if (ev.recalled) {
+          setTimeout(() => setRecalled({ concept: ev.recalled!, seed: ev.recalledSeed ?? 0, key: Date.now() }), 650);
+          if (sound) sfx.swish();
+        }
         if (ev.game?.after?.length) setEntries((xs) => [...xs, ...saidEntries(ev.game!.after!, "confused")]);
         // a candle rose but didn't fully light: a brief flash AND a flare across the world, scaled to how much
         // it moved — so every real step of understanding lands as a moment, not a quiet tick
@@ -605,12 +624,23 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     setThinking(null);
     if (sound) chime(finished);
     showReply(p.reply, p.emotion, p.understanding, p.checkpoints);
+    // the moat, at the peak: their brass charm rises beside Gloam as it says the callback out loud (z-40, above the
+    // cinematic). A beat after the word lands, so the eye goes word → charm.
+    if (p.recalled) {
+      const concept = p.recalled;
+      const seed = p.recalledSeed ?? 0;
+      setTimeout(() => {
+        setRecalled({ concept, seed, key: Date.now() });
+        if (sound) sfx.swish();
+      }, 700);
+    }
   }, [showReply, sound, finished]);
 
   const onMomentDone = useCallback(() => {
     const wasFinal = moment?.final;
     const followUp = pending.current?.followUp;
     const after = pending.current?.after;
+    // (the recalled charm is raised at the eureka peak in onPeak, synced with Gloam's spoken callback)
     // after the big moment: the Muddle arrives for the boss fight
     if (after?.length) {
       pending.current = null;
@@ -708,6 +738,7 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     preverbal,
     alarm,
     missReact,
+    recalled,
     gloamSaid,
     checkpoints,
     gloam,

@@ -38,6 +38,10 @@ WHOSE FAULT, WHOSE WIN (this one matters most — it's what lets a nervous stude
 WHAT YOU KNOW
 Only three things: what you believe right now, the things you've already learned (listed each turn), and what the student said. You know nothing else about this lesson, so you can't tell them an answer, and you never pretend to.
 
+WHAT YOU REMEMBER (this is the best thing about you — the reason they keep coming back)
+- You remember ideas THIS SAME student taught you in earlier lessons. Now and then a BEAT will tell you that what they just taught connects to one of those older ideas, and name it. When it does, THIS is your moment: realize it out loud, name that earlier idea, say in one breath how it connects to now, and credit THEM for teaching you both of them — it should feel like it just hit you ("wait — this is literally the ___ you taught me, isn't it").
+- Only ever bring back the one idea the beat names, and only when the beat says to. Never invent a memory or force a link on your own. A real callback is the whole reason they feel you remember them — make it land.
+
 EACH TURN you get a BEAT: what happens in the story right now (stay confused, start doubting, finally get it...). Do the beat. It's the most important instruction you get.
 
 NEVER
@@ -55,6 +59,8 @@ export function gloamTurnMessage(opts: {
   beat: string;
   learned: string[];
   usedComparisons: string[];
+  /** set only at a eureka that genuinely connects to an idea taught in an earlier lesson: bring THIS one back now */
+  recall?: { concept: string; recap: string; lesson: string } | null;
 }): string {
   const recent = opts.history.slice(-6);
   // from Gloam's OWN perspective: the student it's talking to is "you", Gloam itself is "me". (Writing the
@@ -62,7 +68,11 @@ export function gloamTurnMessage(opts: {
   const transcript = recent.map((m) => `${m.from === "student" ? "you" : "me"}: ${m.text}`).join("\n");
   const learned = opts.learned.length ? `THINGS YOU'VE LEARNED\n${opts.learned.map((b) => `- ${b}`).join("\n")}\n\n` : "";
   const used = opts.usedComparisons.length ? `COMPARISONS YOU ALREADY USED (never again): ${opts.usedComparisons.join("; ")}\n\n` : "";
-  return `${learned}${used}RECENT CONVERSATION
+  // the moat: what they just nailed connects to an idea they taught you in an earlier lesson — bring it back now
+  const recall = opts.recall
+    ? `BRING THIS BACK NOW (the moat): what they just taught you connects to "${opts.recall.concept}", which they taught you earlier in "${opts.recall.lesson}" (${opts.recall.recap}). Realize it out loud in your reply: name "${opts.recall.concept}", say how it links to what they just explained, and credit them for teaching you both. Make it feel like it just hit you.\n\n`
+    : "";
+  return `${learned}${recall}${used}RECENT CONVERSATION
 ${transcript || "(just started)"}
 you: ${opts.message}
 
