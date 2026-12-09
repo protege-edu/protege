@@ -31,6 +31,8 @@ export interface TurnInput {
   seed?: number;
   /** the adaptive read's tilt: -1 scaffold / 0 natural / +1 spar; omitted = 0 (natural) */
   tilt?: -1 | 0 | 1;
+  /** THE MOAT: ideas this SAME student taught Gloam in EARLIER lessons, so it can recall a real one mid-lesson */
+  memory?: { concept: string; recap: string; lesson: string }[];
 }
 
 /** Sent as soon as the judge is done, before Gloam has finished talking */
@@ -50,6 +52,9 @@ export interface TurnOutput extends JudgedEvent {
   /** Where the reply came from. "line" = hand-written, "offline" = the model isn't running. */
   /** busy: a hand-written line because the class's AI line was long (the judging was still the AI) */
   source: "ai" | "line" | "safety" | "fallback" | "offline" | "busy";
+  /** THE MOAT: the name of an idea this student taught Gloam in an EARLIER lesson that this reply just brought
+   *  back. null on almost every turn. Drives the "you taught me that" keepsake glow on the browser. */
+  recalled?: string | null;
   /** The idea Gloam's question in `reply` is about */
   about: string | null;
   /** Gloam's next line, said straight after a candle lights (its next question) */
@@ -248,9 +253,41 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
     ...(beat.followUp ? { followUp: { text: voice(beat.followUp.line, style), about: beat.followUp.about } } : {}),
   };
 
-  const spoken = await speak({ lesson, style, history, message, gloamSaid, understanding: progress.understanding, beat });
+  // THE MOAT: a candle just fully LIT, and what they taught connects to an idea they taught in an earlier lesson —
+  // this eureka is the moment to bring it back. Deterministic: we only ask for it when the ideas genuinely overlap.
+  const litConcept = progress.clicked.length ? lesson.concepts.find((c) => c.id === progress.clicked[0]) : null;
+  const recall = litConcept ? relatedMemory(litConcept, input.memory) : null;
+  const spoken = await speak({ lesson, style, history, message, gloamSaid, understanding: progress.understanding, beat, recall });
   if (spoken === "offline") return done({ ...offline(understanding) });
   return done({ ...result, ...spoken });
+}
+
+// words that are never "answer content" on their own, reused by the memory matcher (defined below as FILLER)
+/**
+ * THE MOAT. Of the ideas this student taught Gloam in EARLIER lessons, the one that genuinely connects to a concept
+ * they JUST mastered — measured by shared distinctive words between the two ideas. Returns null when nothing really
+ * overlaps, so a callback only ever fires on a real connection (and so stays the rare, earned moment it should be).
+ */
+export function relatedMemory(
+  concept: { name: string; truth: string; evidence: string[]; recap: string },
+  memory: TurnInput["memory"],
+): { concept: string; recap: string; lesson: string } | null {
+  if (!memory?.length) return null;
+  const here = distinctiveWords(`${concept.name} ${concept.truth} ${concept.recap} ${concept.evidence.join(" ")}`);
+  let best: { concept: string; recap: string; lesson: string; score: number } | null = null;
+  for (const m of memory) {
+    const there = distinctiveWords(`${m.concept} ${m.recap}`);
+    let score = 0;
+    for (const w of there) if (here.has(w)) score++;
+    // need a real overlap (two+ shared distinctive words), and take the strongest match
+    if (score >= 2 && (!best || score > best.score)) best = { concept: m.concept, recap: m.recap, lesson: m.lesson, score };
+  }
+  return best ? { concept: best.concept, recap: best.recap, lesson: best.lesson } : null;
+}
+
+function distinctiveWords(text: string): Set<string> {
+  const words = text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z]{4,}/g) ?? [];
+  return new Set(words.filter((w) => !FILLER.has(w)));
 }
 
 /**
@@ -266,7 +303,9 @@ export async function speak(ctx: {
   gloamSaid: string[];
   understanding: Understanding;
   beat: Beat;
-}): Promise<{ reply: string; source: TurnOutput["source"] } | "offline"> {
+  /** THE MOAT: a specific earlier-lesson idea to bring back in this reply (only set at a eureka that connects) */
+  recall?: { concept: string; recap: string; lesson: string } | null;
+}): Promise<{ reply: string; source: TurnOutput["source"]; recalled?: string | null } | "offline"> {
   const { lesson, style, history, message, gloamSaid, beat } = ctx;
   // Hand-written line: instant
   if (beat.kind === "line") return { reply: voice(beat.line, style), source: "line" };
@@ -278,6 +317,11 @@ export async function speak(ctx: {
   // only what the STUDENT has actually said — the give-away guard uses this: Gloam may echo their words, never add the answer
   const studentSaid = [...history.filter((m) => m.from === "student").map((m) => m.text), message].join(" ");
   const usedComparisons = comparisonsIn(gloamSaid);
+  // the moat: fold the callback into the BEAT itself (the instruction the model follows most) so the eureka doesn't
+  // just recap the current idea — it realizes this is the SAME idea they taught in an earlier lesson, and says so.
+  const beatDirection = ctx.recall
+    ? `${beat.direction}\n\nTHE REAL MOMENT: what they just taught you is the same core idea as "${ctx.recall.concept}", which THEY taught you earlier in "${ctx.recall.lesson}". React to what they just said, then realize out loud that it's the same thing as "${ctx.recall.concept}" — name it, and credit them for teaching you both. End on that realization, not a new question.`
+    : beat.direction;
   const messages: ChatMessage[] = [
     { role: "system", content: gloamSystemPrompt(lesson, style) },
     {
@@ -285,15 +329,17 @@ export async function speak(ctx: {
       content: gloamTurnMessage({
         history,
         message,
-        beat: beat.direction,
+        beat: beatDirection,
         learned: lesson.concepts.filter((c) => ctx.understanding[c.id] >= 2).map((c) => c.beliefs[ctx.understanding[c.id]]),
         usedComparisons,
+        recall: ctx.recall,
       }),
     },
   ];
 
-  // "I get it!" moments say back the whole idea: they get a bit more room than a normal reply
-  const maxWords = Math.round(style.voice.maxWords * (beat.emotion === "eureka" ? 1.5 : 1));
+  // "I get it!" moments say back the whole idea: they get a bit more room than a normal reply — and more still
+  // when Gloam is also bringing back an earlier lesson, so the callback isn't squeezed out
+  const maxWords = Math.round(style.voice.maxWords * (ctx.recall ? 2 : beat.emotion === "eureka" ? 1.5 : 1));
   for (let attempt = 0; attempt < 3; attempt++) {
     // (a reply is about 50 tokens: the cap only stops a runaway answer from costing much)
     const res = await chatJSON({ name: "gloam", schema: performSchema, maxTokens: 200, messages });
@@ -311,7 +357,8 @@ export async function speak(ctx: {
     const reply = tidy(res.data.reply, style, maxWords);
     // (cut down to a lone "Oh!", it says nothing: the hand-written line does better)
     if (wordsIn(reply) < MIN_WORDS) break;
-    return { reply: voice(reply, style), source: "ai" };
+    // the charm glows for the idea we asked Gloam to bring back (we only ask when there's a real connection)
+    return { reply: voice(reply, style), source: "ai", recalled: ctx.recall?.concept ?? null };
   }
   return { reply: voice(beat.line, style), source: "fallback" };
 }

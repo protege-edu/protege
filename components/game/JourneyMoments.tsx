@@ -3,9 +3,48 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
+import { keepsakeSvg } from "@/lib/keepsake/art";
 import type { AgeStyle } from "@/lib/age-styles";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import type { GloamBox } from "./Stage";
+
+/**
+ * THE MOAT, made visible. When Gloam brings back an idea this SAME student taught it in an EARLIER lesson,
+ * that student's actual brass charm rises from the lantern and glows, with the idea's name — undeniable,
+ * personal proof that the relationship is real and remembered. Gloam's own words carry the "you taught me
+ * that"; this is the keepsake lighting up to match. Clears itself.
+ */
+export function RecallCharm({ recalled, lowercase }: { recalled: { concept: string; seed: number; key: number } | null; lowercase: boolean }) {
+  const calm = useCalmMotion();
+  return (
+    <AnimatePresence>
+      {recalled && recalled.seed > 0 && (
+        <motion.div
+          key={recalled.key}
+          data-recall-charm
+          aria-hidden="true"
+          // z-40: above the eureka cinematic's dim (z-30), so it rises WITH Gloam's spoken callback, not behind it.
+          // Fixed upper-left stage zone (no dependency on Gloam's box, which nulls during the cinematic) — clear of
+          // the eureka bloom (centre) and the dialogue panel (right), so it's always legible.
+          className="pointer-events-none absolute z-40 flex flex-col items-center"
+          style={{ left: "16%", top: "19%", x: "-50%" }}
+          initial={calm ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.5 }}
+          animate={{ opacity: 1, y: calm ? 0 : -16, scale: 1 }}
+          exit={{ opacity: 0, y: -40, transition: { duration: 0.7, ease: "easeIn" } }}
+          transition={{ type: "spring", stiffness: 190, damping: 17 }}
+        >
+          {/* a lantern-lit brass medallion, glowing warm so the memory clearly reads against the dark night valley */}
+          <span className="relative grid h-[64px] w-[64px] place-items-center rounded-full bg-[radial-gradient(circle_at_50%_40%,rgb(214_156_78),rgb(120_72_30))] shadow-[0_0_34px_16px_rgb(244_183_64/0.7),inset_0_0_0_2px_rgb(255_227_160/0.9)]">
+            <span className="block drop-shadow-[0_1px_2px_rgb(60_30_8/0.7)]" dangerouslySetInnerHTML={{ __html: keepsakeSvg(recalled.seed, "clear", 44) }} />
+          </span>
+          <span className="voice mt-1 max-w-[16ch] truncate rounded-full bg-[rgb(var(--t-scrim)/0.72)] px-2.5 py-0.5 text-center text-xs font-bold text-lantern [text-shadow:0_1px_8px_rgb(0_0_0/0.75)]">
+            {lowercase ? recalled.concept.toLowerCase() : recalled.concept}
+          </span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
 
 /** What Gloam mutters while it walks to the next checkpoint (hand-written, from the world) */
 export function TravelQuip({ text, gloam, ceiling = 70 }: { text: string | null; gloam: GloamBox | null; ceiling?: number }) {

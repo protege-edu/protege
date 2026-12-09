@@ -6,7 +6,7 @@ import { gameOn } from "@/lib/game/config";
 import { getAgeStyle, pickLine } from "@/lib/age-styles";
 import { hearingLine } from "@/lib/ai/queue";
 import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
-import { featsOf, getSession, recordTurn, rememberLastConcept, rememberRival, rivalOf } from "@/lib/companion/session";
+import { crossLessonMemory, featsOf, getSession, recordTurn, rememberLastConcept, rememberRival, rivalOf } from "@/lib/companion/session";
 import { recordConcern, recordFlag } from "@/lib/teacher/alerts";
 import { hitsFromTurn } from "@/lib/game/class-boss";
 import { catchMoths } from "@/lib/moth/store";
@@ -85,6 +85,10 @@ export async function POST(request: Request) {
   // the game layer, unless the teacher switched it off for this class
   const game = await gameOn(session.classId);
   const rival = game ? await rivalOf(session.studentId) : null;
+  // THE MOAT: ideas this student taught Gloam in earlier lessons, so it can bring a real one back mid-lesson.
+  // Drop any that share a name with a CURRENT concept — that's the same idea being taught now, not a callback.
+  const currentNames = new Set(lesson.concepts.map((c) => c.name.toLowerCase().trim()));
+  const memory = (await crossLessonMemory(session.studentId, session.lessonId)).filter((m) => !currentNames.has(m.concept.toLowerCase().trim()));
   const stream = new ReadableStream({
     async start(controller) {
       const send = (event: object) => controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
@@ -104,6 +108,7 @@ export async function POST(request: Request) {
             action: parsed.data.action,
             gameOn: game,
             rival,
+            memory,
             sessionId: session.id,
             priorLight: session.gloam.light,
           },
@@ -186,6 +191,9 @@ export async function POST(request: Request) {
             ...(out.impactKind ? { impactKind: out.impactKind } : {}),
             // the next question, straight after a candle lights
             ...(out.followUp ? { followUp: out.followUp.text } : {}),
+            // THE MOAT: Gloam just brought back an idea they taught it in an earlier lesson — send its name AND
+            // the brass charm it forged, so the browser can glow their ACTUAL keepsake and show the tie
+            ...(out.recalled ? { recalled: out.recalled, recalledSeed: memory.find((m) => m.concept === out.recalled)?.seed ?? 0 } : {}),
             // the game layer: the challenge or boss fight as the browser may see it, and who said what
             ...(out.game ? { game: out.game } : {}),
             fireflies: out.fireflies + reward,

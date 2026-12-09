@@ -40,7 +40,8 @@ export const judgeSchema = (ids: [string, ...string[]]) =>
     ideas: z.array(z.object({ id: z.enum(ids), matches: z.enum(["TRUE", "WRONG"]), gaveReason: z.boolean(), misconceptionId: z.string().nullish() })),
   });
 
-/** Step 2 of a turn: Gloam performs the beat the director picked. */
+/** Step 2 of a turn: Gloam performs the beat the director picked. (The cross-lesson callback — the moat — is
+ *  decided deterministically server-side and instructed via the beat, not returned here.) */
 export const performSchema = z.object({
   reply: z.string().min(1).max(500),
 });

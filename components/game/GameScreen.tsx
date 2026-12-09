@@ -22,7 +22,7 @@ import { useRem, useWordsTop } from "@/lib/useWordsTop";
 import type { ClientLesson } from "@/lib/lesson/types";
 import { DialogueBand, IntroBand } from "./DialogueBand";
 import { EndingPanel, HelpDialog, LogDrawer, PauseMenu, StoryCaption, TitleScreen, TopBar, type Account } from "./Overlays";
-import { ChapterCard, LevelUpCard, TravelQuip } from "./JourneyMoments";
+import { ChapterCard, LevelUpCard, RecallCharm, TravelQuip } from "./JourneyMoments";
 import { Stage, type GloamBox } from "./Stage";
 import { FilmGrain } from "@/components/ui/FilmGrain";
 import { useTeachSession } from "./useTeachSession";
@@ -270,6 +270,8 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
           <LevelUpCard style={style} level={s.levelUp && !s.moment ? s.levelUp.level : null} line={levelLine} onDone={s.clearLevelUp} />
           {/* the moths this lesson's teaching has drawn in: they fly up and perch at Gloam's lantern, and stay */}
           {s.phase === "teach" && <LanternMoths moths={s.perched} gloam={gloamBox} lowercase={style.voice.lowercase} />}
+          {/* THE MOAT: Gloam recalled an idea they taught it in an earlier lesson — their brass charm lights up */}
+          {s.phase === "teach" && <RecallCharm recalled={s.recalled} lowercase={style.voice.lowercase} />}
           {/* the game layer: the rival, in the world beside Gloam */}
           {s.phase === "teach" && <Rival s={s} style={style} gloam={gloamBox} />}
           <EurekaMoment moment={s.moment} style={style} x={focus} onPeak={s.onPeak} onDone={s.onMomentDone} />

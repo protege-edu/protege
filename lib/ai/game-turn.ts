@@ -8,7 +8,7 @@ import type { Quality } from "@/lib/ai/schemas";
 import { act, firefliesForTeaching, forgedKeepsakes, newPlay, openBoss, openChallenge, targetsOf, view, withClears, type GameEvent } from "@/lib/game/engine";
 import { eventLines, openingLines, type Said } from "@/lib/game/say";
 import type { Action, ChallengeKind, EncounterView, Play } from "@/lib/game/types";
-import { judgeTargets, runTurn, speak, voice, type JudgedEvent, type TurnInput, type TurnOutput } from "./companion";
+import { judgeTargets, relatedMemory, runTurn, speak, voice, type JudgedEvent, type TurnInput, type TurnOutput } from "./companion";
 import { checkSafety } from "./safety";
 
 export interface GameTurnInput extends TurnInput {
@@ -135,7 +135,9 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
         bossPending: boss,
       });
       hooks.onJudged?.({ understanding: after, improved: [res.light], clicked: [res.light], emotion: "eureka" });
-      const spoken = await speak({ lesson, style, history, message, gloamSaid, understanding: after, beat });
+      const litC = lesson.concepts.find((c) => c.id === res.light);
+      const recall = litC ? relatedMemory(litC, input.memory) : null;
+      const spoken = await speak({ lesson, style, history, message, gloamSaid, understanding: after, beat, recall });
       if (spoken === "offline") return { ...offlineOut(understanding, start), play: input.play, fireflies: 0 };
       let afterSaid: Said[] | undefined;
       if (boss) {
@@ -150,6 +152,7 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
         judged: [{ id: res.light, quality: "clear" }],
         reply: spoken.reply,
         source: spoken.source,
+        ...(spoken.recalled ? { recalled: spoken.recalled } : {}),
         emotion: "eureka",
         finished: beat.finished,
         about: beat.about,
@@ -179,7 +182,9 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
         judged: [],
         gloamSaid,
       });
-      const spoken = await speak({ lesson, style, history, message, gloamSaid, understanding, beat });
+      // the finale brings back a prior-lesson idea if the whole lesson connects to one they taught before
+      const recall = relatedMemory(lesson.concepts[lesson.concepts.length - 1], input.memory);
+      const spoken = await speak({ lesson, style, history, message, gloamSaid, understanding, beat, recall });
       if (spoken === "offline") return { ...offlineOut(understanding, start), play: input.play, fireflies: 0 };
       return {
         ...base,
@@ -187,6 +192,7 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
         clicked: [lesson.concepts[lesson.concepts.length - 1].id],
         reply: spoken.reply,
         source: spoken.source,
+        ...(spoken.recalled ? { recalled: spoken.recalled } : {}),
         emotion: "eureka",
         finished: true,
         play,

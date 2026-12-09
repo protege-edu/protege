@@ -9,6 +9,7 @@ import { featsFor, type Feat } from "@/lib/game/feats";
 import type { ChallengeKind, EncounterView, Play } from "@/lib/game/types";
 import type { ClassBossView } from "@/lib/game/class-boss";
 import { lessonRecap } from "@/lib/lesson";
+import { keepsakeSeed } from "@/lib/keepsake/store";
 import { getApprovedLesson } from "@/lib/teacher/lessons";
 import type { RecapItem } from "@/lib/lesson/types";
 import { levelFor, newlyLit, type GloamLevel } from "./level";
@@ -143,6 +144,48 @@ export function forBrowser(session: SessionState): ClientSession {
   const { play: _answers, ...rest } = session;
   void _answers;
   return rest;
+}
+
+/** One idea this student taught Gloam clearly in an earlier lesson — the raw material for a cross-lesson callback */
+export interface TaughtMemory {
+  /** the idea's name (a lesson concept name only — never anything personal) */
+  concept: string;
+  /** the one-line correct recap from the blueprint (hand-vetted lesson content, never written here by AI) */
+  recap: string;
+  /** the lesson it was taught in */
+  lesson: string;
+  /** the brass charm this idea forged (so a callback can glow their ACTUAL keepsake) — never sent to the AI */
+  seed: number;
+}
+
+/**
+ * THE MOAT. What this student taught Gloam CLEARLY in OTHER lessons, so Gloam can recall a real earlier idea
+ * mid-lesson ("wait — this is like the tilt thing you taught me"). Names + the blueprint's own recap only;
+ * nothing personal, and the recap is vetted lesson content, not generated here. Recent lessons first, capped,
+ * so the callback stays cheap and the prompt small. Excludes the lesson being taught right now.
+ */
+export async function crossLessonMemory(studentId: string, currentLessonId: string, max = 5): Promise<TaughtMemory[]> {
+  const rows = await db
+    .select({ lessonId: teachSessions.lessonId, understanding: teachSessions.understanding })
+    .from(teachSessions)
+    .where(eq(teachSessions.studentId, studentId))
+    .orderBy(desc(teachSessions.updatedAt))
+    .all();
+  const out: TaughtMemory[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    // one row per lesson (the most recent), and never the lesson they're teaching now; scan at most a few lessons back
+    if (r.lessonId === currentLessonId || seen.has(r.lessonId)) continue;
+    seen.add(r.lessonId);
+    if (seen.size > 4) break;
+    const lesson = await getApprovedLesson(r.lessonId).catch(() => null);
+    if (!lesson) continue;
+    for (const c of lesson.concepts) {
+      if ((r.understanding?.[c.id] ?? 0) === 3) out.push({ concept: c.name, recap: c.recap, lesson: lesson.title, seed: keepsakeSeed(c.id) });
+      if (out.length >= max) return out;
+    }
+  }
+  return out;
 }
 
 /** What the rival remembers about a student across lessons (game facts only) */
