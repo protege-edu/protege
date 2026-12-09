@@ -196,6 +196,9 @@ export function ClassDashboard() {
   const [showJar, setShowJar] = useState(false);
   // a teacher projecting the dashboard can tuck the class-read away (and bring it back)
   const [showClassRead, setShowClassRead] = useState(true);
+  // which misconceptions have their "how to fix it" clear-up open (keyed conceptId/misconceptionId)
+  const [openFix, setOpenFix] = useState<Set<string>>(new Set());
+  const toggleFix = (key: string) => setOpenFix((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
 
   const loadInfo = useCallback(async () => {
     const res = await api<Info>(`/api/teacher/classes/${id}`);
@@ -333,6 +336,9 @@ export function ClassDashboard() {
                         {c.held.map((h) => {
                           const total = data.students.length;
                           const lots = h.students / Math.max(1, total) >= 0.4;
+                          const fixKey = `${c.conceptId}/${h.id}`;
+                          const fixOpen = openFix.has(fixKey);
+                          const canFix = !!(c.truth || c.ask);
                           return (
                             <li key={h.id} className="rounded-md border border-dashed border-[#e0a08f]/55 bg-[#e0a08f]/[0.08] px-3 py-2.5">
                               <span className="text-sm text-ink">
@@ -347,7 +353,36 @@ export function ClassDashboard() {
                                   ))}
                                 </ul>
                               )}
-                              {lots && <span className="mt-1.5 block text-xs font-bold text-ink-dim">That&apos;s a lot of the class — worth a quick whole-class clear-up.</span>}
+                              <div className="mt-2 flex flex-wrap items-center gap-2.5">
+                                {lots && <span className="text-xs font-bold text-ink-dim">A lot of the class.</span>}
+                                {canFix && (
+                                  <button type="button" onClick={() => toggleFix(fixKey)} aria-expanded={fixOpen} className="rounded-md border border-[#d98b78]/60 px-2.5 py-1 text-xs font-bold text-[#c27862] transition hover:bg-[#e0a08f]/15">
+                                    {fixOpen ? "hide the clear-up" : "how to clear it up"}
+                                  </button>
+                                )}
+                              </div>
+                              {/* the actionable clear-up: a 90-second whole-class fix, built from the teacher-approved
+                                  blueprint (never AI-written here) — the mix-up, the truth to say, and a question to pose */}
+                              {canFix && fixOpen && (
+                                <dl className="mt-2.5 space-y-2.5 rounded-md border border-line bg-bg p-3">
+                                  <div>
+                                    <dt className="text-xs font-bold text-ink-dim">The mix-up</dt>
+                                    <dd className="mt-0.5 text-sm text-ink">{h.belief}</dd>
+                                  </div>
+                                  {c.truth && (
+                                    <div>
+                                      <dt className="text-xs font-bold text-ink-dim">What&apos;s actually true</dt>
+                                      <dd className="mt-0.5 text-sm text-ink">{c.truth}</dd>
+                                    </div>
+                                  )}
+                                  {c.ask && (
+                                    <div>
+                                      <dt className="text-xs font-bold text-ink-dim">A question to pose</dt>
+                                      <dd className="mt-0.5 text-sm text-ink">“{c.ask}”</dd>
+                                    </div>
+                                  )}
+                                </dl>
+                              )}
                             </li>
                           );
                         })}
