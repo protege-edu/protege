@@ -343,8 +343,12 @@ export async function studentTimeline(sessionId: string, lesson: LessonBlueprint
 export interface ClassMisconception {
   conceptId: string;
   name: string;
+  /** the correct idea in plain words (the teacher-approved blueprint recap) — the truth to re-teach */
+  truth: string;
+  /** one question a teacher can pose to the class to surface and fix this (from the blueprint, giveaway-clean) */
+  ask: string;
   /** named misconceptions held by students in this class, most common first */
-  held: { id: string; label: string; students: number; samples: string[] }[];
+  held: { id: string; label: string; belief: string; students: number; samples: string[] }[];
 }
 
 export async function classMisconceptions(classId: string, lesson: LessonBlueprint): Promise<ClassMisconception[]> {
@@ -371,12 +375,14 @@ export async function classMisconceptions(classId: string, lesson: LessonBluepri
   return lesson.concepts.flatMap((concept) => {
     const c = byConcept.get(concept.id);
     if (!c) return [];
-    const labels = new Map((concept.misconceptions ?? []).map((m) => [m.id, m.label]));
+    const named = new Map((concept.misconceptions ?? []).map((m) => [m.id, m]));
     const held = [...c.entries()]
-      .filter(([id]) => labels.has(id))
-      .map(([id, v]) => ({ id, label: labels.get(id)!, students: v.students.size, samples: v.samples }))
+      .filter(([id]) => named.has(id))
+      .map(([id, v]) => ({ id, label: named.get(id)!.label, belief: named.get(id)!.belief, students: v.students.size, samples: v.samples }))
       .sort((a, b) => b.students - a.students);
-    return held.length ? [{ conceptId: concept.id, name: concept.name, held }] : [];
+    // a giveaway-clean question to pose to the class — the scaffold (smallest honest nudge) is best for a clear-up
+    const ask = concept.scaffold ?? concept.spar ?? concept.questions?.[0] ?? "";
+    return held.length ? [{ conceptId: concept.id, name: concept.name, truth: concept.recap, ask, held }] : [];
   });
 }
 
