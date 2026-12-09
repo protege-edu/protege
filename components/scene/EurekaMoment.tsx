@@ -126,9 +126,11 @@ export function EurekaMoment({ moment, style, x = 0.5, onPeak, onDone }: { momen
         <div className="em-bloom absolute -top-40 -left-40 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgb(255_217_138/0.85)_0%,rgb(244_183_64/0.35)_35%,transparent_70%)] opacity-0" />
         <div className={`em-ring absolute -top-10 -left-10 h-20 w-20 rounded-full border-lantern opacity-0 ${quiet ? "border-[1.5px]" : "border-[3px]"}`} />
         {!quiet && <div className="em-ring absolute -top-10 -left-10 h-20 w-20 rounded-full border border-lantern opacity-0" />}
-        {sparks.map((i) => (
-          <span key={i} className="em-spark absolute h-1 w-1 rounded-full bg-[#ffd98a] opacity-0" style={{ left: (i % 7) * 3 - 9, top: (i % 5) * 3 - 6 }} />
-        ))}
+        {sparks.map((i) => {
+          // embers, not dots: a little size variation and a warm glow, so they feel like they lift off the lantern
+          const sz = 2 + (i % 3);
+          return <span key={i} className="em-spark absolute rounded-full bg-[#ffd98a] opacity-0 shadow-[0_0_7px_2px_rgb(255_210_130/0.55)]" style={{ left: (i % 7) * 3 - 9, top: (i % 5) * 3 - 6, width: sz, height: sz }} />;
+        })}
       </div>
       <div data-near-gloam className="pointer-events-none absolute inset-x-4 top-[9%] flex flex-col items-center text-center" aria-live="assertive">
         <p className={`em-word voice font-bold text-lantern opacity-0 ${full || !quiet ? "text-2xl" : "text-xl"} [text-shadow:0_2px_24px_rgb(0_0_0/0.6)]`}>{word}</p>
