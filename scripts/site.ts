@@ -22,10 +22,13 @@ const out = path.join(root, "public");
 const MADE = ["index.html", "guide.html", "privacy.html", "style.css", "board", "fr", "j", "js", "img", "fonts", "audio"];
 const repo = process.env.PROTEGE_REPO ?? (pkg as { repository?: string }).repository?.replace(/^github:/, "");
 const repoUrl = repo ? `https://github.com/${repo}` : "#";
+// The project's contact address for pilot requests. SET THIS to a project email (a free gmail, NOT a personal one)
+// and the "Request a pilot" button goes live on the homepage. Left empty on purpose so nothing fake ever ships.
+const CONTACT_EMAIL = process.env.PROTEGE_CONTACT_EMAIL ?? "";
 // (the join page is /j in English, /fr/j in French)
 const links = (lang: Lang): Links => {
   const fr = lang === "fr" ? "/fr" : "";
-  return { teacher: "/teacher", join: `${fr}/j`, try: "/practice", repo: repoUrl, guide: `${fr}/guide.html`, privacy: `${fr}/privacy.html` };
+  return { teacher: "/teacher", join: `${fr}/j`, try: "/practice", contact: CONTACT_EMAIL, repo: repoUrl, guide: `${fr}/guide.html`, privacy: `${fr}/privacy.html` };
 };
 
 /** A page's address: "fr/index.html" is /fr, "j/index.html" is /j, the rest as they are */

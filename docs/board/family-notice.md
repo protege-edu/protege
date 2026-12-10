@@ -23,7 +23,7 @@ confused about the lesson. Your child explains ideas in their own words, and Glo
 understands. Gloam is an AI (a computer program). It is not a person, and it is not a test: nothing in Protégé
 is a mark.
 
-**Who runs it.** Protégé is free, open-source software, used online in a web browser. **[Operator: for
+**Who runs it.** Protégé is open-source software, used online in a web browser. **[Operator: for
 example "The Protégé project, contact …" or "The board"]** operates it for **[the board / the school]**. It
 uses three companies — two in Canada, one in the United States:
 - **Vercel** runs the app (in Canada).

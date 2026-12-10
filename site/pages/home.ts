@@ -21,6 +21,8 @@ export interface Links {
   join: string;
   /** the public, no-login demo: teach Gloam the seasons lesson (/practice) */
   try: string;
+  /** a project email for pilot requests; "" hides the Request-a-pilot button (so nothing fake ships) */
+  contact: string;
   repo: string;
   /** the guide and privacy pages, in the page's language */
   guide: string;
@@ -45,11 +47,13 @@ const students: [string, ("unlit" | "smolder" | "flicker" | "steady")[]][] = [
 ];
 
 // where each world's camera starts and stops along its painted journey (its best stretch), as a share of its width
+// Lead with secondary (7-12): that's where the first real classrooms are, and the audience a board's
+// privacy office reviews first. Younger worlds follow, so it's still clearly every-grade.
 const WORLDS = [
-  { age: "little", from: 0.12, to: 0.3 },
-  { age: "junior", from: 0.31, to: 0.37 },
-  { age: "middle", from: 0.14, to: 0.24 },
   { age: "senior", from: 0.06, to: 0.2 },
+  { age: "middle", from: 0.14, to: 0.24 },
+  { age: "junior", from: 0.31, to: 0.37 },
+  { age: "little", from: 0.12, to: 0.3 },
 ] as const;
 
 /** Words as separate pieces (so they can ink in one by one); screen readers still read one sentence */
@@ -250,6 +254,7 @@ ${bar}
     </div>
     <ol class="how">${t.get.steps.map(([b, rest]) => `<li><b>${b}</b> ${rest}</li>`).join("")}</ol>
     <p class="others">${t.get.others(l.guide)}</p>
+    ${l.contact ? `<p class="others"><b>${t.contact.title}</b> ${t.contact.lede}</p><a class="btn quiet" href="mailto:${l.contact}?subject=${encodeURIComponent(t.contact.subject)}&body=${encodeURIComponent(t.contact.body)}">${t.contact.cta}</a>` : ""}
   </div>
 </section>
 
