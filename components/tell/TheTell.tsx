@@ -2,17 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Gloam } from "@/components/gloam/Gloam";
+import { Diorama } from "@/components/scene/Diorama";
+import type { GloamMood } from "@/components/gloam/poses";
 import { TAKES, TAG_LABEL, type StyleTag, type Take } from "@/lib/tell/takes";
 import { TellCard } from "./TellCard";
-
-const DISPLAY = { fontFamily: "var(--font-fraunces)" } as const;
-const BODY = { fontFamily: "var(--font-atkinson)" } as const;
-const GOLD = "#f4b740";
 
 interface Reaction {
   cracked: boolean;
   roasted: boolean;
-  emotion: string;
+  emotion: GloamMood;
   line: string;
   styleTag: StyleTag;
   tagReason: string;
@@ -20,7 +19,9 @@ interface Reaction {
 
 type Phase = "angle" | "argue" | "reacting" | "result";
 
-/** THE TELL — the public, no-login daily. Gloam holds a silly opinion; you get 2 swings to break it in one line. */
+/** THE TELL — the public, no-login daily. Gloam holds a dumb opinion with a bright, smug lantern; you get two
+ *  swings to break it in one line. When you crack it, its certainty guts out and the whole valley blooms — you
+ *  took the light out of its smugness and spread it across the world. The light IS the meter. Never a bar. */
 export function TheTell() {
   const reduce = useReducedMotion();
   // today's take, same for everyone that day — chosen at mount to dodge the hydration trap
@@ -37,14 +38,26 @@ export function TheTell() {
   const [argument, setArgument] = useState("");
   const [swingsLeft, setSwingsLeft] = useState(2);
   const [reaction, setReaction] = useState<Reaction | null>(null);
-  const [conviction, setConviction] = useState(100);
   const [error, setError] = useState<string | null>(null);
-  const [sentWords, setSentWords] = useState(0); // length of the line that landed, for the redacted card
+  const [sentWords, setSentWords] = useState(0);
   const [showCard, setShowCard] = useState(false);
+  const [typingTick, setTypingTick] = useState(0);
+  const [eurekaTick, setEurekaTick] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const angle = useMemo(() => take.angles.find((a) => a.id === angleId) ?? null, [take, angleId]);
-  const done = reaction?.cracked || (phase === "result" && swingsLeft <= 0);
+  const cracked = reaction?.cracked ?? false;
+  const done = cracked || (phase === "result" && swingsLeft <= 0);
+
+  // light-as-meter: Gloam's lantern is its conviction (bright + smug → guttered when you crack it),
+  // and the valley blooms the moment its certainty breaks (your win spreads across the world)
+  const gloamLight = phase === "result" ? (cracked ? 0.1 : 0.95) : phase === "reacting" ? 0.72 : 0.92;
+  const valleyLight = phase === "result" && cracked ? 0.92 : 0.26;
+
+  const mood: GloamMood =
+    phase === "result" && reaction ? reaction.emotion : phase === "reacting" ? "thinking" : phase === "argue" ? "listening" : "proud";
+
+  const caption = phase === "result" && reaction ? reaction.line : take.intro;
 
   const pick = useCallback((id: string) => {
     setAngleId(id);
@@ -77,157 +90,169 @@ export function TheTell() {
       setSentWords(arg.split(/\s+/).filter(Boolean).length);
       setSwingsLeft((n) => n - 1);
       setPhase("result");
-      // the conviction meter drops a beat after the line lands
-      setTimeout(() => setConviction(r.cracked ? (r.roasted ? 8 : 0) : 72), reduce ? 0 : 500);
+      if (r.cracked) setEurekaTick((n) => n + 1); // the "you got me" jolt
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
       setPhase("argue");
     }
-  }, [argument, angle, take.id, reduce]);
+  }, [argument, angle, take.id]);
 
   const again = useCallback(() => {
     setReaction(null);
     setAngleId(null);
     setArgument("");
-    setConviction(100); // it steels back up for the next swing
     setPhase("angle");
   }, []);
 
-  const cracked = reaction?.cracked ?? false;
-
   return (
-    <div data-age-style="senior" style={BODY} className="relative min-h-dvh w-full overflow-hidden bg-[#070611] text-[#ece7f5]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(130%_90%_at_50%_-5%,rgb(244_183_64/0.10),transparent_55%)]" />
-      <div className="relative mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 py-6">
+    <div
+      data-age-style="senior"
+      className="relative min-h-dvh w-full overflow-hidden bg-bg text-ink"
+      style={{ fontFamily: "var(--font-body)" }}
+    >
+      <Diorama brightness={valleyLight} />
+      {/* legibility scrims — a touch of dark top and bottom so words read over the valley */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/60 to-transparent" />
+
+      <div className="relative mx-auto flex min-h-dvh max-w-[620px] flex-col px-5 py-5">
         {/* header */}
         <div className="flex items-baseline justify-between">
-          <span style={DISPLAY} className="text-[22px] font-semibold text-[#f6efff]">the tell</span>
-          <span className="text-[12px] tracking-wide text-[#6f669a]">today&rsquo;s take</span>
+          <span style={{ fontFamily: "var(--font-title)" }} className="text-[22px] font-semibold tracking-tight text-ink">
+            the tell
+          </span>
+          <span className="text-[12px] text-ink-dim">a new take every day</span>
         </div>
 
-        {/* Gloam */}
-        <div className="mt-6 flex flex-col items-center text-center">
-          <Gloam cracked={cracked} reacting={phase === "reacting"} reduce={!!reduce} />
+        {/* Gloam in the valley, with its line floating beneath */}
+        <div className="mt-1 flex flex-1 flex-col items-center justify-center">
+          <div className="h-[clamp(190px,36dvh,330px)]" style={{ aspectRatio: "260 / 312" }}>
+            <Gloam mood={mood} brightness={gloamLight} typingTick={typingTick} eurekaTick={eurekaTick} className="h-full w-full" />
+          </div>
+
           <AnimatePresence mode="wait">
             <motion.p
-              key={phase === "result" && reaction ? reaction.line : take.intro}
-              initial={reduce ? false : { opacity: 0, y: 6 }}
+              key={caption}
+              initial={reduce ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              style={DISPLAY}
-              className="mt-4 min-h-[3.2em] max-w-[42ch] text-[19px] leading-snug text-[#f1ecff]"
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.45 }}
+              style={{ fontFamily: "var(--font-voice)" }}
+              className="mt-3 min-h-[3.6em] max-w-[30ch] text-center text-[20px] leading-snug text-ink sm:text-[22px]"
             >
-              {phase === "result" && reaction ? reaction.line : take.intro}
+              {caption}
             </motion.p>
           </AnimatePresence>
         </div>
 
-        {/* conviction meter */}
-        <div className="mx-auto mt-5 w-full max-w-[320px]">
-          <div className="mb-1 flex items-center justify-between text-[11px] tracking-wide text-[#8a7fb8]">
-            <span>gloam&rsquo;s conviction</span>
-            <span className="tabular-nums">{Math.round(conviction)}%</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#1c1730]">
-            <motion.div
-              className="h-full rounded-full"
-              style={{ background: cracked ? "#7a6f9c" : GOLD }}
-              animate={{ width: `${conviction}%` }}
-              transition={{ type: "spring", stiffness: 120, damping: 18 }}
-            />
-          </div>
-        </div>
-
-        <div className="flex-1" />
-
         {/* controls */}
-        <div className="pb-2">
-          {phase === "angle" && (
-            <>
-              <p className="mb-2 text-center text-[13px] text-[#9a90c0]">pick your angle — then break it in one sentence</p>
-              <div className="grid grid-cols-3 gap-2.5">
-                {take.angles.map((a) => (
+        <div className="pb-1">
+          <AnimatePresence mode="wait">
+            {phase === "angle" && (
+              <motion.div key="angle" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <p className="mb-3 text-center text-[13px] text-ink-dim">pick how you&rsquo;ll come at it</p>
+                <div className="flex flex-col gap-px overflow-hidden rounded-2xl border border-line/60">
+                  {take.angles.map((a) => (
+                    <button
+                      key={a.id}
+                      onClick={() => pick(a.id)}
+                      className="group flex items-center gap-4 bg-[rgb(255_255_255/0.02)] px-5 py-4 text-left transition-colors hover:bg-[rgb(244_183_64/0.08)]"
+                    >
+                      <span className="text-[22px] text-[var(--color-lantern)] transition-transform group-hover:scale-110" aria-hidden>
+                        {a.glyph}
+                      </span>
+                      <span className="text-[16px] text-ink">{a.label}</span>
+                      <span className="ml-auto text-ink-dim opacity-0 transition-opacity group-hover:opacity-100" aria-hidden>
+                        break it
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {phase === "argue" && angle && (
+              <motion.div key="argue" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <p className="mb-2.5 text-center text-[13px] text-ink-dim">
+                  <span className="text-[var(--color-lantern)]">{angle.label}</span> · {swingsLeft} {swingsLeft === 1 ? "swing" : "swings"} left
+                </p>
+                <div className="flex items-end gap-2 rounded-2xl border border-line/70 bg-[rgb(0_0_0/0.25)] p-2 focus-within:border-[var(--color-lantern)]/60">
+                  <textarea
+                    ref={inputRef}
+                    value={argument}
+                    onChange={(e) => {
+                      setArgument(e.target.value);
+                      setTypingTick((n) => n + 1);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        void send();
+                      }
+                    }}
+                    rows={2}
+                    maxLength={280}
+                    placeholder="one sentence. make it land."
+                    className="min-h-11 flex-1 resize-none bg-transparent px-2 py-1.5 text-[16px] text-ink placeholder:text-ink-dim/70 focus:outline-none"
+                  />
                   <button
-                    key={a.id}
-                    onClick={() => pick(a.id)}
-                    className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-2 py-4 text-center transition-colors hover:border-[#f4b740]/45 hover:bg-white/[0.06]"
+                    onClick={send}
+                    disabled={!argument.trim()}
+                    className="min-h-11 rounded-xl px-5 text-[15px] font-semibold text-[#1c0b06] transition-transform hover:scale-[1.03] disabled:opacity-30"
+                    style={{ background: "var(--color-lantern)" }}
                   >
-                    <span className="text-[24px]" style={{ color: GOLD }}>{a.glyph}</span>
-                    <span className="text-[12px] leading-tight text-[#d8d2ef]">{a.label}</span>
+                    say it
                   </button>
-                ))}
-              </div>
-            </>
-          )}
+                </div>
+                {error && <p className="mt-2 text-center text-[12px] text-[var(--color-rosehip)]">{error}</p>}
+              </motion.div>
+            )}
 
-          {phase === "argue" && angle && (
-            <div>
-              <p className="mb-2 text-center text-[13px] text-[#9a90c0]">
-                angle: <span className="text-[#ffe6a8]">{angle.label}</span> · {swingsLeft} {swingsLeft === 1 ? "swing" : "swings"} left
-              </p>
-              <div className="flex items-end gap-2">
-                <textarea
-                  ref={inputRef}
-                  value={argument}
-                  onChange={(e) => setArgument(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      void send();
-                    }
-                  }}
-                  rows={2}
-                  maxLength={280}
-                  placeholder="one sentence. make it count."
-                  className="min-h-12 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[15px] text-[#ece7f5] placeholder:text-[#5d577e] focus:border-[#f4b740]/50 focus:outline-none"
-                />
-                <button
-                  onClick={send}
-                  disabled={!argument.trim()}
-                  className="rounded-xl px-5 py-2.5 text-[15px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03] disabled:opacity-30"
-                  style={{ background: GOLD }}
+            {phase === "reacting" && (
+              <motion.p key="reacting" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-center text-[14px] text-ink-dim">
+                gloam is chewing on that…
+              </motion.p>
+            )}
+
+            {phase === "result" && reaction && (
+              <motion.div key="result" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-center">
+                <p className="text-[12px] tracking-wide text-ink-dim">
+                  {cracked ? (reaction.roasted ? "you cracked gloam — it roasted you back" : "you cracked gloam") : "gloam held firm"}
+                </p>
+                <motion.p
+                  initial={reduce ? false : { opacity: 0, scale: 0.85 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 18, delay: reduce ? 0 : 0.35 }}
+                  className="mt-1.5 text-[15px] text-ink"
                 >
-                  say it
-                </button>
-              </div>
-              {error && <p className="mt-1.5 text-center text-[12px] text-[#e0a08f]">{error}</p>}
-            </div>
-          )}
+                  gloam calls you{" "}
+                  <span className="font-semibold text-[var(--color-lantern)]" style={{ fontFamily: "var(--font-title)" }}>
+                    {TAG_LABEL[reaction.styleTag]}
+                  </span>
+                </motion.p>
+                <p className="mx-auto mt-0.5 max-w-[40ch] text-[12px] text-ink-dim">&ldquo;{reaction.tagReason}&rdquo;</p>
 
-          {phase === "reacting" && <p className="text-center text-[14px] text-[#9a90c0]">gloam is thinking…</p>}
-
-          {phase === "result" && reaction && (
-            <div className="text-center">
-              <AnimatePresence>
-                <motion.div
-                  key="tag"
-                  initial={reduce ? false : { opacity: 0, scale: 0.8, y: 8 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 20, delay: reduce ? 0 : 0.6 }}
-                >
-                  <p className="text-[13px] text-[#8a7fb8]">
-                    {cracked ? (reaction.roasted ? "you cracked gloam — and it roasted you back" : "you cracked gloam") : "gloam held firm"}
-                  </p>
-                  <p className="mt-1 text-[15px]">
-                    gloam calls you <span className="font-semibold" style={{ color: GOLD, ...DISPLAY }}>{TAG_LABEL[reaction.styleTag]}</span>
-                  </p>
-                  <p className="mx-auto mt-0.5 max-w-[40ch] text-[12px] text-[#7d7399]">&ldquo;{reaction.tagReason}&rdquo;</p>
-                </motion.div>
-              </AnimatePresence>
-
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                {!done && (
-                  <button onClick={again} className="rounded-full border border-white/15 px-5 py-2 text-[15px] font-semibold text-[#e7e1ff] transition-colors hover:border-[#f4b740]/50 hover:bg-white/[0.04]">
-                    try another angle
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                  {!done && (
+                    <button
+                      onClick={again}
+                      className="min-h-11 rounded-full border border-line px-5 text-[15px] font-semibold text-ink transition-colors hover:border-[var(--color-lantern)]/50 hover:bg-[rgb(244_183_64/0.06)]"
+                    >
+                      try another angle
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setShowCard(true)}
+                    className="min-h-11 rounded-full px-6 text-[15px] font-semibold text-[#1c0b06] transition-transform hover:scale-[1.03]"
+                    style={{ background: "var(--color-lantern)" }}
+                  >
+                    make your card
                   </button>
-                )}
-                <button onClick={() => setShowCard(true)} className="rounded-full px-6 py-2 text-[15px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03]" style={{ background: GOLD }}>
-                  make your card
-                </button>
-              </div>
-              {done && <p className="mt-3 text-[13px] text-[#9a90c0]">new take tomorrow · same one for everyone</p>}
-            </div>
-          )}
+                </div>
+                {done && <p className="mt-3 text-[12px] text-ink-dim">new take tomorrow · same one for everyone</p>}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -239,7 +264,6 @@ export function TheTell() {
             dayLabel: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }),
             cracked: reaction.cracked,
             roasted: reaction.roasted,
-            conviction,
             tagLabel: TAG_LABEL[reaction.styleTag],
             wordCount: sentWords,
             angleGlyphs: take.angles.map((a) => a.glyph),
@@ -248,52 +272,5 @@ export function TheTell() {
         />
       )}
     </div>
-  );
-}
-
-/** A clean, expressive Gloam for the slice: a round creature lit by its lantern. The lantern flares gold when it
- *  cracks; the face goes from smug (holding) to wide-eyed (cracked / reacting). Painterly rig comes in a later pass. */
-function Gloam({ cracked, reacting, reduce }: { cracked: boolean; reacting: boolean; reduce: boolean }) {
-  const open = cracked || reacting;
-  return (
-    <motion.svg
-      width="150"
-      height="150"
-      viewBox="0 0 150 150"
-      animate={reduce ? {} : { y: [0, -4, 0] }}
-      transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-      aria-hidden="true"
-    >
-      {/* lantern glow */}
-      <motion.circle cx="108" cy="40" r="30" fill={GOLD} animate={{ opacity: cracked ? 0.6 : 0.16 }} transition={{ duration: 0.6 }} style={{ filter: "blur(8px)" }} />
-      {/* lantern */}
-      <line x1="92" y1="46" x2="100" y2="34" stroke="#7c6f4a" strokeWidth="2.5" strokeLinecap="round" />
-      <rect x="96" y="28" width="22" height="26" rx="5" fill="#2b2a1e" stroke="#8c7d52" strokeWidth="1.5" />
-      <motion.rect x="102" y="34" width="10" height="14" rx="2" animate={{ fill: cracked ? "#fff0c2" : "#6a6350" }} transition={{ duration: 0.5 }} />
-      {/* body */}
-      <ellipse cx="66" cy="96" rx="44" ry="42" fill="#e9772f" />
-      <ellipse cx="66" cy="104" rx="30" ry="28" fill="#f7f1e2" />
-      {/* eyes */}
-      {open ? (
-        <>
-          <circle cx="52" cy="84" r="7" fill="#1c130a" />
-          <circle cx="80" cy="84" r="7" fill="#1c130a" />
-          <circle cx="54" cy="82" r="2" fill="#fff" />
-          <circle cx="82" cy="82" r="2" fill="#fff" />
-        </>
-      ) : (
-        <>
-          {/* smug half-lids */}
-          <path d="M45 85 Q52 80 59 85" fill="none" stroke="#1c130a" strokeWidth="3.5" strokeLinecap="round" />
-          <path d="M73 85 Q80 80 87 85" fill="none" stroke="#1c130a" strokeWidth="3.5" strokeLinecap="round" />
-        </>
-      )}
-      {/* mouth */}
-      {cracked ? (
-        <ellipse cx="66" cy="100" rx="6" ry="8" fill="#5c2a16" />
-      ) : (
-        <path d="M58 98 Q66 102 74 97" fill="none" stroke="#3a2412" strokeWidth="3" strokeLinecap="round" />
-      )}
-    </motion.svg>
   );
 }
