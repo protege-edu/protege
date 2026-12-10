@@ -25,7 +25,7 @@ const repoUrl = repo ? `https://github.com/${repo}` : "#";
 // (the join page is /j in English, /fr/j in French)
 const links = (lang: Lang): Links => {
   const fr = lang === "fr" ? "/fr" : "";
-  return { teacher: "/teacher", join: `${fr}/j`, repo: repoUrl, guide: `${fr}/guide.html`, privacy: `${fr}/privacy.html` };
+  return { teacher: "/teacher", join: `${fr}/j`, try: "/practice", repo: repoUrl, guide: `${fr}/guide.html`, privacy: `${fr}/privacy.html` };
 };
 
 /** A page's address: "fr/index.html" is /fr, "j/index.html" is /j, the rest as they are */

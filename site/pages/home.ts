@@ -19,6 +19,8 @@ export interface Links {
   teacher: string;
   /** where students type the class code (/j, or /fr/j) */
   join: string;
+  /** the public, no-login demo: teach Gloam the seasons lesson (/practice) */
+  try: string;
   repo: string;
   /** the guide and privacy pages, in the page's language */
   guide: string;
@@ -101,7 +103,8 @@ ${bar}
         <h1 class="voice">${inked(s.h1)}</h1>
         <p class="lede">${s.lede}</p>
         <div class="buttons">
-          <a class="btn primary" href="${l.teacher}">${t.cta.teacher}</a>
+          <a class="btn primary" href="${l.try}">${t.cta.try}</a>
+          <a class="btn quiet" href="${l.teacher}">${t.cta.teacher}</a>
           <a class="btn quiet" href="${l.join}">${t.cta.student}</a>
         </div>
         <p class="small">${s.note}</p>
@@ -241,7 +244,8 @@ ${bar}
     <img class="get-gloam" src="${up}img/gloam-proud.webp" alt="" width="220" height="276" loading="lazy">
     <p class="lede">${t.get.lede}</p>
     <div class="buttons">
-      <a class="btn primary big" href="${l.teacher}">${t.cta.teacher}</a>
+      <a class="btn primary big" href="${l.try}">${t.cta.try}</a>
+      <a class="btn quiet big" href="${l.teacher}">${t.cta.teacher}</a>
       <a class="btn quiet big" href="${l.join}">${t.cta.student}</a>
     </div>
     <ol class="how">${t.get.steps.map(([b, rest]) => `<li><b>${b}</b> ${rest}</li>`).join("")}</ol>
