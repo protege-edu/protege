@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { drawTellCard, type TellCardData } from "@/lib/share/card";
+import { drawTellCard, type CardRig, type TellCardData } from "@/lib/share/card";
+import { getAgeStyle } from "@/lib/age-styles";
 
 /**
  * THE TELL share card. The one thing that leaves the app: today's take (the hook), your result, the identity tag
@@ -31,7 +32,8 @@ export function TellCard({ data, onClose }: { data: Omit<TellCardData, "fonts" |
       probe.remove();
       const body = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
 
-      await drawTellCard(canvas, { ...data, url: "protege-edu.vercel.app/tell", fonts: { display, body } });
+      const rig = (getAgeStyle("senior").look.rig ?? null) as CardRig | null;
+      await drawTellCard(canvas, { ...data, url: "protege-edu.vercel.app/tell", fonts: { display, body } }, rig);
       if (!cancelled) setBusy(false);
     })();
     return () => {

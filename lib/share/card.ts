@@ -22,7 +22,7 @@ export interface CardData {
  *  (the body art has no face — the app draws Gloam's eyes in code, so the card must too, or Gloam looks blank). */
 export interface CardRig {
   body: { src: string; w: number; h: number };
-  lantern: { lit: string };
+  lantern: { lit: string; dark?: string };
   face: {
     eyes: [[number, number], [number, number]];
     eyeR: [number, number];
@@ -422,8 +422,78 @@ function drawRigGloam(ctx: CanvasRenderingContext2D, cx: number, feetY: number, 
   ctx.restore();
 }
 
-/** Draw THE TELL share card. Self-contained (code Gloam + painted valley), 4:5 portrait. */
-export async function drawTellCard(canvas: HTMLCanvasElement, data: TellCardData): Promise<void> {
+/** Paint the REAL rig Gloam onto the card: the FLUX-painted body + its lantern image (lit when it held firm,
+ *  guttered dark when you cracked it) + the face drawn in code (the body art has no face). This is the same
+ *  craft the app ships; the code Gloam below is only a fallback when no rig is available. */
+async function paintRigGloam(ctx: CanvasRenderingContext2D, rig: CardRig, cx: number, feetY: number, bodyH: number, cracked: boolean): Promise<void> {
+  const body = await loadImg(rig.body.src);
+  const lanternSrc = cracked && rig.lantern.dark ? rig.lantern.dark : rig.lantern.lit;
+  const lantern = await loadImg(lanternSrc);
+  const bw = (rig.body.w / rig.body.h) * bodyH;
+  const x0 = cx - bw / 2;
+  const y0 = feetY - bodyH;
+
+  // lantern geometry (the stalk curls up and to the left on this rig)
+  const lh = bodyH * 0.34;
+  const lw = lantern ? (lantern.width / lantern.height) * lh : lh;
+  const lx = cx - bw * 0.26 - lw / 2;
+  const ly = y0 - lh * 0.5;
+  const flameX = lx + lw * 0.5;
+  const flameY = ly + lh * 0.5;
+
+  // gold glow behind the lantern when it still burns
+  if (!cracked) {
+    const g = ctx.createRadialGradient(flameX, flameY, 8, flameX, flameY, bodyH * 0.6);
+    g.addColorStop(0, "rgba(244,183,64,0.8)");
+    g.addColorStop(0.45, "rgba(244,183,64,0.22)");
+    g.addColorStop(1, "rgba(244,183,64,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(flameX - bodyH * 0.6, flameY - bodyH * 0.6, bodyH * 1.2, bodyH * 1.2);
+  }
+
+  // the curly stalk from the head up to the lantern hook
+  ctx.strokeStyle = "#8c5a32";
+  ctx.lineWidth = Math.max(5, bodyH * 0.025);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx + bw * 0.04, y0 + bodyH * 0.06);
+  ctx.quadraticCurveTo(cx - bw * 0.02, y0 - lh * 0.1, flameX, flameY + lh * 0.3);
+  ctx.stroke();
+
+  if (body) ctx.drawImage(body, x0, y0, bw, bodyH);
+
+  // face in code, mapped from the body art's own pixels onto the card
+  const sx = bw / rig.body.w;
+  const sy = bodyH / rig.body.h;
+  const el = (px: number, py: number, rx: number, ry: number, fill: string, alpha = 1) => {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.ellipse(x0 + px * sx, y0 + py * sy, rx * sx, ry * sy, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  };
+  const f = rig.face;
+  if (f.cheeks && f.cheekColor && f.cheekR) for (const [cxp, cyp] of f.cheeks) el(cxp, cyp, f.cheekR, f.cheekR * 0.8, f.cheekColor, 0.5);
+  const [erx, ery] = f.eyeR;
+  const wide = cracked ? 1.15 : 1; // eyes go wide when you catch it off guard
+  const gazeY = cracked ? -ery * 0.1 : ery * 0.12; // smug looks down a touch; cracked looks up
+  for (const [exp, eyp] of f.eyes) {
+    el(exp, eyp, erx, ery, f.sclera);
+    el(exp, eyp + gazeY, erx * 0.82 * f.irisR * wide, ery * 0.92 * f.irisR * wide, f.iris);
+    el(exp, eyp + gazeY + ery * 0.08, erx * 0.5 * f.irisR * wide, ery * 0.6 * f.irisR * wide, f.irisDark);
+    el(exp - erx * 0.28, eyp + gazeY - ery * 0.3, erx * 0.2, ery * 0.22, "#ffffff", 0.9);
+  }
+  if (f.mouth && f.mouthW && f.mouthColor) {
+    if (cracked) el(f.mouth[0], f.mouth[1] + 4, f.mouthW * 0.32, f.mouthW * 0.4, f.mouthColor, 0.9);
+    else el(f.mouth[0], f.mouth[1] + 4, f.mouthW * 0.5, f.mouthW * 0.24, f.mouthColor, 0.85);
+  }
+
+  if (lantern) ctx.drawImage(lantern, lx, ly, lw, lh);
+}
+
+/** Draw THE TELL share card. Uses the real painted rig Gloam when given one; falls back to a code Gloam. 4:5 portrait. */
+export async function drawTellCard(canvas: HTMLCanvasElement, data: TellCardData, rig: CardRig | null = null): Promise<void> {
   const W = 1080;
   const H = 1350;
   canvas.width = W;
@@ -481,8 +551,9 @@ export async function drawTellCard(canvas: HTMLCanvasElement, data: TellCardData
     ctx.globalAlpha = 1;
   }
 
-  // ---- Gloam standing in the valley ----
-  drawRigGloam(ctx, cx, feetY, 300, cracked);
+  // ---- Gloam standing in the valley (the real painted rig when we have it) ----
+  if (rig) await paintRigGloam(ctx, rig, cx, feetY, 330, cracked);
+  else drawRigGloam(ctx, cx, feetY, 300, cracked);
 
   // ---- header ----
   ctx.textAlign = "left";
