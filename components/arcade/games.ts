@@ -24,15 +24,15 @@ export interface ArcadeGame {
 
 export const GAMES: ArcadeGame[] = [
   {
-    slug: "deepcut",
-    title: "Deep Cut",
-    genre: "daily dive",
-    blurb: "One idea a day. Dive past the obvious answer to the mechanism underneath — the deeper you explain, the deeper your lantern reaches.",
+    slug: "dart",
+    title: "Dart",
+    genre: "one-more-go reflex",
+    blurb: "A bolt of light through a collapsing dark. Flip rails, graze the spikes, go one hair further. You will say one more run.",
     status: "live",
-    accent: "#ffcf7a",
-    art: "/art/senior/journey-0-dark.webp",
-    metaKey: "deepcut.meta.v1",
-    price: 80,
+    accent: "#8ef0ff",
+    art: "/art/senior/journey-2-dark.webp",
+    metaKey: "dart.meta.v1",
+    price: 60,
     playCost: 3,
   },
   {
