@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TAKES, TAG_LABEL, type StyleTag, type Take } from "@/lib/tell/takes";
+import { TellCard } from "./TellCard";
 
 const DISPLAY = { fontFamily: "var(--font-fraunces)" } as const;
 const BODY = { fontFamily: "var(--font-atkinson)" } as const;
@@ -38,6 +39,8 @@ export function TheTell() {
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [conviction, setConviction] = useState(100);
   const [error, setError] = useState<string | null>(null);
+  const [sentWords, setSentWords] = useState(0); // length of the line that landed, for the redacted card
+  const [showCard, setShowCard] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const angle = useMemo(() => take.angles.find((a) => a.id === angleId) ?? null, [take, angleId]);
@@ -71,6 +74,7 @@ export function TheTell() {
       }
       const r = (await res.json()) as Reaction;
       setReaction(r);
+      setSentWords(arg.split(/\s+/).filter(Boolean).length);
       setSwingsLeft((n) => n - 1);
       setPhase("result");
       // the conviction meter drops a beat after the line lands
@@ -213,16 +217,36 @@ export function TheTell() {
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                 {!done && (
-                  <button onClick={again} className="rounded-full px-6 py-2 text-[15px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03]" style={{ background: GOLD }}>
+                  <button onClick={again} className="rounded-full border border-white/15 px-5 py-2 text-[15px] font-semibold text-[#e7e1ff] transition-colors hover:border-[#f4b740]/50 hover:bg-white/[0.04]">
                     try another angle
                   </button>
                 )}
-                {done && <p className="text-[13px] text-[#9a90c0]">new take tomorrow · same one for everyone</p>}
+                <button onClick={() => setShowCard(true)} className="rounded-full px-6 py-2 text-[15px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03]" style={{ background: GOLD }}>
+                  make your card
+                </button>
               </div>
+              {done && <p className="mt-3 text-[13px] text-[#9a90c0]">new take tomorrow · same one for everyone</p>}
             </div>
           )}
         </div>
       </div>
+
+      {showCard && reaction && angle && (
+        <TellCard
+          onClose={() => setShowCard(false)}
+          data={{
+            claim: take.claim,
+            dayLabel: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+            cracked: reaction.cracked,
+            roasted: reaction.roasted,
+            conviction,
+            tagLabel: TAG_LABEL[reaction.styleTag],
+            wordCount: sentWords,
+            angleGlyphs: take.angles.map((a) => a.glyph),
+            chosenIndex: Math.max(0, take.angles.findIndex((a) => a.id === angle.id)),
+          }}
+        />
+      )}
     </div>
   );
 }
