@@ -7,6 +7,7 @@ import type { GloamMood } from "@/components/gloam/poses";
 import { getAgeStyle } from "@/lib/age-styles";
 import * as sfx from "@/components/codex/sound";
 import { TAKES, TAG_LABEL, type StyleTag, type Take } from "@/lib/tell/takes";
+import { callbackFor, greetingFor, loadTellMemory, recordTell, streakOf, tagTrail, today, type TellMemory } from "@/lib/tell/memory";
 import { TellCard } from "./TellCard";
 
 interface Reaction {
@@ -30,10 +31,18 @@ export function TheTell() {
 
   // today's take, same for everyone that day — chosen at mount to dodge the hydration trap
   const [take, setTake] = useState<Take>(TAKES[0]);
-  /* eslint-disable react-hooks/set-state-in-effect -- one-time client-only daily pick */
+  const [memory, setMemory] = useState<TellMemory>({ days: [] });
+  const [greeting, setGreeting] = useState<string | null>(null);
+  const [callback, setCallback] = useState<string | null>(null);
+  const [nowDay, setNowDay] = useState<number | null>(null); // today's index, set client-side (keeps Date.now() out of prerender)
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time client-only daily pick + device memory */
   useEffect(() => {
     const day = Math.floor(Date.now() / 86_400_000);
+    setNowDay(day);
     setTake(TAKES[((day % TAKES.length) + TAKES.length) % TAKES.length]);
+    const mem = loadTellMemory();
+    setMemory(mem);
+    setGreeting(greetingFor(mem, day));
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -58,6 +67,8 @@ export function TheTell() {
   const angle = useMemo(() => take.angles.find((a) => a.id === angleId) ?? null, [take, angleId]);
   const cracked = reaction?.cracked ?? false;
   const done = cracked || (phase === "result" && swingsLeft <= 0);
+  const streak = nowDay != null ? streakOf(memory, nowDay) : 0;
+  const trail = tagTrail(memory, 4);
 
   // light-as-meter: Gloam's lantern is its conviction (bright + smug → guttered when you crack it), and the valley
   // blooms (dawn) the moment its certainty breaks — your win spreads across the world
@@ -102,6 +113,10 @@ export function TheTell() {
       setSentWords(arg.split(/\s+/).filter(Boolean).length);
       setSwingsLeft((n) => n - 1);
       setPhase("result");
+      // the device memory: Gloam remembers your tag and whether it earns a callback ("Poetic two days running")
+      const now = today();
+      setCallback(callbackFor(memory, r.styleTag, now));
+      setMemory((m) => recordTell(m, { day: now, takeId: take.id, tag: r.styleTag, cracked: r.cracked }));
       if (r.cracked) {
         setEurekaTick((n) => n + 1); // the light wave rolls out across the valley
         setCrackFx((n) => n + 1); // flash + embers
@@ -114,7 +129,7 @@ export function TheTell() {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
       setPhase("argue");
     }
-  }, [argument, angle, take.id]);
+  }, [argument, angle, take.id, memory]);
 
   const again = useCallback(() => {
     setReaction(null);
@@ -172,8 +187,35 @@ export function TheTell() {
           </div>
         </div>
 
+        {/* the device memory ribbon: your streak + the kinds of mind Gloam keeps calling you */}
+        {(streak > 0 || trail.length > 0) && (
+          <div className="mt-2 flex items-center justify-between text-[11px] text-ink-dim [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--color-lantern)]/80 shadow-[0_0_6px_rgba(244,183,64,0.7)]" />
+              {streak > 0 ? `day ${streak}` : "first tell"}
+            </span>
+            <span className="flex items-center gap-1">
+              {trail.map((t, i) => (
+                <span key={i} className="rounded-full border border-[var(--color-lantern)]/25 px-2 py-0.5 text-[10px] text-[var(--color-lantern)]/75">
+                  {TAG_LABEL[t]}
+                </span>
+              ))}
+            </span>
+          </div>
+        )}
+
         {/* Gloam's line, set in a feathered halo so it reads over the lit rig without a boxy card */}
-        <div className="mt-5 flex justify-center">
+        <div className="mt-5 flex flex-col items-center">
+          {phase === "angle" && greeting && (
+            <motion.p
+              initial={reduce ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              style={{ fontFamily: "var(--font-voice)" }}
+              className="mb-2 max-w-[32ch] text-center text-[14px] italic text-[var(--color-lantern)]/85 [text-shadow:0_1px_10px_rgba(0,0,0,0.9)]"
+            >
+              {greeting}
+            </motion.p>
+          )}
           <AnimatePresence mode="wait">
             <motion.p
               key={caption}
@@ -289,6 +331,16 @@ export function TheTell() {
                     className="mx-auto mt-1 h-px w-28 bg-gradient-to-r from-transparent via-[var(--color-lantern)] to-transparent"
                   />
                 </motion.div>
+                {callback && (
+                  <motion.p
+                    initial={reduce ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: reduce ? 0 : 0.8 }}
+                    className="mx-auto mt-2 max-w-[40ch] text-[13px] italic text-[var(--color-lantern)]/85 [text-shadow:0_1px_10px_rgba(0,0,0,0.9)]"
+                  >
+                    {callback}
+                  </motion.p>
+                )}
                 <p className="mx-auto mt-1.5 max-w-[40ch] text-[12px] text-ink-dim [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">&ldquo;{reaction.tagReason}&rdquo;</p>
 
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
