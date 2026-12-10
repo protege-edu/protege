@@ -216,6 +216,257 @@ export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, r
   ctx.fillText(data.url, cx, footerY);
 }
 
+// ───────────────────────────────────────────────────────────────────────────
+// THE TELL card — the spread artifact for the public daily. It carries TODAY'S
+// TAKE (the curiosity hook — a friend reads "cereal is a soup" and has to argue),
+// your result, the identity tag Gloam gave you (the "this is so me" flex), and a
+// REDACTED one-liner — your actual sentence is never shown, so a friend has to
+// play to find their own. That redaction is the whole engine: like Wordle's grid,
+// it proves you played and dares them to beat you without spoiling the answer.
+
+export interface TellCardData {
+  claim: string; // today's take — the hook
+  dayLabel: string; // e.g. "Dec 10"
+  cracked: boolean;
+  roasted: boolean;
+  conviction: number; // where Gloam's conviction ended up
+  tagLabel: string; // the kind of mind it called you, e.g. "Poetic"
+  wordCount: number; // length of your line, so the redaction looks like your sentence (never the words)
+  angleGlyphs: string[]; // the three angle glyphs
+  chosenIndex: number; // which angle you took (highlighted)
+  url: string; // where a friend gets today's take
+  fonts: { display: string; body: string };
+}
+
+/** The round, lantern-lit creature, drawn in code so the card needs no image assets (it's the public toy).
+ *  Centre at (cx, cy) in its own ~150-unit space scaled by `s`; cracked = wide eyes + a lantern flared gold. */
+function drawTellGloam(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, cracked: boolean): void {
+  const gold = "#f4b740";
+  // lantern glow — a soft gold bloom that flares when Gloam cracks
+  const lx = cx + 42 * s;
+  const ly = cy - 56 * s;
+  const glow = ctx.createRadialGradient(lx, ly, 4, lx, ly, (cracked ? 150 : 90) * s);
+  glow.addColorStop(0, cracked ? "rgba(255,226,150,0.85)" : "rgba(244,183,64,0.35)");
+  glow.addColorStop(1, "rgba(244,183,64,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(lx - 160 * s, ly - 160 * s, 320 * s, 320 * s);
+  // lantern: stalk, housing, flame (lit gold when cracked, dim otherwise)
+  ctx.strokeStyle = "#7c6f4a";
+  ctx.lineWidth = 2.5 * s;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx + 26 * s, cy - 50 * s);
+  ctx.lineTo(cx + 34 * s, cy - 62 * s);
+  ctx.stroke();
+  roundRect(ctx, cx + 30 * s, cy - 68 * s, 22 * s, 26 * s, 5 * s);
+  ctx.fillStyle = "#2b2a1e";
+  ctx.fill();
+  ctx.strokeStyle = "#8c7d52";
+  ctx.lineWidth = 1.5 * s;
+  ctx.stroke();
+  roundRect(ctx, cx + 36 * s, cy - 62 * s, 10 * s, 14 * s, 2 * s);
+  ctx.fillStyle = cracked ? "#fff0c2" : "#6a6350";
+  ctx.fill();
+  // body + belly
+  ctx.fillStyle = "#e9772f";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 44 * s, 42 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f7f1e2";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 8 * s, 30 * s, 28 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // face — smug half-lids when it held, wide eyes when it cracked
+  ctx.strokeStyle = "#1c130a";
+  ctx.fillStyle = "#1c130a";
+  if (cracked) {
+    for (const ex of [-14, 14]) {
+      ctx.beginPath();
+      ctx.arc(cx + ex * s, cy - 12 * s, 7 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(cx + (ex + 2) * s, cy - 14 * s, 2 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1c130a";
+    }
+    // a small, caught-off-guard mouth
+    ctx.fillStyle = "#5c2a16";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4 * s, 6 * s, 8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.lineWidth = 3.5 * s;
+    for (const ex of [-14, 14]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + (ex - 7) * s, cy - 11 * s);
+      ctx.quadraticCurveTo(cx + ex * s, cy - 16 * s, cx + (ex + 7) * s, cy - 11 * s);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#3a2412";
+    ctx.lineWidth = 3 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 8 * s, cy + 2 * s);
+    ctx.quadraticCurveTo(cx, cy + 6 * s, cx + 8 * s, cy + 1 * s);
+    ctx.stroke();
+  }
+  void gold;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+/** Draw THE TELL share card. Self-contained (code Gloam, no rig), 4:5 portrait. */
+export async function drawTellCard(canvas: HTMLCanvasElement, data: TellCardData): Promise<void> {
+  const W = 1080;
+  const H = 1350;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const cx = W / 2;
+  const gold = "#f4b740";
+  const ink = "#f1ecff";
+  const dim = "#8a7fb8";
+
+  // sky
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#070611");
+  sky.addColorStop(0.55, "#0f0c22");
+  sky.addColorStop(1, "#080713");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+  // a faint gold wash from the top, echoing the page
+  const wash = ctx.createRadialGradient(cx, -40, 20, cx, -40, 760);
+  wash.addColorStop(0, "rgba(244,183,64,0.10)");
+  wash.addColorStop(1, "rgba(244,183,64,0)");
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, W, H * 0.6);
+  // seeded stars
+  let seed = 8;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * W;
+    const y = rnd() * H * 0.5;
+    ctx.globalAlpha = 0.2 + rnd() * 0.5;
+    ctx.fillStyle = "#efe9ff";
+    ctx.beginPath();
+    ctx.arc(x, y, rnd() * 1.6 + 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // header: wordmark + date
+  ctx.textAlign = "left";
+  ctx.fillStyle = ink;
+  ctx.font = `600 40px ${data.fonts.display}`;
+  ctx.fillText("the tell", 72, 92);
+  ctx.textAlign = "right";
+  ctx.fillStyle = dim;
+  ctx.font = `600 26px ${data.fonts.body}`;
+  ctx.fillText(data.dayLabel.toLowerCase(), W - 72, 90);
+
+  // Gloam, up top
+  drawTellGloam(ctx, cx - 18, 310, 2.0, data.cracked);
+
+  // the take — the curiosity hook, centred and big
+  ctx.textAlign = "center";
+  ctx.fillStyle = ink;
+  ctx.font = `600 64px ${data.fonts.display}`;
+  let y = 470;
+  const claimLines = wrapCenter(ctx, data.claim, cx, y, W - 180, 72, 3);
+  y += claimLines * 72 + 44;
+
+  // result badge
+  const held = !data.cracked;
+  ctx.fillStyle = held ? dim : gold;
+  ctx.font = `700 30px ${data.fonts.body}`;
+  ctx.fillText(held ? "GLOAM HELD FIRM" : data.roasted ? "I CRACKED GLOAM — IT ROASTED ME BACK" : "I CRACKED GLOAM", cx, y);
+  y += 30;
+
+  // conviction bar
+  const barW = 420;
+  const barX = cx - barW / 2;
+  y += 24;
+  roundRect(ctx, barX, y, barW, 12, 6);
+  ctx.fillStyle = "#1c1730";
+  ctx.fill();
+  const fill = Math.max(0, Math.min(100, data.conviction)) / 100;
+  if (fill > 0) {
+    roundRect(ctx, barX, y, Math.max(12, barW * fill), 12, 6);
+    ctx.fillStyle = held ? gold : "#7a6f9c";
+    ctx.fill();
+  }
+  y += 70;
+
+  // the identity tag — the flex
+  ctx.fillStyle = dim;
+  ctx.font = `600 26px ${data.fonts.body}`;
+  ctx.fillText("gloam called me", cx, y);
+  y += 60;
+  ctx.fillStyle = gold;
+  ctx.font = `600 58px ${data.fonts.display}`;
+  ctx.fillText(data.tagLabel, cx, y);
+  y += 78;
+
+  // the REDACTED move — proof you played, no spoiler. Word-shaped blocks across up to two rows so it reads as a
+  // censored sentence (not a progress bar): a friend sees you had a line and has to play to find their own.
+  ctx.fillStyle = dim;
+  ctx.font = `600 22px ${data.fonts.body}`;
+  ctx.fillText("MY ONE LINE", cx, y);
+  y += 38;
+  const words = Math.max(5, Math.min(18, data.wordCount));
+  const widths = Array.from({ length: words }, (_, i) => 30 + (((i * 2654435761) >>> 0) % 78)); // deterministic, varied
+  const maxRowW = W - 220;
+  const gap = 12;
+  const rows: number[][] = [[]];
+  let rowW = 0;
+  for (const w of widths) {
+    if (rowW + w + gap > maxRowW && rows[rows.length - 1].length) {
+      rows.push([]);
+      rowW = 0;
+    }
+    rows[rows.length - 1].push(w);
+    rowW += w + gap;
+  }
+  ctx.fillStyle = "rgba(244,183,64,0.20)";
+  for (const row of rows.slice(0, 2)) {
+    const total = row.reduce((a, w) => a + w + gap, -gap);
+    let bx = cx - total / 2;
+    for (const w of row) {
+      roundRect(ctx, bx, y, w, 20, 6);
+      ctx.fill();
+      bx += w + gap;
+    }
+    y += 30;
+  }
+  y += 40;
+
+  // angle glyph row — which way you went in
+  const glyphN = data.angleGlyphs.length;
+  const spacing = 70;
+  const startX = cx - ((glyphN - 1) * spacing) / 2;
+  data.angleGlyphs.forEach((g, i) => {
+    const chosen = i === data.chosenIndex;
+    ctx.fillStyle = chosen ? gold : "rgba(138,127,184,0.5)";
+    ctx.font = `${chosen ? 44 : 34}px ${data.fonts.body}`;
+    ctx.fillText(g, startX + i * spacing, y);
+  });
+
+  // footer
+  ctx.fillStyle = dim;
+  ctx.font = `600 28px ${data.fonts.body}`;
+  ctx.fillText(`today's take · ${data.url}`, cx, H - 64);
+}
+
 /** Centre-wrap a short string to at most `maxLines`, so a long title or idea never spills off the card.
  *  Returns how many lines were drawn (so the caller can advance its cursor). */
 function wrapCenter(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, maxW: number, lineH: number, maxLines = 2): number {
