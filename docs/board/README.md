@@ -24,8 +24,9 @@ What a student writes is sent to Claude to judge and answer it, without their ni
 says who they are. Voice typing and read-aloud stay on the student's own device. What students write is seen by
 them and their teacher, and is deleted by the retention rule. Teachers approve every lesson, can read every
 conversation, and can correct anything the AI judged. Students are told plainly that Gloam is an AI made with
-Claude. Protégé is free and open source (AGPL-3.0), so anyone can check every claim in these documents against
-the code, and a board that needs different terms or a different location can run its own copy.
+Claude. Protégé's code is open source (AGPL-3.0), so anyone can check every claim in these documents against
+the code, and a board that needs different terms or a different location can run its own copy at no licence cost.
+The hosted service operated for schools is a separate, paid product; its terms are set in the operator's agreement.
 
 **What changed in version 0.6.** Earlier versions ran on a computer at the school, with a local AI and nothing
 sent to any company. That is no longer how Protégé works. These documents describe the hosted version. A

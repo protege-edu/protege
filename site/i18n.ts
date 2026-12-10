@@ -30,6 +30,13 @@ const en = {
   foot: { wake: "Wake Gloam up", sleeping: "Gloam is asleep. Shh." , mumbles: ["mm. five more minutes.", "i was dreaming about the tilt. it was beautiful.", "is it morning. it's not morning.", "teach me something tomorrow. i'll be confused. promise."] },
   footer: { license: "Free software under the", noTrackers: "No trackers anywhere in Protégé.", security: "Security", source: "Source code" },
   cta: { teacher: "Open Protégé", student: "Join a class", try: "Try it — no sign-up" },
+  contact: {
+    title: "Thinking about a pilot?",
+    lede: "If you teach a class, or you're reviewing Protégé for a school or board, get in touch. I'll help you try it and answer anything about privacy or approval.",
+    cta: "Request a pilot",
+    subject: "Protégé pilot request",
+    body: "Hi,\n\nI'd like to try Protégé with a class.\n\nSchool:\nMy role:\nGrade / subject:\nAnything else you want to tell me:\n\nThanks!",
+  },
   docs: { onThisPage: "On this page", pack: "The school board pack", inEnglish: "", table: "Table (scrolls sideways)" },
   story: {
     label: "How Protégé works: a student teaches Gloam",
@@ -174,6 +181,13 @@ const fr: SiteCopy = {
   foot: { wake: "Réveiller Gloam", sleeping: "Gloam dort. Chut.", mumbles: ["mm. cinq minutes encore.", "je rêvais à l'inclinaison. c'était beau.", "c'est le matin? c'est pas le matin.", "apprends-moi quelque chose demain. je vais être mêlé. promis."] },
   footer: { license: "Logiciel libre sous la", noTrackers: "Aucun traceur, nulle part dans Protégé.", security: "Sécurité", source: "Code source" },
   cta: { teacher: "Ouvrir Protégé", student: "Rejoindre une classe", try: "Essayer — sans compte" },
+  contact: {
+    title: "Envie d'un essai en classe?",
+    lede: "Si vous enseignez à une classe, ou si vous évaluez Protégé pour une école ou un conseil, écrivez-moi. Je vous aide à l'essayer et je réponds à vos questions sur la vie privée ou l'approbation.",
+    cta: "Demander un essai",
+    subject: "Demande d'essai Protégé",
+    body: "Bonjour,\n\nJ'aimerais essayer Protégé avec une classe.\n\nÉcole:\nMon rôle:\nNiveau / matière:\nAutre chose à me dire:\n\nMerci!",
+  },
   docs: { onThisPage: "Sur cette page", pack: "La trousse pour les conseils scolaires", inEnglish: "Ce document est en anglais.", table: "Tableau (défile de côté)" },
   story: {
     label: "Comment fonctionne Protégé : une élève enseigne à Gloam",
