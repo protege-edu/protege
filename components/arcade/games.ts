@@ -24,6 +24,18 @@ export interface ArcadeGame {
 
 export const GAMES: ArcadeGame[] = [
   {
+    slug: "deepcut",
+    title: "Deep Cut",
+    genre: "daily dive",
+    blurb: "One idea a day. Dive past the obvious answer to the mechanism underneath — the deeper you explain, the deeper your lantern reaches.",
+    status: "live",
+    accent: "#ffcf7a",
+    art: "/art/senior/journey-0-dark.webp",
+    metaKey: "deepcut.meta.v1",
+    price: 80,
+    playCost: 3,
+  },
+  {
     slug: "lanternfall",
     title: "Lanternfall",
     genre: "arena brawler",
