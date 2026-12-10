@@ -11,11 +11,15 @@ import * as sfx from "@/components/codex/sound";
 export type HudEvent =
   | { t: "hud"; distance: number; combo: number; score: number; speed: number }
   | { t: "pass"; combo: number; clutch: boolean }
+  | { t: "newbest" }
+  | { t: "milestone"; combo: number }
   | { t: "over"; distance: number; score: number };
 
 export interface GameInit {
   host: HTMLElement;
   reduced: boolean;
+  /** the player's best distance so far, so the run can celebrate the instant you pass it */
+  best?: number;
   onEvent: (e: HudEvent) => void;
 }
 
@@ -81,7 +85,10 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
 
   const flash = new PIXI.Graphics();
   flash.alpha = 0;
-  app.stage.addChild(flash);
+  // a vignette that tightens as speed climbs — sells the acceleration without touching the world (no jitter)
+  const vignette = new PIXI.Graphics();
+  vignette.alpha = 0;
+  app.stage.addChild(vignette, flash);
 
   // the bolt + a soft aura
   const aura = new PIXI.Sprite(boltTex);
@@ -132,10 +139,14 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   let lastRail: 0 | 1 = 1;
   let shake = 0;
   let flashA = 0;
-  let hitStop = 0;
   let streakAcc = 0;
   let hudAcc = 0;
   let dingCd = 0;
+  let slowmo = 1; // time-scale: dips on a razor clutch and during death, eases back to 1
+  let dying = 0; // >0 while the death sequence plays before the over screen
+  let best = init.best ?? 0;
+  let crossedBest = false;
+  let milestone = 0; // highest combo milestone celebrated this run
 
   const spikes: Spike[] = [];
   const spikePool: Spike[] = [];
@@ -186,16 +197,29 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
   }
 
   function flip() {
-    if (!running || over || flipT < 0.35) return; // can't flip mid-snap (keeps it readable)
+    if (!running || over || dying > 0 || flipT < 0.3) return;
     rail = (1 - rail) as 0 | 1;
     flipFrom = boltY;
     flipT = 0;
     sinceFlip = 0;
-    addSpark(BOLT_X, boltY, reduced ? 3 : 7, 180);
+    addSpark(BOLT_X, boltY, reduced ? 3 : 8, 200);
     if (dingCd <= 0) {
       sfx.ding(Math.min(10, combo));
-      dingCd = 0.04;
+      dingCd = 0.03;
     }
+  }
+
+  // death: a freeze, the bolt shatters, hard shake + red flash, THEN the over screen lands a beat later
+  function die() {
+    if (dying > 0 || over) return;
+    dying = 0.5;
+    slowmo = 0.18;
+    shake = 32;
+    flashA = 0.95;
+    bolt.visible = false;
+    aura.alpha = 0.25;
+    addSpark(BOLT_X, boltY, reduced ? 8 : 24, 560);
+    sfx.strike();
   }
 
   function endRun() {
@@ -208,32 +232,64 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
 
   function step(dt: number) {
     if (!running) return;
-    if (hitStop > 0) {
-      hitStop -= dt;
-      // keep the flash easing while frozen
-      flashA *= Math.exp(-dt / 0.14);
+
+    // death sequence: freeze the world, let the shatter + flash land, then show the over screen
+    if (dying > 0) {
+      dying -= dt;
+      shake *= Math.exp(-dt / 0.14);
+      flashA *= Math.exp(-dt / 0.2);
+      world.position.set((Math.random() - 0.5) * shake * (reduced ? 0 : 1), (Math.random() - 0.5) * shake * (reduced ? 0 : 1));
       flash.clear().rect(0, 0, VW, VH).fill({ color: 0xff5a6a, alpha: reduced ? 0 : flashA });
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.life -= dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 420 * dt;
+        sp.s.position.set(sp.x, sp.y);
+        sp.s.alpha = clamp(sp.life / sp.life0, 0, 1);
+        if (sp.life <= 0) {
+          lightFx.removeChild(sp.s);
+          sp.s.destroy();
+          sparks.splice(i, 1);
+        }
+      }
+      if (dying <= 0) endRun();
       return;
     }
 
+    // time-scale: slow-mo on a clutch eases back to full speed
+    slowmo += (1 - slowmo) * Math.min(1, dt / 0.25);
+    const g = dt * slowmo; // game-time step — everything in the world moves by this
+
     dingCd -= dt;
-    sinceFlip += dt;
-    distance += (speed * dt) / 40;
-    speed += 7 * dt; // relentless ramp
+    sinceFlip += g;
+    distance += (speed * g) / 40;
+    speed += 8 * g; // relentless ramp
     const target = railY()[rail];
 
-    // snap the bolt to its rail with a fast ease
+    // snap the bolt to its rail — snappy, so a tap feels instant
     if (flipT < 1) {
-      flipT = clamp(flipT + dt / 0.09, 0, 1);
+      flipT = clamp(flipT + dt / 0.08, 0, 1);
       const e = 1 - Math.pow(1 - flipT, 3);
       boltY = flipFrom + (target - flipFrom) * e;
     } else {
       boltY = target;
     }
 
-    // spawn: interval shrinks as speed climbs, but never below a reaction floor
-    spawnAcc += dt;
-    const interval = clamp(520 / speed, 0.34, 0.9);
+    // the live NEW BEST moment — the screen pops the instant you pass your record
+    if (!crossedBest && best > 0 && distance >= best) {
+      crossedBest = true;
+      flashA = Math.max(flashA, 0.3);
+      shake = Math.max(shake, reduced ? 0 : 9);
+      if (!reduced) slowmo = Math.min(slowmo, 0.5);
+      sfx.flare();
+      onEvent({ t: "newbest" });
+    }
+
+    // spawn: a gentle on-ramp, then relentless as speed climbs (never below a fair reaction floor)
+    spawnAcc += g;
+    const interval = clamp(560 / speed, 0.33, 1.05);
     if (spawnAcc >= interval) {
       spawnAcc = 0;
       spawnSpike();
@@ -256,33 +312,36 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
     const R = 16;
     for (let i = spikes.length - 1; i >= 0; i--) {
       const s = spikes[i];
-      s.x -= speed * dt;
+      s.x -= speed * g;
       s.g.position.x = s.x;
       const overlap = s.x - s.w / 2 < BOLT_X + R && s.x + s.w / 2 > BOLT_X - R;
-      if (!s.resolved && overlap && rail === s.rail && flipT > 0.5) {
-        // hit — instant death
-        shake = 26;
-        flashA = 0.7;
-        hitStop = reduced ? 0 : 0.09;
-        addSpark(BOLT_X, boltY, reduced ? 6 : 16, 420);
-        sfx.strike();
-        endRun();
+      if (!s.resolved && overlap && rail === s.rail) {
+        // on the blocked rail as it passes — death. A tap commits you to the other rail instantly, so it's always fair.
+        die();
         return;
       }
       if (!s.resolved && s.x + s.w / 2 < BOLT_X - R) {
-        // survived this one
+        // threaded it
         s.resolved = true;
         combo++;
-        const clutch = sinceFlip < 0.17; // flipped at the last hair
-        score += 10 + combo * 2 + (clutch ? 20 : 0);
+        const razor = sinceFlip < 0.1; // flipped at the very last hair
+        const clutch = sinceFlip < 0.2;
+        score += 10 + combo * 2 + (clutch ? (razor ? 30 : 16) : 0);
         if (clutch) {
-          shake = Math.max(shake, reduced ? 0 : 7);
-          flashA = Math.max(flashA, 0.18);
-          addSpark(BOLT_X, railY()[s.rail], reduced ? 3 : 8, 300);
+          shake = Math.max(shake, reduced ? 0 : razor ? 9 : 5);
+          flashA = Math.max(flashA, razor ? 0.24 : 0.12);
+          addSpark(BOLT_X, railY()[s.rail], reduced ? 3 : razor ? 10 : 6, 320);
+          if (!reduced && razor) slowmo = Math.min(slowmo, 0.42); // bullet-time on a razor-thin flip
           if (dingCd <= 0) {
             sfx.flare();
             dingCd = 0.06;
           }
+        }
+        // combo milestones every 10 — a little pop to chase
+        if (combo >= milestone + 10) {
+          milestone = Math.floor(combo / 10) * 10;
+          flashA = Math.max(flashA, 0.16);
+          onEvent({ t: "milestone", combo: milestone });
         }
         onEvent({ t: "pass", combo, clutch });
       }
@@ -308,11 +367,11 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
         sparks.splice(i, 1);
       }
     }
-    // streaks
+    // streaks (slow-mo aware, so they drag through bullet-time too)
     for (let i = streaks.length - 1; i >= 0; i--) {
       const st = streaks[i];
       st.life -= dt;
-      st.x -= speed * (1.4 + 0.4) * dt;
+      st.x -= speed * 1.8 * g;
       st.s.position.set(st.x, st.y);
       st.s.scale.set(1.6 + speed * 0.004, 0.4);
       st.s.alpha = clamp(st.life / st.life0, 0, 1) * 0.5;
@@ -335,9 +394,16 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       flipStreak.moveTo(BOLT_X, flipFrom).lineTo(BOLT_X, boltY).stroke({ width: 10 * (1 - flipT) + 3, color: ACCENT, alpha: 0.5 * (1 - flipT), cap: "round" });
     }
 
-    // crash flash eases
+    // flash eases (used by hit, clutch, new-best, milestone)
     flashA *= Math.exp(-dt / 0.16);
     flash.clear().rect(0, 0, VW, VH).fill({ color: 0xff5a6a, alpha: reduced ? 0 : flashA });
+
+    // vignette: the frame darkens as speed climbs, pulling the eye into the rush (outside the world, so no jitter)
+    if (!reduced) {
+      const vi = clamp((speed - 380) / 1200, 0, 1);
+      vignette.clear();
+      if (vi > 0.01) vignette.rect(0, 0, VW, VH).stroke({ width: Math.min(VW, VH) * 0.5, color: 0x02030a, alpha: vi * 0.5 });
+    }
 
     // shake
     if (shake > 0.1) {
@@ -383,9 +449,17 @@ export async function makeGame(init: GameInit): Promise<GameApi> {
       spawnAcc = 0;
       shake = 0;
       flashA = 0;
-      hitStop = 0;
       streakAcc = 0;
+      slowmo = 1;
+      dying = 0;
+      crossedBest = false;
+      milestone = 0;
+      best = init.best ?? 0;
+      bolt.visible = true;
+      aura.alpha = 1;
       flash.alpha = 0;
+      vignette.alpha = 1;
+      vignette.clear();
       world.position.set(0, 0);
       running = true;
       app.ticker.start();

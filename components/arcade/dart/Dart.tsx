@@ -30,11 +30,15 @@ export function Dart() {
   const [phase, setPhase] = useState<Phase>("start");
   const [distance, setDistance] = useState(0);
   const [combo, setCombo] = useState(0);
-  const [clutch, setClutch] = useState<{ id: number } | null>(null);
+  const [pop, setPop] = useState<{ id: number; text: string; kind: "clutch" | "milestone" | "best" } | null>(null);
   const [result, setResult] = useState<{ distance: number; newBest: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const [needLight, setNeedLight] = useState<string | null>(null);
-  const clutchId = useRef(0);
+  const popId = useRef(0);
+  const showPop = useCallback((text: string, kind: "clutch" | "milestone" | "best") => {
+    popId.current += 1;
+    setPop({ id: popId.current, text, kind });
+  }, []);
 
   /* eslint-disable react-hooks/set-state-in-effect -- one-time client read of saved best */
   useEffect(() => {
@@ -48,17 +52,18 @@ export function Dart() {
       setCombo(e.combo);
     } else if (e.t === "pass") {
       setCombo(e.combo);
-      if (e.clutch) {
-        clutchId.current += 1;
-        setClutch({ id: clutchId.current });
-      }
+      if (e.clutch) showPop("clutch", "clutch");
+    } else if (e.t === "milestone") {
+      showPop(`x${e.combo}`, "milestone");
+    } else if (e.t === "newbest") {
+      showPop("NEW BEST", "best");
     } else if (e.t === "over") {
       const { meta: next, newBest } = recordRun(metaRef.current, e.distance);
       setMeta(next);
       setResult({ distance: e.distance, newBest });
       setPhase("over");
     }
-  }, []);
+  }, [showPop]);
 
   const teardown = useCallback(() => {
     api.current?.destroy();
@@ -73,10 +78,10 @@ export function Dart() {
     if (!gate.ok) return setNeedLight(gate.error ?? "Teach Gloam for more light to play.");
     setDistance(0);
     setCombo(0);
-    setClutch(null);
+    setPop(null);
     setResult(null);
     setCopied(false);
-    const game = await makeGame({ host: host.current, reduced: !!reduce, onEvent });
+    const game = await makeGame({ host: host.current, reduced: !!reduce, best: metaRef.current.best, onEvent });
     api.current = game;
     setPhase("playing");
     await game.start();
@@ -94,6 +99,19 @@ export function Dart() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phase]);
+
+  // instant restart from the over screen — space / enter and you're already running again
+  useEffect(() => {
+    if (phase !== "over") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        void begin();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, begin]);
 
   const share = useCallback(async () => {
     if (!result) return;
@@ -125,16 +143,27 @@ export function Dart() {
           </div>
 
           <AnimatePresence>
-            {clutch && (
+            {pop && (
               <motion.div
-                key={clutch.id}
+                key={pop.id}
                 initial={{ opacity: 0, scale: 0.6, y: 8 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, y: -14 }}
-                transition={{ type: "spring", stiffness: 480, damping: 22 }}
-                className="pointer-events-none absolute inset-x-0 top-[30%] z-20 text-center"
+                animate={{ opacity: 1, scale: pop.kind === "best" ? 1.1 : 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                transition={{ type: "spring", stiffness: 480, damping: 20 }}
+                className="pointer-events-none absolute inset-x-0 top-[28%] z-20 text-center"
               >
-                <span style={DISPLAY} className="text-[26px] font-semibold text-[#bfefff] drop-shadow-[0_0_22px_rgb(142_240_255/0.7)]">clutch</span>
+                <span
+                  style={DISPLAY}
+                  className={
+                    pop.kind === "best"
+                      ? "text-[32px] font-semibold tracking-wide text-[#ffe08a] drop-shadow-[0_0_26px_rgb(255_224_138/0.8)]"
+                      : pop.kind === "milestone"
+                        ? "text-[30px] font-semibold tabular-nums text-[#eafbff] drop-shadow-[0_0_22px_rgb(142_240_255/0.7)]"
+                        : "text-[26px] font-semibold text-[#bfefff] drop-shadow-[0_0_22px_rgb(142_240_255/0.7)]"
+                  }
+                >
+                  {pop.text}
+                </span>
               </motion.div>
             )}
           </AnimatePresence>
