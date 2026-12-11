@@ -89,7 +89,7 @@ const en = {
     lede: "The class's grade picks the world, the words and the Gloam. Nothing feels too babyish, or too hard.",
     list: {
       little: { grade: "Kindergarten to grade 2", line: "A sunny storybook meadow, tiny words, big buttons, and read-aloud on from the start." },
-      junior: { grade: "Grades 3 to 5", line: "A mushroom forest, and a cheeky Gloam who gets things wrong on purpose. Mostly." },
+      junior: { grade: "Grades 4 to 5", line: "A mushroom forest, and a cheeky Gloam who gets things wrong on purpose. Mostly." },
       middle: { grade: "Grades 6 to 8", line: "Windy sea cliffs at twilight, and a goofy, very dramatic Gloam in a scarf." },
       senior: { grade: "Grades 9 to 12", line: "A night valley, and a dry, deadpan Gloam who really hates being wrong." },
     },
@@ -240,7 +240,7 @@ const fr: SiteCopy = {
     lede: "L'année de la classe choisit le monde, les mots et le Gloam. Rien n'est trop bébé, ni trop difficile.",
     list: {
       little: { grade: "De la maternelle à la 2e année", line: "Un pré ensoleillé de livre d'images, des mots tout simples, de gros boutons et la lecture à voix haute dès le départ." },
-      junior: { grade: "De la 3e à la 5e année", line: "Une forêt de champignons, et un Gloam espiègle qui se trompe exprès. Presque toujours." },
+      junior: { grade: "De la 4e à la 5e année", line: "Une forêt de champignons, et un Gloam espiègle qui se trompe exprès. Presque toujours." },
       middle: { grade: "De la 6e à la 8e année", line: "Des falaises venteuses au crépuscule, et un Gloam en foulard, drôle et très dramatique." },
       senior: { grade: "De la 9e à la 12e année", line: "Une vallée de nuit, et un Gloam pince-sans-rire qui déteste vraiment avoir tort." },
     },
