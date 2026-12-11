@@ -77,11 +77,13 @@ export function TitleScreen({
         <motion.div {...rise(0.7)} className="mt-8 flex flex-wrap items-center gap-3">
           {account === "guest" ? (
             <>
-              <InkButton ref={cta} size="lg" onClick={() => onGo("/join")}>
-                {style.copy.titleJoin}
-              </InkButton>
-              <InkButton variant="quiet" size="lg" onClick={onStart}>
+              {/* a guest is here to TRY it (they came from "Try it — no sign-up"), so practice is the primary
+                  action; joining a class (which needs a code) is the quiet secondary, so no one hits a dead end */}
+              <InkButton ref={cta} size="lg" onClick={onStart}>
                 {resumable ? style.copy.titleContinue : style.copy.titlePractice}
+              </InkButton>
+              <InkButton variant="quiet" size="lg" onClick={() => onGo("/join")}>
+                {style.copy.titleJoin}
               </InkButton>
               <InkButton variant="ghost" onClick={onHelp}>
                 {style.copy.titleHelp}

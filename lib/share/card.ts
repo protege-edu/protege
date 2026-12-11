@@ -243,7 +243,7 @@ export interface TellCardData {
   dayLabel: string; // e.g. "Dec 10"
   cracked: boolean;
   roasted: boolean;
-  tagLabel: string; // the kind of mind it called you, e.g. "Poetic"
+  title: string; // the one-of-a-kind title Gloam crowned you with, e.g. "Grand Vizier of Self-Refuting Silence"
   wordCount: number; // length of your line, so the redaction looks like your sentence (never the words)
   angleGlyphs: string[]; // the three angle glyphs
   chosenIndex: number; // which angle you took (highlighted)
@@ -601,15 +601,16 @@ export async function drawTellCard(canvas: HTMLCanvasElement, data: TellCardData
   ctx.fillText(verdict, cx, y);
   y += 90;
 
-  // ---- the hero: the kind of mind it called you ----
+  // ---- the hero: the one-of-a-kind title Gloam crowned you with (wraps, since every title is bespoke) ----
   ctx.fillStyle = CARD.dim;
-  ctx.font = `600 26px ${data.fonts.body}`;
-  ctx.fillText("gloam calls me", cx, y);
-  y += 78;
+  ctx.font = `600 24px ${data.fonts.body}`;
+  ctx.fillText("GLOAM CROWNS ME", cx, y);
+  y += 60;
   ctx.fillStyle = CARD.lantern;
-  ctx.font = `600 84px ${data.fonts.display}`;
-  ctx.fillText(data.tagLabel, cx, y);
-  y += 72;
+  const big = data.title.length > 24 ? 46 : 62;
+  ctx.font = `600 ${big}px ${data.fonts.display}`;
+  const tl = wrapCenter(ctx, data.title, cx, y, W - 160, big + 8, 2);
+  y += (tl - 1) * (big + 8) + 56;
 
   // ---- the REDACTED line: proof you played, no spoiler. Word-shaped blocks across up to two rows. ----
   ctx.fillStyle = CARD.dim;

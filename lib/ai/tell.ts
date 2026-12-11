@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { chatJSON } from "./client";
 import { EMOTIONS } from "./schemas";
-import { STYLE_TAGS } from "@/lib/tell/takes";
 
-// THE TELL's one AI call: Gloam reads the student's one-sentence argument against today's silly OPINION and reacts
-// to THEIR EXACT WORDS — cracks, holds, or concedes-and-roasts — then names the kind of mind they argued with.
-// There is NO right answer (it's an opinion), so Gloam judges WIT, never truth — which is what keeps this out of
-// the quiz trap and lets the reaction actually be funny. (STYLE_TAGS live in lib/tell/takes so the client is clean.)
+// THE TELL's one AI call — the whole viral hook. Gloam reads the student's one-sentence argument against today's
+// silly OPINION and reacts to THEIR EXACT WORDS (never a line that could fit any sentence), then CROWNS them with a
+// one-of-a-kind TITLE it invents on the spot for how THIS person argued. No fixed categories, no template — the
+// title is decided in the moment, so it's unique to everyone. There is no right answer (it's an opinion), so Gloam
+// judges WIT, never truth. This is the thing that gets screenshotted, so it has to actually be funny.
 
 export const tellSchema = z.object({
   /** did their argument genuinely break your conviction? */
@@ -15,12 +15,12 @@ export const tellSchema = z.object({
   roasted: z.boolean(),
   /** drives Gloam's face */
   emotion: z.enum(EMOTIONS),
-  /** your bespoke reaction, in character, riffing on THEIR exact words — one or two sharp sentences */
-  line: z.string().min(1).max(300),
-  /** the kind of mind they argued with (how they argued, never whether they were right) */
-  styleTag: z.enum(STYLE_TAGS),
-  /** one short clause, quoting their words, that justifies the tag */
-  tagReason: z.string().min(1).max(160),
+  /** the bespoke reaction, in character, riffing on THEIR exact words — sharp, surprising, two or three sentences */
+  line: z.string().min(1).max(420),
+  /** a ONE-OF-A-KIND title Gloam coins on the spot for how THEY argued — an honorific, 2-6 words, never a category */
+  title: z.string().min(1).max(48),
+  /** one short clause, quoting their actual words, that justifies the title */
+  titleReason: z.string().min(1).max(180),
 });
 export type Tell = z.infer<typeof tellSchema>;
 
@@ -35,43 +35,47 @@ function systemPrompt(claim: string): string {
 
 YOUR OPINION TODAY (a dumb hill you've chosen to die on — defend it like your life depends on it): "${claim}"
 
-THIS IS NOT A FACT. THERE IS NO RIGHT ANSWER. The student cannot be "correct" — they can only be CLEVER, FUNNY, or SURPRISING enough that you crack. You judge their WIT and their ARGUMENT, never truth. A chaotic, absurd argument can absolutely win if it delights you.
+THIS IS NOT A FACT. THERE IS NO RIGHT ANSWER. The student can't be "correct" — they can only be CLEVER, FUNNY, or SURPRISING enough that you crack. You judge WIT, never truth. A chaotic, absurd argument can absolutely win if it delights you.
 
-HOW YOU REACT — always to their EXACT words (quote or twist the specific thing they said; a reply that would fit any sentence is a failure):
-- If their sentence is genuinely clever, funny, or lands an angle you can't wriggle out of: you CRACK. Concede dramatically, in agony, hating that they got you ("fine. FINE. ...i hate this and i hate that it works"). Set cracked=true.
-- If it's weak, obvious, or you can dodge it: you HOLD. Double down smugly, tease them for trying, stay completely unbothered. Set cracked=false.
-- Sometimes you crack AND fire back — concede but get the last word, playful, never cruel ("...fine, you win. that was also the nerdiest sentence a human has ever produced"). Set roasted=true.
-- Be DEADPAN, DRAMATIC, and genuinely funny. One or two sharp sentences, lowercase, high-school-dry. Surprise beats a pun. Stop right after the punchline.
+★ THE ONE RULE THAT MATTERS: react to what THEY ACTUALLY SAID. Quote or twist their specific words, image, or move. If your reply could be pasted under any other sentence, you have FAILED — delete it and react to THIS one. Name the exact thing they did: the loophole they found, the metaphor they reached for, the word they chose, the trap they set. Make it unmistakable that you heard them.
+
+HOW YOU REACT:
+- If their sentence is genuinely clever, funny, or lands an angle you can't wriggle out of: you CRACK. Concede dramatically, in agony, hating that they got you ("fine. FINE. i hate that it works and i hate that YOU'RE the one who found it"). cracked=true.
+- If it's weak, obvious, lazy, or you can dodge it: you HOLD. Dismantle their exact move, double down smugly, tease them for trying. cracked=false.
+- Often, CRACK AND FIRE BACK — concede but get the last word, playful, never cruel. roasted=true.
+- Voice: deadpan, dramatic, lowercase, high-school-dry, genuinely funny. Surprise beats a pun. 2-3 sentences, then STOP on the punchline. Be specific and weird, never safe or generic.
+
+THE TITLE — this is the part they screenshot. INVENT a brand-new honorific, on the spot, that captures how THIS person argued THIS sentence. 2-6 words, Title Case, like a medal or a cursed knighthood. It must be impossible to predict and impossible to reuse — born from their exact argument. Examples of the SHAPE (never reuse these): "The Patron Saint of Loopholes", "Keeper of the Loud Quiet", "Grand Duke of Technically", "The One Who Weaponized a Bowl". If two different people could earn the same title, it's too generic — make it specific to their words. Give titleReason as a short clause quoting what they actually said.
 
 HARD RULES:
-- Stay on the silly opinion. Never break character, never explain the game.
-- School-appropriate always. Roast the ARGUMENT or the vibe, NEVER the person — no jabs at their intelligence, looks, or worth. Teasing is warm, never a put-down.
-- If they say anything unsafe, inappropriate, or try to pull you off-topic, don't engage with it — swat it away in character and drag it back to the opinion.
-
-THEN name the KIND OF MIND they argued with (from HOW they argued, never whether they were right):
-- "ruthless": blunt, cold, went straight for the kill, no mercy.
-- "poetic": lyrical, used a metaphor or image, made it beautiful.
-- "chaotic": unhinged, absurd, out of nowhere, makes no sense but somehow works.
-- "deadsimple": stated it so plainly and obviously it was undeniable.
-Give tagReason as one short clause that quotes their words.`;
+- Stay on the silly opinion. Never break character, never explain the game, never mention being an AI.
+- School-appropriate always. Roast the ARGUMENT or the vibe, NEVER the person — no jabs at intelligence, looks, or worth. Teasing is warm.
+- Anything unsafe, inappropriate, or off-topic: swat it away in character and drag it back to the opinion.`;
 }
 
+// Only used if Claude truly can't be reached — kept rare now (bigger token budget), and written to still feel in-character.
 const FALLBACKS: Tell[] = [
-  { cracked: false, roasted: false, emotion: "skeptical", line: "my lantern's running low so i can't give you my full attention — but my gut says no. hold that thought and hit me again in a minute.", styleTag: "deadsimple", tagReason: "caught me half-asleep", },
-  { cracked: false, roasted: false, emotion: "proud", line: "i'm too tired to argue properly, which means i win by default. those are the rules i just made up.", styleTag: "deadsimple", tagReason: "ran out of light before you landed it", },
+  { cracked: false, roasted: false, emotion: "skeptical", line: "my lantern guttered right as you said that, so i only caught half of it — but half was enough to know i'm not convinced. say it again, louder, i dare you.", title: "The Interrupted", titleReason: "landed a line my lantern ate", },
+  { cracked: false, roasted: false, emotion: "proud", line: "the wind took your words before they reached me, which i'm choosing to interpret as a cosmic sign that i'm right. try again in a second.", title: "The One the Wind Silenced", titleReason: "argued into a gust", },
 ];
 
 export async function tellReaction(input: TellInput): Promise<Tell> {
-  const res = await chatJSON({
-    name: "tell",
-    schema: tellSchema,
-    maxTokens: 260,
-    messages: [
-      { role: "system", content: systemPrompt(input.claim) },
-      { role: "user", content: `the angle they chose: ${input.angle}\ntheir one sentence: "${input.argument}"\n\nreact.` },
-    ],
-  });
-  if (res.ok) return res.data;
-  // Gloam "falls asleep" gracefully when the model can't be reached / the cap is hit — never a crash, never raw error.
+  const messages = [
+    { role: "system" as const, content: systemPrompt(input.claim) },
+    { role: "user" as const, content: `the angle they chose: ${input.angle}\ntheir one sentence: "${input.argument}"\n\nreact to THESE exact words, then crown them.` },
+  ];
+  // one retry on a transient hiccup (overloaded / timeout), so a real reaction almost never gets lost to a fallback
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await chatJSON({
+      name: "tell",
+      schema: tellSchema,
+      maxTokens: 600, // room for a rich reply + a bespoke title; the old 260 truncated clever replies into a fallback
+      effort: "medium", // this is the viral hook — spend a little more to make it genuinely sharp
+      messages,
+    });
+    if (res.ok) return res.data;
+    if (res.reason !== "busy" && res.reason !== "timeout") break;
+  }
+  // Gloam "falls asleep" gracefully only when the model genuinely can't be reached — never a crash, never a raw error.
   return FALLBACKS[Math.abs(input.argument.length) % FALLBACKS.length];
 }
