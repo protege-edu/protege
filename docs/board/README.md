@@ -9,6 +9,7 @@ EU, the UK and the US.
 |---|---|---|
 | [Data inventory](data-inventory.md) | Privacy officer | Every piece of information, why it's kept, who sees it, which company holds it, when it's deleted |
 | [Privacy impact assessment (draft)](privacy-impact-assessment.md) | Privacy officer | Pre-filled PIA; the board fills in its own parts |
+| [Data processing agreement (template)](data-processing-agreement.md) | Privacy officer, IT, legal | The processor contract to sign: roles, sub-processors and locations, no AI training, security, breach, deletion — matched to the data inventory |
 | [Notice to families (EN/FR)](family-notice.md) | Schools | Ready-to-send notice covering O. Reg. 52/26 |
 | [AI transparency](ai-transparency.md) | Privacy officer, principals | What the AI does and doesn't do, what is sent to it, human oversight, validation, known limits |
 | [Security summary](security.md) | IT security | Architecture, accounts, sessions, headers, supply chain, what's not done yet |
