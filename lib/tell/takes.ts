@@ -3,11 +3,6 @@
 // pure persuasion and wit, never a quiz. The claim/angles live server-side so the public endpoint can only ever
 // make Gloam argue a vetted, safe opinion (never a user-supplied one). Localizable later via the age-style profile.
 
-// the kind of mind you argued with — client-safe (kept out of lib/ai so the browser never pulls in the AI chain)
-export const STYLE_TAGS = ["ruthless", "poetic", "chaotic", "deadsimple"] as const;
-export type StyleTag = (typeof STYLE_TAGS)[number];
-export const TAG_LABEL: Record<StyleTag, string> = { ruthless: "Ruthless", poetic: "Poetic", chaotic: "Chaotic", deadsimple: "Dead-simple" };
-
 export interface Angle {
   id: string;
   label: string; // shown on the angle card

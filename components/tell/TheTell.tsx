@@ -6,8 +6,8 @@ import { Stage } from "@/components/game/Stage";
 import type { GloamMood } from "@/components/gloam/poses";
 import { getAgeStyle } from "@/lib/age-styles";
 import * as sfx from "@/components/codex/sound";
-import { TAKES, TAG_LABEL, type StyleTag, type Take } from "@/lib/tell/takes";
-import { callbackFor, greetingFor, loadTellMemory, recordTell, streakOf, tagTrail, today, type TellMemory } from "@/lib/tell/memory";
+import { TAKES, type Take } from "@/lib/tell/takes";
+import { callbackFor, greetingFor, lastTitle, loadTellMemory, recordTell, streakOf, titleCount, today, type TellMemory } from "@/lib/tell/memory";
 import { TellCard } from "./TellCard";
 
 interface Reaction {
@@ -15,8 +15,8 @@ interface Reaction {
   roasted: boolean;
   emotion: GloamMood;
   line: string;
-  styleTag: StyleTag;
-  tagReason: string;
+  title: string;
+  titleReason: string;
 }
 
 type Phase = "angle" | "argue" | "reacting" | "result";
@@ -68,7 +68,8 @@ export function TheTell() {
   const cracked = reaction?.cracked ?? false;
   const done = cracked || (phase === "result" && swingsLeft <= 0);
   const streak = nowDay != null ? streakOf(memory, nowDay) : 0;
-  const trail = tagTrail(memory, 4);
+  const recentTitle = lastTitle(memory);
+  const count = titleCount(memory);
 
   // light-as-meter: Gloam's lantern is its conviction (bright + smug → guttered when you crack it), and the valley
   // blooms (dawn) the moment its certainty breaks — your win spreads across the world
@@ -113,10 +114,10 @@ export function TheTell() {
       setSentWords(arg.split(/\s+/).filter(Boolean).length);
       setSwingsLeft((n) => n - 1);
       setPhase("result");
-      // the device memory: Gloam remembers your tag and whether it earns a callback ("Poetic two days running")
+      // the device memory: Gloam remembers the titles it crowned you with, and references them next time
       const now = today();
-      setCallback(callbackFor(memory, r.styleTag, now));
-      setMemory((m) => recordTell(m, { day: now, takeId: take.id, tag: r.styleTag, cracked: r.cracked }));
+      setCallback(callbackFor(memory, now));
+      setMemory((m) => recordTell(m, { day: now, takeId: take.id, title: r.title, cracked: r.cracked }));
       if (r.cracked) {
         setEurekaTick((n) => n + 1); // the light wave rolls out across the valley
         setCrackFx((n) => n + 1); // flash + embers
@@ -159,9 +160,9 @@ export function TheTell() {
         />
       </div>
 
-      {/* legibility scrims */}
+      {/* legibility scrims — the bottom one is tall + strong so the controls always read over the lit Gloam */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-black/60 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/70 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[26rem] bg-gradient-to-t from-black/90 via-black/55 to-transparent" />
 
       {/* the crack cinematic: a gold flash + a burst of embers rising off Gloam */}
       <CrackFx key={crackFx} fire={crackFx > 0} reduce={!!reduce} />
@@ -187,20 +188,19 @@ export function TheTell() {
           </div>
         </div>
 
-        {/* the device memory ribbon: your streak + the kinds of mind Gloam keeps calling you */}
-        {(streak > 0 || trail.length > 0) && (
-          <div className="mt-2 flex items-center justify-between text-[11px] text-ink-dim [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
-            <span className="flex items-center gap-1.5">
+        {/* the device memory ribbon: your streak + the last title Gloam crowned you with */}
+        {(streak > 0 || recentTitle) && (
+          <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-ink-dim [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+            <span className="flex shrink-0 items-center gap-1.5">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--color-lantern)]/80 shadow-[0_0_6px_rgba(244,183,64,0.7)]" />
               {streak > 0 ? `day ${streak}` : "first tell"}
             </span>
-            <span className="flex items-center gap-1">
-              {trail.map((t, i) => (
-                <span key={i} className="rounded-full border border-[var(--color-lantern)]/25 px-2 py-0.5 text-[10px] text-[var(--color-lantern)]/75">
-                  {TAG_LABEL[t]}
-                </span>
-              ))}
-            </span>
+            {recentTitle && (
+              <span className="flex min-w-0 items-center gap-2">
+                {count > 1 && <span className="shrink-0 text-ink-dim/70">{count} titles</span>}
+                <span className="min-w-0 truncate rounded-full border border-[var(--color-lantern)]/25 px-2 py-0.5 text-[10px] text-[var(--color-lantern)]/80">{recentTitle}</span>
+              </span>
+            )}
           </div>
         )}
 
@@ -224,7 +224,7 @@ export function TheTell() {
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
               transition={{ duration: 0.45 }}
               style={{ fontFamily: "var(--font-voice)", background: "radial-gradient(ellipse at center, rgba(6,10,8,0.92) 52%, transparent 84%)" }}
-              className="max-w-[32ch] px-10 py-5 text-center text-[20px] leading-snug text-ink [text-shadow:0_2px_12px_rgba(0,0,0,0.95)] sm:text-[23px]"
+              className={`max-w-[34ch] px-10 py-5 text-center leading-snug text-ink [text-shadow:0_2px_12px_rgba(0,0,0,0.95)] ${caption.length > 170 ? "text-[16px] sm:text-[18px]" : "text-[20px] sm:text-[23px]"}`}
             >
               {caption}
             </motion.p>
@@ -318,11 +318,9 @@ export function TheTell() {
                   transition={{ type: "spring", stiffness: 420, damping: 16, delay: reduce ? 0 : 0.3 }}
                   className="mt-1.5"
                 >
-                  <p className="text-[15px] text-ink [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">
-                    gloam calls you{" "}
-                    <span className="text-[26px] font-semibold text-[var(--color-lantern)] [text-shadow:0_0_26px_rgba(244,183,64,0.55)]" style={{ fontFamily: "var(--font-title)" }}>
-                      {TAG_LABEL[reaction.styleTag]}
-                    </span>
+                  <p className="text-[13px] uppercase tracking-wide text-ink-dim [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">gloam crowns you</p>
+                  <p className="mx-auto mt-0.5 max-w-[22ch] text-[24px] font-semibold leading-tight text-[var(--color-lantern)] [text-shadow:0_0_26px_rgba(244,183,64,0.55)]" style={{ fontFamily: "var(--font-title)" }}>
+                    {reaction.title}
                   </p>
                   <motion.div
                     initial={reduce ? false : { scaleX: 0 }}
@@ -341,7 +339,7 @@ export function TheTell() {
                     {callback}
                   </motion.p>
                 )}
-                <p className="mx-auto mt-1.5 max-w-[40ch] text-[12px] text-ink-dim [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">&ldquo;{reaction.tagReason}&rdquo;</p>
+                <p className="mx-auto mt-1.5 max-w-[40ch] text-[12px] text-ink-dim [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">&ldquo;{reaction.titleReason}&rdquo;</p>
 
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                   {!done && (
@@ -375,7 +373,7 @@ export function TheTell() {
             dayLabel: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }),
             cracked: reaction.cracked,
             roasted: reaction.roasted,
-            tagLabel: TAG_LABEL[reaction.styleTag],
+            title: reaction.title,
             wordCount: sentWords,
             angleGlyphs: take.angles.map((a) => a.glyph),
             chosenIndex: Math.max(0, take.angles.findIndex((a) => a.id === angle.id)),
