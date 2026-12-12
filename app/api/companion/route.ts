@@ -11,7 +11,7 @@ import { recordConcern, recordFlag } from "@/lib/teacher/alerts";
 import { hitsFromTurn } from "@/lib/game/class-boss";
 import { catchMoths } from "@/lib/moth/store";
 import { forgeKeepsakes, keepsakeSeed } from "@/lib/keepsake/store";
-import { rememberIdeas } from "@/lib/memory/store";
+import { memoriesOf, rememberIdeas } from "@/lib/memory/store";
 import type { WonHow } from "@/lib/keepsake/art";
 import { claimClassBossReward, hitClassBoss } from "@/lib/student/class-boss";
 import { classPaused, maySeeStudent } from "@/lib/student/auth";
@@ -89,7 +89,12 @@ export async function POST(request: Request) {
   // THE MOAT: ideas this student taught Gloam in earlier lessons, so it can bring a real one back mid-lesson.
   // Drop any that share a name with a CURRENT concept — that's the same idea being taught now, not a callback.
   const currentNames = new Set(lesson.concepts.map((c) => c.name.toLowerCase().trim()));
-  const memory = (await crossLessonMemory(session.studentId, session.lessonId)).filter((m) => !currentNames.has(m.concept.toLowerCase().trim()));
+  // the memory moat: attach the student's OWN words (decrypted from the encrypted store) to each past idea, so a
+  // recall quotes what THEY actually said in an earlier lesson, not the canned recap
+  const taughtWords = new Map((await memoriesOf(session.studentId)).map((m) => [m.concept.toLowerCase().trim(), m.words]));
+  const memory = (await crossLessonMemory(session.studentId, session.lessonId))
+    .filter((m) => !currentNames.has(m.concept.toLowerCase().trim()))
+    .map((m) => ({ ...m, words: taughtWords.get(m.concept.toLowerCase().trim()) || undefined }));
   const stream = new ReadableStream({
     async start(controller) {
       const send = (event: object) => controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
