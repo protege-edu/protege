@@ -31,8 +31,9 @@ export interface TurnInput {
   seed?: number;
   /** the adaptive read's tilt: -1 scaffold / 0 natural / +1 spar; omitted = 0 (natural) */
   tilt?: -1 | 0 | 1;
-  /** THE MOAT: ideas this SAME student taught Gloam in EARLIER lessons, so it can recall a real one mid-lesson */
-  memory?: { concept: string; recap: string; lesson: string }[];
+  /** THE MOAT: ideas this SAME student taught Gloam in EARLIER lessons, so it can recall a real one mid-lesson.
+   *  `words` is the student's OWN explanation (decrypted from the memory store), so Gloam quotes what THEY said. */
+  memory?: { concept: string; recap: string; lesson: string; words?: string }[];
 }
 
 /** Sent as soon as the judge is done, before Gloam has finished talking */
@@ -271,18 +272,19 @@ export async function runTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEv
 export function relatedMemory(
   concept: { name: string; truth: string; evidence: string[]; recap: string },
   memory: TurnInput["memory"],
-): { concept: string; recap: string; lesson: string } | null {
+): { concept: string; recap: string; lesson: string; words?: string } | null {
   if (!memory?.length) return null;
   const here = distinctiveWords(`${concept.name} ${concept.truth} ${concept.recap} ${concept.evidence.join(" ")}`);
-  let best: { concept: string; recap: string; lesson: string; score: number } | null = null;
+  let best: { concept: string; recap: string; lesson: string; words?: string; score: number } | null = null;
   for (const m of memory) {
-    const there = distinctiveWords(`${m.concept} ${m.recap}`);
+    // also score against the student's own words, so a strong match on what THEY actually said wins
+    const there = distinctiveWords(`${m.concept} ${m.recap} ${m.words ?? ""}`);
     let score = 0;
     for (const w of there) if (here.has(w)) score++;
     // need a real overlap (two+ shared distinctive words), and take the strongest match
-    if (score >= 2 && (!best || score > best.score)) best = { concept: m.concept, recap: m.recap, lesson: m.lesson, score };
+    if (score >= 2 && (!best || score > best.score)) best = { concept: m.concept, recap: m.recap, lesson: m.lesson, words: m.words, score };
   }
-  return best ? { concept: best.concept, recap: best.recap, lesson: best.lesson } : null;
+  return best ? { concept: best.concept, recap: best.recap, lesson: best.lesson, words: best.words } : null;
 }
 
 function distinctiveWords(text: string): Set<string> {
@@ -304,7 +306,7 @@ export async function speak(ctx: {
   understanding: Understanding;
   beat: Beat;
   /** THE MOAT: a specific earlier-lesson idea to bring back in this reply (only set at a eureka that connects) */
-  recall?: { concept: string; recap: string; lesson: string } | null;
+  recall?: { concept: string; recap: string; lesson: string; words?: string } | null;
 }): Promise<{ reply: string; source: TurnOutput["source"]; recalled?: string | null } | "offline"> {
   const { lesson, style, history, message, gloamSaid, beat } = ctx;
   // Hand-written line: instant
@@ -320,7 +322,7 @@ export async function speak(ctx: {
   // the moat: fold the callback into the BEAT itself (the instruction the model follows most) so the eureka doesn't
   // just recap the current idea — it realizes this is the SAME idea they taught in an earlier lesson, and says so.
   const beatDirection = ctx.recall
-    ? `${beat.direction}\n\nTHE REAL MOMENT: what they just taught you is the same core idea as "${ctx.recall.concept}", which THEY taught you earlier in "${ctx.recall.lesson}". React to what they just said, then realize out loud that it's the same thing as "${ctx.recall.concept}" — name it, and credit them for teaching you both. End on that realization, not a new question.`
+    ? `${beat.direction}\n\nTHE REAL MOMENT: what they just taught you is the same core idea as "${ctx.recall.concept}", which THEY taught you earlier in "${ctx.recall.lesson}".${ctx.recall.words ? ` Back then THEY explained it, in their own words: "${ctx.recall.words}". Bring their actual phrasing back — quote or closely echo the specific thing THEY said, so it's unmistakably THEIR teaching you're remembering, not a generic recap.` : ""} React to what they just said, then realize out loud that it's the same thing as "${ctx.recall.concept}" — name it, and credit them for teaching you both. End on that realization, not a new question.`
     : beat.direction;
   const messages: ChatMessage[] = [
     { role: "system", content: gloamSystemPrompt(lesson, style) },
