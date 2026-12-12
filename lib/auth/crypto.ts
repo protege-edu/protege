@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { settings } from "@/lib/db/schema";
@@ -16,6 +16,11 @@ let known: string | null = null;
 
 export async function secret(): Promise<string> {
   if (known) return known;
+  // Prefer a server-only env var, so the key that signs cookies and hashes Google ids lives OUTSIDE the database —
+  // a stolen DB alone then can't forge sessions or reverse those hashes. Set APP_SECRET to a long random string.
+  const fromEnv = process.env.APP_SECRET?.trim();
+  if (fromEnv && fromEnv.length >= 32) return (known = fromEnv);
+  // Fallback for existing deployments with no APP_SECRET set: a secret kept in the DB (the old behaviour).
   const row = await db.select().from(settings).where(eq(settings.key, "cookie_secret")).get();
   if (row) return (known = row.value);
   const value = randomBytes(32).toString("hex");
@@ -49,6 +54,36 @@ export async function signedEquals(value: string, signature: string): Promise<bo
 /** Recognise an outside account id (Google) later, without ever storing the id itself */
 export async function keyedHash(value: string): Promise<string> {
   return createHmac("sha256", await secret()).update(`id:${value}`).digest("hex");
+}
+
+// ── Encryption at rest, for the few things we must be able to read back but a stolen DB must not reveal ──
+// (a student's own words — what they taught Gloam). AES-256-GCM with a key derived from the server secret, so a
+// database dump WITHOUT APP_SECRET is just noise. GCM also authenticates: tampering fails to decrypt instead of
+// returning garbage. Format: iv:tag:ciphertext (all hex).
+let atRestKey: Buffer | null = null;
+async function fieldKey(): Promise<Buffer> {
+  return (atRestKey ??= scryptSync(await secret(), "protege:at-rest:v1", 32));
+}
+
+export async function sealField(plain: string): Promise<string> {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", await fieldKey(), iv);
+  const enc = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
+  return `${iv.toString("hex")}:${cipher.getAuthTag().toString("hex")}:${enc.toString("hex")}`;
+}
+
+/** Decrypt a sealed field. Returns null if it's missing, malformed, or has been tampered with. */
+export async function openField(sealed: string | null | undefined): Promise<string | null> {
+  if (!sealed) return null;
+  const [ivh, tagh, ench] = sealed.split(":");
+  if (!ivh || !tagh || !ench) return null;
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", await fieldKey(), Buffer.from(ivh, "hex"));
+    decipher.setAuthTag(Buffer.from(tagh, "hex"));
+    return Buffer.concat([decipher.update(Buffer.from(ench, "hex")), decipher.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
 }
 
 // No look-alike characters (0/O, 1/I/L), so codes are easy to read off a projector or say out loud

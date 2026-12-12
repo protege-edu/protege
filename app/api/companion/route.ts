@@ -11,6 +11,7 @@ import { recordConcern, recordFlag } from "@/lib/teacher/alerts";
 import { hitsFromTurn } from "@/lib/game/class-boss";
 import { catchMoths } from "@/lib/moth/store";
 import { forgeKeepsakes, keepsakeSeed } from "@/lib/keepsake/store";
+import { rememberIdeas } from "@/lib/memory/store";
 import type { WonHow } from "@/lib/keepsake/art";
 import { claimClassBossReward, hitClassBoss } from "@/lib/student/class-boss";
 import { classPaused, maySeeStudent } from "@/lib/student/auth";
@@ -164,12 +165,16 @@ export async function POST(request: Request) {
           // the Long Night keepsakes: an idea just mastered CLEARLY (out.forged) forges a permanent brass charm
           if (out.forged?.length) {
             const won: WonHow = out.resolved?.kind === "boss" ? "boss" : out.resolved?.kind === "rival" ? "rival" : (out.resolved?.tries ?? 0) >= 2 ? "hard" : "clear";
-            await forgeKeepsakes(
+            const forged = out.forged.flatMap((id) => {
+              const c = lesson.concepts.find((x) => x.id === id);
+              return c ? [{ id, concept: c.name, seed: keepsakeSeed(id) }] : [];
+            });
+            await forgeKeepsakes(session.studentId, forged.map((f) => ({ concept: f.concept, seed: f.seed, won })));
+            // the memory moat: capture the student's OWN WORDS (this turn's explanation is what made it click),
+            // encrypted at rest. This is what lets Gloam later recall the specific thing THIS student taught it.
+            await rememberIdeas(
               session.studentId,
-              out.forged.flatMap((id) => {
-                const c = lesson.concepts.find((x) => x.id === id);
-                return c ? [{ concept: c.name, seed: keepsakeSeed(id), won }] : [];
-              }),
+              forged.map((f) => ({ conceptId: f.id, concept: f.concept, words: parsed.data.message, lesson: lesson.topic, how: won, seed: f.seed })),
             );
           }
           send({
