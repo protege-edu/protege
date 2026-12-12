@@ -214,6 +214,10 @@ export const gloams = sqliteTable("gloams", {
   /** JSON: the Long Night keepsakes — one brass charm per idea explained CLEARLY, forged year-long on Gloam's
    *  lantern cord (lib/keepsake). Earned by understanding, never persistence. Private, never on a shared surface. */
   keepsakes: text("keepsakes", { mode: "json" }).$type<import("@/lib/keepsake/store").Keepsake[]>().notNull().default([]),
+  /** JSON: the memory moat — the student's OWN WORDS for each idea they taught Gloam (the actual explanation that
+   *  made it click), stored ENCRYPTED at rest (lib/memory/store). What lets Gloam recall the specific thing THIS
+   *  student taught, in their phrasing, at the right later moment. Private, never shared, never ranked. */
+  memories: text("memories", { mode: "json" }).$type<import("@/lib/memory/store").StoredMemory[]>().notNull().default([]),
   /** JSON: what the rival remembers about this student across lessons (game facts only: never anything personal) */
   rival: text("rival", { mode: "json" }).$type<{ met: number; beaten: number; lastTopic: string }>(),
   /** the NAME of the last concept this student fully taught Gloam (a lesson idea, never anything personal): Gloam
