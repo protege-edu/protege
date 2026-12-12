@@ -197,5 +197,5 @@ DO NOT BUILD THESE YET. But design the architecture and data model so they're po
 - **Interest themes.** Story worlds based on what students are into.
 - **Creator mode.** Students build their own challenges and characters for classmates.
 - **School system connections.** Google Classroom or the board's systems, only once the board approves.
-
+        
 PRIVACY STILL RULES EVERYTHING: remembering students over time and aggregating insight means extra care. Nicknames only, data stays in Protégé's own database, nothing that could identify a student is ever sent to the AI or anyone else.
