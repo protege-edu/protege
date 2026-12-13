@@ -21,6 +21,8 @@ const BURST = Array.from({ length: 11 }, (_, i) => {
   const a = (i / 11) * Math.PI * 2;
   return { x: Math.cos(a) * (46 + (i % 3) * 16), y: Math.sin(a) * (46 + (i % 3) * 16) };
 });
+// tendrils of the Forgetting that reach down from its leading edge toward Gloam — the dark feels alive, not a flat bar
+const TENDRILS = [14, 33, 52, 71, 88].map((left, i) => ({ left, dur: 2.2 + (i % 3) * 0.5, delay: (i % 4) * 0.4, reach: 16 + (i % 3) * 10 }));
 const COOLDOWN = 2600; // ms before a played idea can be used again — short enough to keep playing and build combos
 // FOCUS is the anti-spam heart: Gloam can only take in so much teaching at once. Every play spends focus; it refills
 // slowly, so you CAN'T cover all three lanes — you must triage the one that's actually breaking. Chaining the same
@@ -392,6 +394,18 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             {/* the Forgetting, filling from the top toward Gloam */}
             <div className="absolute inset-x-0 top-0" style={{ height: `${l.threat}%`, background: "linear-gradient(to bottom, rgba(120,90,160,0.55), rgba(40,20,60,0.85))" }}>
               <div className="absolute inset-x-0 bottom-0 h-8" style={{ background: "linear-gradient(to bottom, transparent, rgba(205,165,255,0.8))", boxShadow: "0 6px 20px rgba(180,150,235,0.55)" }} />
+              {/* living tendrils reaching down from the edge — the dark is alive and hunting Gloam */}
+              {!reduced &&
+                l.threat > 4 &&
+                TENDRILS.map((t, k) => (
+                  <motion.span
+                    key={k}
+                    className="absolute bottom-0 w-[3px] rounded-full"
+                    style={{ left: `${t.left}%`, background: "linear-gradient(to bottom, rgba(180,150,235,0.85), rgba(150,110,210,0) 95%)", transformOrigin: "top" }}
+                    animate={{ height: [6, t.reach, 9, 6], opacity: [0.5, 0.85, 0.4, 0.5] }}
+                    transition={{ duration: t.dur, delay: t.delay, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                ))}
               {/* ember BURN: a warm line eating the dark's edge */}
               {l.burn > 0.3 && <div className="absolute inset-x-0 bottom-0 h-2" style={{ background: "rgba(244,160,70,0.9)", boxShadow: "0 0 14px rgba(244,160,70,0.9)" }} />}
             </div>
