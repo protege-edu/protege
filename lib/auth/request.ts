@@ -9,14 +9,26 @@ import { appUrl } from "@/lib/hosting/app";
  */
 
 export function clientIp(request: Request): string {
+  // On Vercel the platform sets x-real-ip to the TRUE client address. x-forwarded-for's FIRST entry is
+  // client-controlled (Vercel APPENDS the real IP after whatever the client sent), so never trust [0] — trusting
+  // it let an attacker mint a fresh fake IP per request and sail past every rate limit. Prefer x-real-ip, then the
+  // LAST forwarded entry (the platform-added one), never the first.
+  const real = request.headers.get("x-real-ip")?.trim();
+  if (real) return real;
   const fwd = request.headers.get("x-forwarded-for");
-  return (fwd?.split(",")[0] ?? request.headers.get("x-real-ip") ?? "local").trim();
+  if (fwd) {
+    const parts = fwd.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
+  }
+  return "local";
 }
 
 export function sameOrigin(request: Request): boolean {
   if (request.method === "GET" || request.method === "HEAD") return true;
   const origin = request.headers.get("origin");
-  if (!origin) return true; // same-origin fetches from older browsers may leave it out; cookies are SameSite=Lax anyway
+  // A state-changing request with no Origin isn't a real browser post from our pages — reject it. Every fetch the
+  // app makes sends Origin; allowing a missing one let any non-browser script bypass the CSRF guard entirely.
+  if (!origin) return false;
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   try {
     return new URL(origin).host === host;
