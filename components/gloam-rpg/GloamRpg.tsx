@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toDeck, type Card as CardT, type DeckIdea, type Element } from "@/lib/gloam-rpg/cards";
 import { loadSave, persist, tierName, type DreamSave } from "@/lib/gloam-rpg/save";
 import { Card } from "./Card";
@@ -59,6 +59,7 @@ function speakLine(idea: string, combo: number, surged: boolean): string {
  * your learning — un-clonable. (The full RPG — Gloam evolving, bond tiers, deeper card synergies — grows from here.)
  */
 export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
+  const reduced = useReducedMotion(); // honour prefers-reduced-motion: no looping/decorative motion when set
   const [deck, setDeck] = useState<CardT[]>(() => toDeck(deckIdeas));
   const [phase, setPhase] = useState<Phase>("title");
   const [lanes, setLanes] = useState<Lane[]>(() => Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64", burn: 0, ward: 0 })));
@@ -239,15 +240,16 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       <img src="/art/senior/valley-0-dark.webp" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
 
-      {/* ambient embers drifting up — the dream breathing */}
+      {/* ambient embers drifting up — the dream breathing. Always in the DOM (so SSR matches); the drift is frozen
+          under prefers-reduced-motion by holding them invisible instead of looping. */}
       <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
         {MOTES.map((m, i) => (
           <motion.span
             key={i}
             className="absolute bottom-[-12px] rounded-full bg-[var(--color-lantern)]"
-            style={{ left: `${m.left}%`, width: m.size, height: m.size, boxShadow: "0 0 8px rgba(244,183,64,0.8)" }}
-            animate={{ y: [0, -900], opacity: [0, 0.55, 0] }}
-            transition={{ duration: m.dur, delay: m.delay, repeat: Infinity, ease: "linear" }}
+            style={{ left: `${m.left}%`, width: m.size, height: m.size, boxShadow: "0 0 8px rgba(244,183,64,0.8)", opacity: 0 }}
+            animate={reduced ? { opacity: 0 } : { y: [0, -900], opacity: [0, 0.55, 0] }}
+            transition={reduced ? { duration: 0 } : { duration: m.dur, delay: m.delay, repeat: Infinity, ease: "linear" }}
           />
         ))}
       </div>
@@ -270,9 +272,9 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       {surgeInfo && (
         <motion.div
           key={surgeInfo.id}
-          initial={{ opacity: 0, scale: 0.6, y: 24 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.16, 1.08, 1], y: [24, -4, -10, -46] }}
-          transition={{ duration: 1.7, times: [0, 0.18, 0.72, 1], ease: "easeOut" }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6, y: 24 }}
+          animate={reduced ? { opacity: [0, 1, 1, 0] } : { opacity: [0, 1, 1, 0], scale: [0.6, 1.16, 1.08, 1], y: [24, -4, -10, -46] }}
+          transition={{ duration: reduced ? 2.2 : 1.7, times: [0, 0.18, 0.72, 1], ease: "easeOut" }}
           className="pointer-events-none absolute inset-x-0 top-[36%] z-20 text-center"
           style={DISPLAY}
         >
@@ -330,8 +332,8 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
           <motion.div
             className="h-full rounded-full"
             style={{ background: `rgb(${FOCUS_RGB})`, boxShadow: `0 0 8px rgb(${FOCUS_RGB} / 0.6)` }}
-            animate={{ width: `${focus}%`, opacity: focus < 20 ? [1, 0.4, 1] : 1 }}
-            transition={{ width: { duration: 0.2 }, opacity: { duration: 0.6, repeat: focus < 20 ? Infinity : 0 } }}
+            animate={{ width: `${focus}%`, opacity: focus < 20 && !reduced ? [1, 0.4, 1] : 1 }}
+            transition={{ width: { duration: 0.2 }, opacity: { duration: 0.6, repeat: focus < 20 && !reduced ? Infinity : 0 } }}
           />
         </div>
       </motion.div>
