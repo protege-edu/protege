@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "motion/react";
 import { toDeck, type Card as CardT, type DeckIdea, type Element } from "@/lib/gloam-rpg/cards";
 import { loadSave, persist, tierName, type DreamSave } from "@/lib/gloam-rpg/save";
 // audio identity, all synthesized (no files, no licences): ding climbs pitch with your combo, resolve is the gold
@@ -103,6 +103,8 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [burst, setBurst] = useState<{ id: number; lane: number; rgb: string } | null>(null);
   const burstId = useRef(0);
   const [muted, setMuted] = useState(false);
+  // Gloam is alive: it flinches and dims when a lane breaches (the #1 bet — the most alive character in any app)
+  const gloamControls = useAnimationControls();
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -136,6 +138,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         });
         if (lostLight) {
           slam(); // a heavy thud — the Forgetting reached Gloam
+          void gloamControls.start({ x: [0, -8, 8, -5, 0], rotate: [0, -4, 4, 0] }, { duration: 0.42, ease: "easeOut" }); // Gloam recoils
           setLight((v) => {
             const n = v - 1;
             if (n <= 0) {
@@ -149,7 +152,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       });
     }, 60);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase, gloamControls]);
 
   // your Gloam remembers you: load the saved bond after mount (a callback, so no hydration mismatch and no
   // synchronous setState in the effect body). The run itself is banked in the game-over branch below.
@@ -458,15 +461,23 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             </motion.div>
           )}
         </AnimatePresence>
-        <motion.img
-          src="/img/gloam-proud.webp"
-          alt=""
-          width={120}
-          height={150}
-          animate={{ scale: 1 + tier * 0.13, filter: `brightness(${1 + tier * 0.16}) drop-shadow(0 0 ${28 + tier * 12}px rgba(244,183,64,${0.5 + tier * 0.14}))` }}
-          transition={{ type: "spring", stiffness: 260, damping: 11 }}
-          className="h-[90px] w-auto"
-        />
+        {/* idle breathing (alive at rest) wraps a flinch layer (recoils on a breach) wraps the tiered glow */}
+        <motion.div
+          animate={reduced ? undefined : { y: [0, -5, 0] }}
+          transition={reduced ? undefined : { duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <motion.div animate={gloamControls}>
+            <motion.img
+              src="/img/gloam-proud.webp"
+              alt=""
+              width={120}
+              height={150}
+              animate={{ scale: 1 + tier * 0.13, filter: `brightness(${1 + tier * 0.16}) drop-shadow(0 0 ${28 + tier * 12}px rgba(244,183,64,${0.5 + tier * 0.14}))` }}
+              transition={{ type: "spring", stiffness: 260, damping: 11 }}
+              className="h-[90px] w-auto"
+            />
+          </motion.div>
+        </motion.div>
         {tier > 0 && (
           <motion.span
             key={tier}
