@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { forbidden, sameOrigin } from "@/lib/auth/request";
+import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
+import { readSigned, setSigned } from "@/lib/auth/cookies";
 import { createSession, findSession, forBrowser, getSession } from "@/lib/companion/session";
 import { db } from "@/lib/db/client";
 import { classLessons } from "@/lib/db/schema";
@@ -47,8 +48,14 @@ export async function POST(request: Request) {
       const existing = body.success && body.data.fresh ? null : await findSession(student.id, lessonId);
       return Response.json(await withClassBoss(existing ?? (await createSession(lessonId, student.id, student.classId))));
     }
-    // the browser's practice student, so their Gloam keeps growing across lessons
-    return Response.json(forBrowser(await createSession(lessonId, body.success ? body.data.studentId : undefined)));
+    // the browser's practice student — identified by a SIGNED cookie, NEVER a client-supplied id, so a session can
+    // never be bound to someone else's student (and nobody can write to a classmate's Gloam). Rate-limited too, so
+    // a script can't spin up endless sessions to burn the shared AI budget.
+    if (!limit(`session:${clientIp(request)}`, 40, 60 * 1000)) return tooMany();
+    const owned = await readSigned("protege_practice");
+    const session = await createSession(lessonId, owned ?? undefined);
+    if (owned !== session.studentId) await setSigned("protege_practice", session.studentId, 30, request);
+    return Response.json(forBrowser(session));
   } catch {
     // Not approved (or doesn't exist): students never see drafts
     return Response.json({ error: "This lesson isn't ready yet. Ask your teacher to approve it." }, { status: 404 });

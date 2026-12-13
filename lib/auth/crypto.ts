@@ -20,6 +20,9 @@ export async function secret(): Promise<string> {
   // a stolen DB alone then can't forge sessions or reverse those hashes. Set APP_SECRET to a long random string.
   const fromEnv = process.env.APP_SECRET?.trim();
   if (fromEnv && fromEnv.length >= 32) return (known = fromEnv);
+  // Loud warning: in production the key should live OUTSIDE the database (see .env.example). Falling back to the DB
+  // means a stolen database holds the key next to the ciphertext it decrypts.
+  if (process.env.NODE_ENV === "production") console.warn("[security] APP_SECRET is unset or under 32 chars — the signing/encryption key is falling back to the DATABASE. Set APP_SECRET on the host.");
   // Fallback for existing deployments with no APP_SECRET set: a secret kept in the DB (the old behaviour).
   const row = await db.select().from(settings).where(eq(settings.key, "cookie_secret")).get();
   if (row) return (known = row.value);

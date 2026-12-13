@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { eq } from "drizzle-orm";
-import { secret } from "@/lib/auth/crypto";
+import { internalHeader } from "@/lib/auth/internal";
 import { db } from "@/lib/db/client";
 import { lessons } from "@/lib/db/schema";
 import { appUrl } from "@/lib/hosting/app";
@@ -27,7 +27,7 @@ export async function draftLater(lessonId: string) {
     try {
       const res = await fetch(`${online}/api/internal/draft`, {
         method: "POST",
-        headers: { "content-type": "application/json", "x-protege-internal": await secret() },
+        headers: { "content-type": "application/json", "x-protege-internal": await internalHeader() },
         body: JSON.stringify({ lessonId }),
         signal: AbortSignal.timeout(15_000),
       });
