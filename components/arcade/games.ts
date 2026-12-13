@@ -24,6 +24,18 @@ export interface ArcadeGame {
 
 export const GAMES: ArcadeGame[] = [
   {
+    slug: "emberfall",
+    title: "Emberfall",
+    genre: "hold-the-dark survival",
+    blurb: "The forgetting pours down on Gloam. Fling the ideas you taught it to ignite the dark — your arsenal is your own learning.",
+    status: "live",
+    accent: "#f4b740",
+    art: "/art/senior/valley-1-dark.webp",
+    metaKey: "emberfall.meta.v1",
+    price: 40,
+    playCost: 2,
+  },
+  {
     slug: "dart",
     title: "Dart",
     genre: "one-more-go reflex",
