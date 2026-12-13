@@ -14,6 +14,15 @@ const LANES = 3;
 // ambient embers drifting up through the dream (deterministic so there's no hydration mismatch) — atmosphere
 const MOTES = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, delay: (i % 7) * 0.9, dur: 7 + (i % 5), size: 2 + (i % 3) }));
 const COOLDOWN = 2600; // ms before a played idea can be used again — short enough to keep playing and build combos
+// FOCUS is the anti-spam heart: Gloam can only take in so much teaching at once. Every play spends focus; it refills
+// slowly, so you CAN'T cover all three lanes — you must triage the one that's actually breaking. Chaining the same
+// element refunds focus (focused teaching lands easier than scattershot), so mindless mashing runs you dry and a
+// lane falls. Focus is NOT the lantern — it's "breath", never gold.
+const FOCUS_MAX = 100;
+const FOCUS_REGEN = 13; // per second — scarce enough that you can't afford every lane; you must triage
+const FOCUS_RGB = "150,205,214"; // a cool breath-teal, deliberately not the understanding-gold
+/** what a play costs: bigger ideas take more breath; each step of an element chain refunds some (min 10). */
+const focusCost = (power: number, combo: number) => Math.max(10, 20 + power * 2 - (combo - 1) * 6);
 
 interface Lane {
   threat: number; // 0 (top) .. 100 (reached Gloam)
@@ -51,6 +60,8 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [combo, setCombo] = useState(0);
   const [lastElement, setLastElement] = useState<string | null>(null);
   const [bond, setBond] = useState(0);
+  const [focus, setFocus] = useState(FOCUS_MAX); // breath — spent per play, refills slowly; the anti-spam gate
+  const [denyKey, setDenyKey] = useState(0); // bumps when a play is refused for lack of breath, to shake the meter
   // each surge raises Gloam's TIER: it hits harder, cools down faster, and visibly evolves — becoming your creature.
   const [tier, setTier] = useState(0);
   // the memory moat, live IN the game: Gloam speaks the actual idea you just played, by name. This is the
@@ -69,14 +80,15 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       const dt = (now - last) / 1000;
       last = now;
       const elapsed = (now - started) / 1000;
-      const rate = 2.1 + elapsed * 0.11; // threat % per second, climbing — gentle enough to defend and build a bond
+      const rate = 2.4 + elapsed * 0.16; // threat % per second, climbing — eventually outpaces even a maxed Gloam
       setTurns(Math.floor(elapsed));
+      setFocus((f) => Math.min(FOCUS_MAX, f + FOCUS_REGEN * dt)); // breath returns, slowly
       setLanes((prev) => {
         let lostLight = false;
         const next = prev.map((l, i) => {
           let threat = l.threat + rate * dt * (0.8 + i * 0.2);
           if (threat >= 100) {
-            threat = 32;
+            threat = 45; // a breached lane comes back DANGEROUS — neglect snowballs, so rotation/spam loses to triage
             lostLight = true;
           }
           return { threat, flash: Math.max(0, l.flash - dt * 2.4), flashRgb: l.flashRgb };
@@ -114,6 +126,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setCombo(0);
     setLastElement(null);
     setBond(0);
+    setFocus(FOCUS_MAX);
     setTier(0);
     setSays(null);
     setPhase("playing");
@@ -127,9 +140,16 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       if ((cooldowns[card.id] ?? 0) > Date.now()) return;
       // element combo: a chain of the same element multiplies the push
       const nextCombo = card.element === lastElement ? combo + 1 : 1;
+      // FOCUS gate: no breath, no play — so you can't just mash; you triage. Chaining refunds breath.
+      const cost = focusCost(card.power, nextCombo);
+      if (focus < cost) {
+        setDenyKey((k) => k + 1); // shake the breath meter: out of focus
+        return;
+      }
+      setFocus((f) => Math.max(0, f - cost));
       const mult = 1 + (nextCombo - 1) * 0.5;
-      const push = card.power * 9 * mult * (1 + tier * 0.15); // Gloam's tier makes every idea hit harder
-      const addedBond = card.power * 4 * mult;
+      const push = card.power * 6 * mult * (1 + tier * 0.15); // clearing a lane takes real plays, not one mash
+      const addedBond = card.power * 3 * mult; // surges are EARNED by chaining (mult), not by spamming singles
       const willSurge = bond + addedBond >= 100;
       setCombo(nextCombo);
       setLastElement(card.element);
@@ -145,14 +165,14 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         prev.map((l, i) => {
           let threat = l.threat;
           if (i === laneIdx) threat = Math.max(0, threat - push);
-          if (willSurge) threat = Math.max(0, threat - (45 + tier * 8)); // the surge pushes EVERY lane back, more each tier
+          if (willSurge) threat = Math.max(0, threat - 26); // the surge is RELIEF across every lane — not a full reset
           return { threat, flash: willSurge ? 1 : Math.min(1, 0.6 + mult * 0.2), flashRgb: willSurge ? "244,183,64" : card.rgb };
         }),
       );
       setCooldowns((cd) => ({ ...cd, [card.id]: Date.now() + COOLDOWN * (1 - tier * 0.12) }));
       setSelected(null);
     },
-    [phase, selected, cooldowns, deck, combo, lastElement, bond, tier],
+    [phase, selected, cooldowns, deck, combo, lastElement, bond, tier, focus],
   );
 
   // a clock in state (never Date.now() in render — that trips the Next prerender), so the hand re-enables visually
@@ -217,6 +237,23 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       <div className="relative z-10 mx-5 mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
         <motion.div className="h-full rounded-full bg-[var(--color-lantern)] shadow-[0_0_12px_rgba(244,183,64,0.7)]" animate={{ width: `${bond}%` }} transition={{ type: "spring", stiffness: 160, damping: 22 }} />
       </div>
+      {/* breath (focus) — spent per play, refills slowly; when it's empty you can't play, so you triage */}
+      <motion.div
+        key={denyKey}
+        animate={denyKey > 0 ? { x: [0, -5, 5, -3, 0] } : {}}
+        transition={{ duration: 0.3 }}
+        className="relative z-10 mx-5 mt-1 flex items-center gap-2"
+      >
+        <span className="text-[9px] uppercase tracking-[0.18em] text-[rgb(150,205,214)]/70">breath</span>
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/8">
+          <motion.div
+            className="h-full rounded-full"
+            style={{ background: `rgb(${FOCUS_RGB})`, boxShadow: `0 0 8px rgb(${FOCUS_RGB} / 0.6)` }}
+            animate={{ width: `${focus}%`, opacity: focus < 20 ? [1, 0.4, 1] : 1 }}
+            transition={{ width: { duration: 0.2 }, opacity: { duration: 0.6, repeat: focus < 20 ? Infinity : 0 } }}
+          />
+        </div>
+      </motion.div>
 
       {/* the board: three lanes of descending Forgetting */}
       <div className="relative z-10 flex flex-1 items-stretch gap-3 px-5 py-4">
@@ -284,7 +321,11 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         <div className="flex items-end justify-center gap-2 overflow-x-auto pb-1">
           {deck.map((card) => {
             const onCd = (cooldowns[card.id] ?? 0) > now;
-            return <Card key={card.id} card={card} selected={selected === card.id} dimmed={onCd} onClick={onCd ? undefined : () => setSelected((s) => (s === card.id ? null : card.id))} />;
+            // prospective cost if played now (continuing an element chain is cheaper) — dim what you can't afford
+            const prospectCombo = card.element === lastElement ? combo + 1 : 1;
+            const tooTired = focus < focusCost(card.power, prospectCombo);
+            const locked = onCd || tooTired;
+            return <Card key={card.id} card={card} selected={selected === card.id} dimmed={locked} onClick={locked ? undefined : () => setSelected((s) => (s === card.id ? null : card.id))} />;
           })}
         </div>
       </div>
