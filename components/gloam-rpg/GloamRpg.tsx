@@ -5,6 +5,9 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toDeck, type Card as CardT, type DeckIdea, type Element } from "@/lib/gloam-rpg/cards";
 import { loadSave, persist, tierName, type DreamSave } from "@/lib/gloam-rpg/save";
+// audio identity, all synthesized (no files, no licences): ding climbs pitch with your combo, resolve is the gold
+// evolution chord, slam is a lane breaching, miss is a soft "no breath". Reused from the app's shared synth.
+import { ding, resolve, slam, miss, setMuted as setSfxMuted } from "@/components/codex/sound";
 import { Card } from "./Card";
 
 const BODY = { fontFamily: "var(--font-atkinson)" } as const;
@@ -13,6 +16,11 @@ const GOLD = "#f4b740";
 const LANES = 3;
 // ambient embers drifting up through the dream (deterministic so there's no hydration mismatch) — atmosphere
 const MOTES = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, delay: (i % 7) * 0.9, dur: 7 + (i % 5), size: 2 + (i % 3) }));
+// impact burst: particles fly out radially when a card lands — precomputed angles so the spray is even
+const BURST = Array.from({ length: 11 }, (_, i) => {
+  const a = (i / 11) * Math.PI * 2;
+  return { x: Math.cos(a) * (46 + (i % 3) * 16), y: Math.sin(a) * (46 + (i % 3) * 16) };
+});
 const COOLDOWN = 2600; // ms before a played idea can be used again — short enough to keep playing and build combos
 // FOCUS is the anti-spam heart: Gloam can only take in so much teaching at once. Every play spends focus; it refills
 // slowly, so you CAN'T cover all three lanes — you must triage the one that's actually breaking. Chaining the same
@@ -89,6 +97,10 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   // the evolution beat: when a surge tiers Gloam up, a big named banner rises — the "I made that" payoff
   const [surgeInfo, setSurgeInfo] = useState<{ id: number; label: string } | null>(null);
   const evoId = useRef(0);
+  // impact juice: a radial particle burst + shockwave at the lane a card just hit
+  const [burst, setBurst] = useState<{ id: number; lane: number; rgb: string } | null>(null);
+  const burstId = useRef(0);
+  const [muted, setMuted] = useState(false);
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -121,6 +133,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
           };
         });
         if (lostLight) {
+          slam(); // a heavy thud — the Forgetting reached Gloam
           setLight((v) => {
             const n = v - 1;
             if (n <= 0) {
@@ -158,6 +171,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setSays(null);
     setPowerPing(null);
     setSurgeInfo(null);
+    setBurst(null);
     setPhase("playing");
   }, [deckIdeas]);
 
@@ -173,6 +187,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       const cost = focusCost(card.power, nextCombo);
       if (focus < cost) {
         setDenyKey((k) => k + 1); // shake the breath meter: out of focus
+        miss(); // a soft "not enough breath", never a harsh buzzer
         return;
       }
       const el = card.element;
@@ -194,11 +209,15 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         setSurgeKey((k) => k + 1);
         evoId.current += 1;
         setSurgeInfo({ id: evoId.current, label: `${tierName(newTier)} gloam` }); // the evolution announcement
+        resolve(); // the warm gold evolution chord
       }
       sayId.current += 1;
       setSays({ id: sayId.current, text: speakLine(card.name, nextCombo, willSurge) }); // Gloam names YOUR idea
       pingId.current += 1;
       setPowerPing({ id: pingId.current, name: POWER[el].name, rgb: card.rgb }); // show which power fired
+      burstId.current += 1;
+      setBurst({ id: burstId.current, lane: laneIdx, rgb: card.rgb }); // impact particles at the hit lane
+      if (!willSurge) ding(nextCombo); // a bright hit that climbs a semitone per combo step (surge has its own chord)
       setLanes((prev) =>
         prev.map((l, i) => {
           let threat = l.threat;
@@ -268,6 +287,17 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         )}
       </AnimatePresence>
 
+      {/* surge shockwave — a gold ring blasts out from Gloam when the bond breaks */}
+      {surgeKey > 0 && !reduced && (
+        <motion.span
+          key={`ring-${surgeKey}`}
+          className="pointer-events-none absolute left-1/2 top-[72%] z-20 rounded-full border-2 border-[var(--color-lantern)]"
+          initial={{ width: 24, height: 24, x: "-50%", y: "-50%", opacity: 0.9 }}
+          animate={{ width: 900, height: 900, opacity: 0 }}
+          transition={{ duration: 0.85, ease: "easeOut" }}
+        />
+      )}
+
       {/* the evolution beat: a named banner rises when Gloam tiers up — the pride payoff */}
       {surgeInfo && (
         <motion.div
@@ -313,6 +343,17 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
               <span key={i} className={`inline-block h-3 w-3 rounded-full ${i < light ? "bg-[var(--color-lantern)] shadow-[0_0_10px_rgba(244,183,64,0.8)]" : "bg-white/15"}`} />
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => { const n = !muted; setMuted(n); setSfxMuted(n); }}
+            aria-label={muted ? "turn sound on" : "mute sound"}
+            className="grid place-items-center text-[#8a7fb8] transition-colors hover:text-[#ece7f5]"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 6 H5 L8.5 3 V13 L5 10 H3 Z" fill="currentColor" stroke="none" />
+              {muted ? <path d="M11.5 6 L14 10 M14 6 L11.5 10" /> : <path d="M11 5.4 A3.4 3.4 0 0 1 11 10.6" />}
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -356,6 +397,28 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             </div>
             {/* the element flash when a card lands */}
             {l.flash > 0.02 && <div className="absolute inset-0" style={{ background: `rgb(${l.flashRgb} / ${l.flash * 0.5})` }} />}
+            {/* impact: a radial spray + shockwave ring from the centre of the lane that was hit */}
+            {burst?.lane === i && !reduced && (
+              <div key={burst.id} className="pointer-events-none absolute left-1/2 top-1/2">
+                {BURST.map((pp, k) => (
+                  <motion.span
+                    key={k}
+                    className="absolute rounded-full"
+                    style={{ width: 5, height: 5, marginLeft: -2.5, marginTop: -2.5, background: `rgb(${burst.rgb})`, boxShadow: `0 0 10px rgb(${burst.rgb})` }}
+                    initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+                    animate={{ x: pp.x, y: pp.y, opacity: 0, scale: 0.3 }}
+                    transition={{ duration: 0.55, ease: "easeOut" }}
+                  />
+                ))}
+                <motion.span
+                  className="absolute rounded-full border-2"
+                  style={{ borderColor: `rgb(${burst.rgb})` }}
+                  initial={{ width: 12, height: 12, marginLeft: -6, marginTop: -6, opacity: 0.85 }}
+                  animate={{ width: 150, height: 150, marginLeft: -75, marginTop: -75, opacity: 0 }}
+                  transition={{ duration: 0.5, ease: "easeOut" }}
+                />
+              </div>
+            )}
             {/* root WARD: a cool held tag */}
             {l.ward > 0 && <div className="absolute inset-x-0 top-2 text-center text-[10px] font-semibold tracking-wide text-[rgb(170,215,140)]">warded</div>}
             {selected && <div className="absolute inset-x-0 bottom-2 text-center text-[11px] text-[var(--color-lantern)]/80 opacity-0 transition-opacity group-hover:opacity-100">play here</div>}
