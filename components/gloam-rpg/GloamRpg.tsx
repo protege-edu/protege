@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { toDeck, type Card as CardT, type DeckIdea } from "@/lib/gloam-rpg/cards";
+import { loadSave, persist, tierName, type DreamSave } from "@/lib/gloam-rpg/save";
 import { Card } from "./Card";
 
 const BODY = { fontFamily: "var(--font-atkinson)" } as const;
@@ -43,7 +44,8 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [light, setLight] = useState(3);
   const [turns, setTurns] = useState(0);
-  const [best, setBest] = useState(0);
+  // the long-term thread: your Gloam remembers across runs (device-only), so it greets you with what you reached.
+  const [save, setSave] = useState<DreamSave>({ best: 0, topTier: 0, runs: 0 });
   // the RPG depth: chaining the same element multiplies your push (combo), and every idea deepens Gloam's bond —
   // a full bond releases a surge that pushes every lane back. So WHICH idea and WHEN matters, not just raw power.
   const [combo, setCombo] = useState(0);
@@ -84,7 +86,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             const n = v - 1;
             if (n <= 0) {
               setPhase("over");
-              setBest((b) => Math.max(b, Math.floor((now - started) / 1000)));
+              setSave((s) => persist({ ...s, best: Math.max(s.best, Math.floor((now - started) / 1000)), runs: s.runs + 1 }));
             }
             return Math.max(0, n);
           });
@@ -94,6 +96,13 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     }, 60);
     return () => window.clearInterval(id);
   }, [phase]);
+
+  // your Gloam remembers you: load the saved bond after mount (a callback, so no hydration mismatch and no
+  // synchronous setState in the effect body). The run itself is banked in the game-over branch below.
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setSave(loadSave()));
+    return () => window.cancelAnimationFrame(id);
+  }, []);
 
   const begin = useCallback(() => {
     setDeck(toDeck(deckIdeas));
@@ -127,6 +136,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       setBond(willSurge ? 0 : bond + addedBond);
       if (willSurge) {
         setTier((t) => Math.min(3, t + 1)); // a surge evolves Gloam a tier
+        setSave((s) => persist({ ...s, topTier: Math.max(s.topTier, Math.min(3, tier + 1)) })); // bank the highest tier reached
         setSurgeKey((k) => k + 1);
       }
       sayId.current += 1;
@@ -295,7 +305,13 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             <button onClick={begin} className="rounded-full px-9 py-3 text-[17px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03]" style={{ background: GOLD }}>
               {phase === "over" ? "again" : "hold the dream"}
             </button>
-            {best > 0 && <p className="text-[12px] text-[#6f669a]">best {best}s</p>}
+            {save.runs > 0 && (
+              <p className="text-[12px] text-[#8a7fb8]">
+                {save.topTier > 0
+                  ? `gloam remembers — together you've raised it to ${tierName(save.topTier)}. longest stand ${save.best}s.`
+                  : `longest stand ${save.best}s.`}
+              </p>
+            )}
             <Link href="/me" className="text-[13px] text-[#8a7fb8] underline-offset-4 hover:text-[#ece7f5] hover:underline">← back</Link>
           </motion.div>
         )}
