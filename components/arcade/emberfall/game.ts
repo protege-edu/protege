@@ -242,8 +242,10 @@ export function makeGame(init: GameInit): GameApi {
     let surgeTimer = 6;
     let shake = 0;
     let hitStop = 0;
+    let slowmo = 0;
     let flash = 0;
     let hurtFlash = 0;
+    let goldFlash = 0;
     let over = false;
     let running = false;
 
@@ -288,6 +290,12 @@ export function makeGame(init: GameInit): GameApi {
       if (!init.reduced) {
         shake = Math.max(shake, 4 + Math.min(depth, 6) * 1.6);
         hitStop = Math.max(hitStop, 0.03);
+        // a deep cascade becomes an EVENT: time slows and the screen blooms gold, once, as it crosses the threshold
+        if (depth === 3) {
+          slowmo = Math.max(slowmo, 0.33);
+          goldFlash = Math.max(goldFlash, 0.55);
+          sfx.flare();
+        }
       }
       sfx.ding(Math.min(combo, 12));
       if (depth === 0) init.onEvent({ t: "ignite", idea, combo });
@@ -487,12 +495,14 @@ export function makeGame(init: GameInit): GameApi {
       // juice
       if (shake > 0) shake = Math.max(0, shake - dt * 60);
       if (flash > 0) flash = Math.max(0, flash - dt * 2.2);
+      if (goldFlash > 0) goldFlash = Math.max(0, goldFlash - dt * 2.2);
       const sx = (Math.random() - 0.5) * shake;
       const sy = (Math.random() - 0.5) * shake;
       world.position.set(sx, sy);
       glow.position.set(sx, sy);
       flash1.clear();
       if (flash > 0.01) flash1.rect(0, 0, W, H).fill({ color: 0xc41028, alpha: flash * 0.4 });
+      if (goldFlash > 0.01) flash1.rect(0, 0, W, H).fill({ color: 0xffe6a8, alpha: goldFlash * 0.28 });
 
       // aim feedback: a reticle at the pointer + a faint line from the ember that would launch
       reticle.clear();
@@ -519,7 +529,13 @@ export function makeGame(init: GameInit): GameApi {
       const now = performance.now();
       let dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (hitStop > 0) { hitStop -= dt; dt = 0; }
+      if (hitStop > 0) {
+        hitStop -= dt;
+        dt = 0;
+      } else if (slowmo > 0) {
+        slowmo = Math.max(0, slowmo - dt);
+        dt *= 0.4; // bullet-time while a deep chain plays out
+      }
       step(dt);
     };
 
