@@ -39,6 +39,8 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [combo, setCombo] = useState(0);
   const [lastElement, setLastElement] = useState<string | null>(null);
   const [bond, setBond] = useState(0);
+  // each surge raises Gloam's TIER: it hits harder, cools down faster, and visibly evolves — becoming your creature.
+  const [tier, setTier] = useState(0);
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -88,6 +90,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setCombo(0);
     setLastElement(null);
     setBond(0);
+    setTier(0);
     setPhase("playing");
   }, [deckIdeas]);
 
@@ -100,24 +103,25 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       // element combo: a chain of the same element multiplies the push
       const nextCombo = card.element === lastElement ? combo + 1 : 1;
       const mult = 1 + (nextCombo - 1) * 0.5;
-      const push = card.power * 9 * mult;
+      const push = card.power * 9 * mult * (1 + tier * 0.15); // Gloam's tier makes every idea hit harder
       const addedBond = card.power * 4 * mult;
       const willSurge = bond + addedBond >= 100;
       setCombo(nextCombo);
       setLastElement(card.element);
       setBond(willSurge ? 0 : bond + addedBond);
+      if (willSurge) setTier((t) => Math.min(3, t + 1)); // a surge evolves Gloam a tier
       setLanes((prev) =>
         prev.map((l, i) => {
           let threat = l.threat;
           if (i === laneIdx) threat = Math.max(0, threat - push);
-          if (willSurge) threat = Math.max(0, threat - 45); // the surge pushes EVERY lane back
+          if (willSurge) threat = Math.max(0, threat - (45 + tier * 8)); // the surge pushes EVERY lane back, more each tier
           return { threat, flash: willSurge ? 1 : Math.min(1, 0.6 + mult * 0.2), flashRgb: willSurge ? "244,183,64" : card.rgb };
         }),
       );
-      setCooldowns((cd) => ({ ...cd, [card.id]: Date.now() + COOLDOWN }));
+      setCooldowns((cd) => ({ ...cd, [card.id]: Date.now() + COOLDOWN * (1 - tier * 0.12) }));
       setSelected(null);
     },
-    [phase, selected, cooldowns, deck, combo, lastElement, bond],
+    [phase, selected, cooldowns, deck, combo, lastElement, bond, tier],
   );
 
   // a clock in state (never Date.now() in render — that trips the Next prerender), so the hand re-enables visually
@@ -176,9 +180,28 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         ))}
       </div>
 
-      {/* Gloam, the thing you protect */}
-      <div className="relative z-10 -mt-6 flex justify-center">
-        <img src="/img/gloam-proud.webp" alt="" width={120} height={150} className="h-[90px] w-auto drop-shadow-[0_0_30px_rgba(244,183,64,0.5)]" />
+      {/* Gloam, the thing you protect — and it EVOLVES as the bond tiers rise: bigger, brighter, more yours */}
+      <div className="relative z-10 -mt-6 flex flex-col items-center">
+        <motion.img
+          src="/img/gloam-proud.webp"
+          alt=""
+          width={120}
+          height={150}
+          animate={{ scale: 1 + tier * 0.13, filter: `brightness(${1 + tier * 0.16}) drop-shadow(0 0 ${28 + tier * 12}px rgba(244,183,64,${0.5 + tier * 0.14}))` }}
+          transition={{ type: "spring", stiffness: 200, damping: 18 }}
+          className="h-[90px] w-auto"
+        />
+        {tier > 0 && (
+          <motion.span
+            key={tier}
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            style={DISPLAY}
+            className="mt-1 text-[11px] font-semibold text-[var(--color-lantern)] [text-shadow:0_0_12px_rgba(244,183,64,0.7)]"
+          >
+            {["", "kindled", "blazing", "radiant"][tier]} gloam · tier {tier}
+          </motion.span>
+        )}
       </div>
 
       {/* the hand: YOUR taught ideas */}
