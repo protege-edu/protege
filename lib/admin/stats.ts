@@ -42,7 +42,7 @@ export interface AdminStats {
   classes: { id: string; name: string; grade: number; students: number; messages: number; finished: number; minutes: number; mastery: number }[];
   teachers: { name: string; email: string; school: string; owner: boolean; classes: number; students: number; joinedAt: number }[];
   struggled: { concept: string; lesson: string; wrong: number }[];
-  topStudents: { nickname: string; klass: string; messages: number; minutes: number; cleared: number; lastSeen: number | null }[];
+  topStudents: { nickname: string; klass: string; messages: number; minutes: number; cleared: number; lastSeen: number | null; sessions: number; activeDays: number; returned: boolean }[];
   recent: { kind: "teacher" | "student" | "finish"; text: string; at: number }[];
 }
 
@@ -75,16 +75,26 @@ export async function adminStats(): Promise<AdminStats> {
   }
 
   // ---- per-student rollups (messages, minutes, cleared) ----
-  const perStudent = new Map<string, { messages: number; minutes: number; cleared: number }>();
-  const bump = (id: string, k: "messages" | "minutes" | "cleared", by = 1) => {
-    const r = perStudent.get(id) ?? { messages: 0, minutes: 0, cleared: 0 };
-    r[k] += by;
-    perStudent.set(id, r);
+  // per student: not just totals but the ETHICAL engagement signal — how many distinct days they chose to come
+  // back, and how many visits — the "are they actually into it" read, from behaviour, never a camera.
+  const perStudent = new Map<string, { messages: number; minutes: number; cleared: number; sessions: number; days: Set<string> }>();
+  const ps = (id: string) => {
+    let r = perStudent.get(id);
+    if (!r) {
+      r = { messages: 0, minutes: 0, cleared: 0, sessions: 0, days: new Set<string>() };
+      perStudent.set(id, r);
+    }
+    return r;
   };
-  // session time → the student
+  const bump = (id: string, k: "messages" | "minutes" | "cleared", by = 1) => {
+    ps(id)[k] += by;
+  };
+  // session time + count → the student
   for (const s of sessionRows) {
     const span = Math.min(SESSION_CAP, Math.max(0, +s.updatedAt - +s.createdAt));
-    bump(s.studentId, "minutes", span / MINUTE);
+    const r = ps(s.studentId);
+    r.minutes += span / MINUTE;
+    r.sessions++;
   }
 
   // ---- time series (last WINDOW_DAYS), bucketed by Toronto day ----
@@ -105,6 +115,7 @@ export async function adminStats(): Promise<AdminStats> {
     if (sid) bump(sid, "messages");
     const at = +m.createdAt;
     const d = dayOf(at);
+    if (sid) ps(sid).days.add(d); // a distinct day this student chose to teach
     const bucket = byDay.get(d);
     if (bucket) {
       bucket.messages++;
@@ -222,11 +233,20 @@ export async function adminStats(): Promise<AdminStats> {
 
   const topStudents = studentRows
     .map((s) => {
-      const r = perStudent.get(s.id) ?? { messages: 0, minutes: 0, cleared: 0 };
-      return { nickname: s.nickname, klass: s.classId ? classById.get(s.classId)?.name ?? "—" : "—", messages: r.messages, minutes: Math.round(r.minutes), cleared: r.cleared, lastSeen: s.lastSeenAt ? +s.lastSeenAt : null };
+      const r = perStudent.get(s.id) ?? { messages: 0, minutes: 0, cleared: 0, sessions: 0, days: new Set<string>() };
+      return {
+        nickname: s.nickname,
+        klass: s.classId ? classById.get(s.classId)?.name ?? "—" : "—",
+        messages: r.messages,
+        minutes: Math.round(r.minutes),
+        cleared: r.cleared,
+        lastSeen: s.lastSeenAt ? +s.lastSeenAt : null,
+        sessions: r.sessions,
+        activeDays: r.days.size,
+        returned: r.days.size > 1, // came back on a different day = a real engagement signal (behaviour, not a camera)
+      };
     })
-    .sort((a, b) => b.messages - a.messages)
-    .slice(0, 25);
+    .sort((a, b) => b.messages - a.messages); // ALL students, not a top-N slice
 
   const recent: AdminStats["recent"] = [];
   for (const t of teacherRows) recent.push({ kind: "teacher", text: `${t.name} signed up${t.schoolId ? ` (${schoolById.get(t.schoolId)?.name ?? "?"})` : " as owner"}`, at: +t.createdAt });

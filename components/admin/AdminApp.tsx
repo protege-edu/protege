@@ -184,8 +184,20 @@ function Dashboard({ data, onRefresh }: { data: AdminStats; onRefresh: () => voi
           <Panel title="Teachers" hint="newest signups first">
             <Table head={["Name", "School", "Classes", "Students", "Joined"]} rows={data.teachers.map((t) => [<span key="n">{t.name}{t.owner ? " 👑" : ""}<br /><span className="text-xs text-[#7d8d84]">{t.email}</span></span>, t.school, t.classes, t.students, when(t.joinedAt)])} />
           </Panel>
-          <Panel title="Most active students" hint="by messages taught">
-            <Table head={["Nickname", "Class", "Messages", "Minutes", "Last seen"]} rows={data.topStudents.map((s) => [s.nickname, s.klass, s.messages, s.minutes, s.lastSeen ? when(s.lastSeen) : "—"])} />
+          <Panel title="Every student" hint="all of them, most active first · minutes + days = the engagement read">
+            <Table
+              head={["Nickname", "Class", "Messages", "Minutes", "Visits", "Days active", "Into it?", "Last seen"]}
+              rows={data.topStudents.map((s) => [
+                s.nickname,
+                s.klass,
+                s.messages,
+                s.minutes,
+                s.sessions,
+                s.activeDays,
+                s.returned ? "coming back" : s.activeDays === 1 ? "one day" : "—",
+                s.lastSeen ? when(s.lastSeen) : "—",
+              ])}
+            />
             {!data.topStudents.length && <Empty>No students yet.</Empty>}
           </Panel>
         </section>
