@@ -1,14 +1,15 @@
 import { z } from "zod";
 import { adminConfigured, passwordOk, signInAdmin, signOutAdmin } from "@/lib/admin/auth";
-import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
+import { clientIp, forbidden, sameOrigin, tooMany } from "@/lib/auth/request";
+import { dbLimit } from "@/lib/auth/db-limit";
 
 const Body = z.object({ password: z.string().min(1).max(200) });
 
 /** Submit the admin password → a signed cookie for a week. Signing out: POST {} with no password. */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return forbidden();
-  // brute-force guard: a handful of tries per IP per 10 minutes
-  if (!limit(`admin-auth:${clientIp(request)}`, 10, 10 * 60 * 1000)) return tooMany();
+  // brute-force guard: a handful of tries per IP per 10 minutes — DB-backed, so it holds across all instances
+  if (!(await dbLimit(`admin-auth:${clientIp(request)}`, 10, 10 * 60 * 1000))) return tooMany();
 
   const raw = await request.json().catch(() => null);
   if (raw && raw.signOut) {

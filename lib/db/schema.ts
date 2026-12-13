@@ -368,6 +368,17 @@ export const settings = sqliteTable("settings", {
 });
 
 /**
+ * Shared rate-limit counters (lib/auth/db-limit). The in-memory limiter is per-serverless-instance, so on Vercel a
+ * flood spread across lambdas gets independent buckets. For the brute-force-sensitive endpoints (sign-in) this is a
+ * single shared counter, so the limit holds no matter which instance a request lands on. `reset` is an ms epoch.
+ */
+export const rateLimits = sqliteTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  reset: integer("reset").notNull(),
+});
+
+/**
  * How much Gloam's brain (Claude) was used today, per class, student and teacher, so one class (or a stranger)
  * can't run up the bill (lib/ai/allowance.ts). Counts only: never what anyone wrote. Old days are cleared daily.
  */
