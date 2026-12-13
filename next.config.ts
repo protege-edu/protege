@@ -31,8 +31,8 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // the microphone (voice typing) for Protégé only; nothing else a page could ask for
   { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
-  // browsers only ever use https
-  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  // browsers only ever use https — cover subdomains too, and allow preloading
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
 const nextConfig: NextConfig = {
