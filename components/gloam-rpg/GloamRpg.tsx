@@ -10,6 +10,8 @@ const BODY = { fontFamily: "var(--font-atkinson)" } as const;
 const DISPLAY = { fontFamily: "var(--font-title)" } as const;
 const GOLD = "#f4b740";
 const LANES = 3;
+// ambient embers drifting up through the dream (deterministic so there's no hydration mismatch) — atmosphere
+const MOTES = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, delay: (i % 7) * 0.9, dur: 7 + (i % 5), size: 2 + (i % 3) }));
 const COOLDOWN = 2600; // ms before a played idea can be used again — short enough to keep playing and build combos
 
 interface Lane {
@@ -156,6 +158,19 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       <img src="/art/senior/valley-0-dark.webp" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
 
+      {/* ambient embers drifting up — the dream breathing */}
+      <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+        {MOTES.map((m, i) => (
+          <motion.span
+            key={i}
+            className="absolute bottom-[-12px] rounded-full bg-[var(--color-lantern)]"
+            style={{ left: `${m.left}%`, width: m.size, height: m.size, boxShadow: "0 0 8px rgba(244,183,64,0.8)" }}
+            animate={{ y: [0, -900], opacity: [0, 0.55, 0] }}
+            transition={{ duration: m.dur, delay: m.delay, repeat: Infinity, ease: "linear" }}
+          />
+        ))}
+      </div>
+
       {/* surge flash — a wave of gold when the bond breaks and Gloam evolves */}
       <AnimatePresence>
         {surgeKey > 0 && (
@@ -204,7 +219,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
           >
             {/* the Forgetting, filling from the top toward Gloam */}
             <div className="absolute inset-x-0 top-0" style={{ height: `${l.threat}%`, background: "linear-gradient(to bottom, rgba(120,90,160,0.55), rgba(40,20,60,0.85))" }}>
-              <div className="absolute inset-x-0 bottom-0 h-6" style={{ background: "linear-gradient(to bottom, transparent, rgba(180,150,235,0.6))" }} />
+              <div className="absolute inset-x-0 bottom-0 h-8" style={{ background: "linear-gradient(to bottom, transparent, rgba(205,165,255,0.8))", boxShadow: "0 6px 20px rgba(180,150,235,0.55)" }} />
             </div>
             {/* the element flash when a card lands */}
             {l.flash > 0.02 && <div className="absolute inset-0" style={{ background: `rgb(${l.flashRgb} / ${l.flash * 0.5})` }} />}
