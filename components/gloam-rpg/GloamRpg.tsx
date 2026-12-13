@@ -1,0 +1,187 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { toDeck, type Card as CardT, type DeckIdea } from "@/lib/gloam-rpg/cards";
+import { Card } from "./Card";
+
+const BODY = { fontFamily: "var(--font-atkinson)" } as const;
+const DISPLAY = { fontFamily: "var(--font-title)" } as const;
+const GOLD = "#f4b740";
+const LANES = 3;
+const COOLDOWN = 4200; // ms before a played idea can be used again
+
+interface Lane {
+  threat: number; // 0 (top) .. 100 (reached Gloam)
+  flash: number; // element flash when a card lands, 0..1
+  flashRgb: string;
+}
+
+type Phase = "title" | "playing" | "over";
+
+/**
+ * The Gloam RPG (slice 1): a strategic lane-defence where YOUR taught ideas are the cards. The Forgetting pours down
+ * three lanes toward Gloam; you pick an idea and play it into a lane to push the dark back by its power. The deck is
+ * your learning — un-clonable. (The full RPG — Gloam evolving, bond tiers, deeper card synergies — grows from here.)
+ */
+export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
+  const deck = useRef<CardT[]>(toDeck(deckIdeas));
+  const [phase, setPhase] = useState<Phase>("title");
+  const [lanes, setLanes] = useState<Lane[]>(() => Array.from({ length: LANES }, () => ({ threat: 20, flash: 0, flashRgb: "244,183,64" })));
+  const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
+  const [selected, setSelected] = useState<string | null>(null);
+  const [light, setLight] = useState(3);
+  const [turns, setTurns] = useState(0);
+  const [best, setBest] = useState(0);
+
+  const stateRef = useRef({ lanes, light, phase });
+  stateRef.current = { lanes, light, phase };
+
+  // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
+  useEffect(() => {
+    if (phase !== "playing") return;
+    const started = performance.now();
+    let last = started;
+    const id = window.setInterval(() => {
+      const now = performance.now();
+      const dt = (now - last) / 1000;
+      last = now;
+      const elapsed = (now - started) / 1000;
+      const rate = 3.2 + elapsed * 0.22; // threat % per second, climbing
+      setTurns(Math.floor(elapsed));
+      setLanes((prev) => {
+        let lostLight = false;
+        const next = prev.map((l, i) => {
+          let threat = l.threat + rate * dt * (0.8 + i * 0.2);
+          if (threat >= 100) {
+            threat = 32;
+            lostLight = true;
+          }
+          return { threat, flash: Math.max(0, l.flash - dt * 2.4), flashRgb: l.flashRgb };
+        });
+        if (lostLight) {
+          setLight((v) => {
+            const n = v - 1;
+            if (n <= 0) {
+              setPhase("over");
+              setBest((b) => Math.max(b, Math.floor((now - started) / 1000)));
+            }
+            return Math.max(0, n);
+          });
+        }
+        return next;
+      });
+    }, 60);
+    return () => window.clearInterval(id);
+  }, [phase]);
+
+  const begin = useCallback(() => {
+    deck.current = toDeck(deckIdeas);
+    setLanes(Array.from({ length: LANES }, () => ({ threat: 20, flash: 0, flashRgb: "244,183,64" })));
+    setCooldowns({});
+    setSelected(null);
+    setLight(3);
+    setTurns(0);
+    setPhase("playing");
+  }, [deckIdeas]);
+
+  const playInto = useCallback(
+    (laneIdx: number) => {
+      if (phase !== "playing" || !selected) return;
+      const card = deck.current.find((c) => c.id === selected);
+      if (!card) return;
+      if ((cooldowns[card.id] ?? 0) > Date.now()) return;
+      setLanes((prev) => prev.map((l, i) => (i === laneIdx ? { threat: Math.max(0, l.threat - card.power * 9), flash: 1, flashRgb: card.rgb } : l)));
+      setCooldowns((cd) => ({ ...cd, [card.id]: Date.now() + COOLDOWN }));
+      setSelected(null);
+    },
+    [phase, selected, cooldowns],
+  );
+
+  // a clock in state (never Date.now() in render — that trips the Next prerender), so the hand re-enables visually
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (phase !== "playing") return;
+    const id = window.setInterval(() => setNow(Date.now()), 200);
+    return () => window.clearInterval(id);
+  }, [phase]);
+
+  return (
+    <div data-age-style="senior" style={BODY} className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#070611] text-[#ece7f5] select-none">
+      <img src="/art/senior/valley-0-dark.webp" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+
+      {/* header */}
+      <div className="relative z-10 flex items-center justify-between px-5 pt-4">
+        <span style={DISPLAY} className="text-[20px] font-semibold">the long dream</span>
+        <div className="flex items-center gap-3 text-[13px] text-[#b3a9d4]">
+          <span className="tabular-nums">held {turns}s</span>
+          <div className="flex gap-1">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={`inline-block h-3 w-3 rounded-full ${i < light ? "bg-[var(--color-lantern)] shadow-[0_0_10px_rgba(244,183,64,0.8)]" : "bg-white/15"}`} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* the board: three lanes of descending Forgetting */}
+      <div className="relative z-10 flex flex-1 items-stretch gap-3 px-5 py-4">
+        {lanes.map((l, i) => (
+          <button
+            key={i}
+            onClick={() => playInto(i)}
+            disabled={!selected}
+            className={`group relative flex-1 overflow-hidden rounded-2xl border transition-colors ${selected ? "border-[var(--color-lantern)]/60 cursor-pointer" : "border-white/10"}`}
+          >
+            {/* the Forgetting, filling from the top toward Gloam */}
+            <div className="absolute inset-x-0 top-0" style={{ height: `${l.threat}%`, background: "linear-gradient(to bottom, rgba(120,90,160,0.55), rgba(40,20,60,0.85))" }}>
+              <div className="absolute inset-x-0 bottom-0 h-6" style={{ background: "linear-gradient(to bottom, transparent, rgba(180,150,235,0.6))" }} />
+            </div>
+            {/* the element flash when a card lands */}
+            {l.flash > 0.02 && <div className="absolute inset-0" style={{ background: `rgb(${l.flashRgb} / ${l.flash * 0.5})` }} />}
+            {selected && <div className="absolute inset-x-0 bottom-2 text-center text-[11px] text-[var(--color-lantern)]/80 opacity-0 transition-opacity group-hover:opacity-100">play here</div>}
+          </button>
+        ))}
+      </div>
+
+      {/* Gloam, the thing you protect */}
+      <div className="relative z-10 -mt-6 flex justify-center">
+        <img src="/img/gloam-proud.webp" alt="" width={120} height={150} className="h-[90px] w-auto drop-shadow-[0_0_30px_rgba(244,183,64,0.5)]" />
+      </div>
+
+      {/* the hand: YOUR taught ideas */}
+      <div className="relative z-10 px-4 pb-5 pt-2">
+        <p className="mb-2 text-center text-[12px] text-[#8a7fb8]">{selected ? "now pick a lane" : "pick an idea you taught"}</p>
+        <div className="flex items-end justify-center gap-2 overflow-x-auto pb-1">
+          {deck.current.map((card) => {
+            const onCd = (cooldowns[card.id] ?? 0) > now;
+            return <Card key={card.id} card={card} selected={selected === card.id} dimmed={onCd} onClick={onCd ? undefined : () => setSelected((s) => (s === card.id ? null : card.id))} />;
+          })}
+        </div>
+      </div>
+
+      {/* title / over overlays */}
+      <AnimatePresence>
+        {phase !== "playing" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 bg-[#070611]/72 px-6 text-center">
+            {phase === "over" && <p style={DISPLAY} className="text-[20px] font-semibold text-[#ffe08a]">the dream went dark</p>}
+            <div>
+              <h1 style={DISPLAY} className="text-[52px] leading-none font-semibold text-[#f6efff]">The Long Dream</h1>
+              <p className="mx-auto mt-3 max-w-[42ch] text-[15px] leading-relaxed text-[#b3a9d4]">
+                {phase === "over"
+                  ? `You held the Forgetting back ${turns}s. Teach Gloam more ideas to deepen your deck.`
+                  : "The Forgetting pours down on Gloam. Play the ideas YOU taught it — each one's power pushes the dark back from a lane. Your deck is your learning."}
+              </p>
+            </div>
+            <button onClick={begin} className="rounded-full px-9 py-3 text-[17px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03]" style={{ background: GOLD }}>
+              {phase === "over" ? "again" : "hold the dream"}
+            </button>
+            {best > 0 && <p className="text-[12px] text-[#6f669a]">best {best}s</p>}
+            <Link href="/me" className="text-[13px] text-[#8a7fb8] underline-offset-4 hover:text-[#ece7f5] hover:underline">← back</Link>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
