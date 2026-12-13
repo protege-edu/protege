@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { toDeck, type Card as CardT, type DeckIdea } from "@/lib/gloam-rpg/cards";
@@ -10,7 +10,7 @@ const BODY = { fontFamily: "var(--font-atkinson)" } as const;
 const DISPLAY = { fontFamily: "var(--font-title)" } as const;
 const GOLD = "#f4b740";
 const LANES = 3;
-const COOLDOWN = 4200; // ms before a played idea can be used again
+const COOLDOWN = 2600; // ms before a played idea can be used again — short enough to keep playing and build combos
 
 interface Lane {
   threat: number; // 0 (top) .. 100 (reached Gloam)
@@ -20,6 +20,14 @@ interface Lane {
 
 type Phase = "title" | "playing" | "over";
 
+const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
+/** Hand-written (no AI cost): Gloam names the exact idea you played — the memory moat, live in the game. */
+function speakLine(idea: string, combo: number, surged: boolean): string {
+  if (surged) return pick([`radiant — because of everything you taught me.`, `i feel it, all of it. you did this.`, `surge! every idea at once.`]);
+  if (combo >= 3) return pick([`${idea} again?! we're unstoppable.`, `${idea}, on a roll. i love this.`]);
+  return pick([`${idea} — i remember you teaching me that.`, `oh, the ${idea} one. watch.`, `you taught me ${idea}. let's go.`, `${idea}. still my favourite.`]);
+}
+
 /**
  * The Gloam RPG (slice 1): a strategic lane-defence where YOUR taught ideas are the cards. The Forgetting pours down
  * three lanes toward Gloam; you pick an idea and play it into a lane to push the dark back by its power. The deck is
@@ -28,7 +36,7 @@ type Phase = "title" | "playing" | "over";
 export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [deck, setDeck] = useState<CardT[]>(() => toDeck(deckIdeas));
   const [phase, setPhase] = useState<Phase>("title");
-  const [lanes, setLanes] = useState<Lane[]>(() => Array.from({ length: LANES }, () => ({ threat: 20, flash: 0, flashRgb: "244,183,64" })));
+  const [lanes, setLanes] = useState<Lane[]>(() => Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64" })));
   const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [light, setLight] = useState(3);
@@ -41,6 +49,11 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [bond, setBond] = useState(0);
   // each surge raises Gloam's TIER: it hits harder, cools down faster, and visibly evolves — becoming your creature.
   const [tier, setTier] = useState(0);
+  // the memory moat, live IN the game: Gloam speaks the actual idea you just played, by name. This is the
+  // un-clonable heart — it's reacting to what THIS kid taught it. Plus a surge flash for the big moments.
+  const [says, setSays] = useState<{ id: number; text: string } | null>(null);
+  const sayId = useRef(0);
+  const [surgeKey, setSurgeKey] = useState(0);
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -52,7 +65,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       const dt = (now - last) / 1000;
       last = now;
       const elapsed = (now - started) / 1000;
-      const rate = 3.2 + elapsed * 0.22; // threat % per second, climbing
+      const rate = 2.1 + elapsed * 0.11; // threat % per second, climbing — gentle enough to defend and build a bond
       setTurns(Math.floor(elapsed));
       setLanes((prev) => {
         let lostLight = false;
@@ -82,7 +95,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
 
   const begin = useCallback(() => {
     setDeck(toDeck(deckIdeas));
-    setLanes(Array.from({ length: LANES }, () => ({ threat: 20, flash: 0, flashRgb: "244,183,64" })));
+    setLanes(Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64" })));
     setCooldowns({});
     setSelected(null);
     setLight(3);
@@ -91,6 +104,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setLastElement(null);
     setBond(0);
     setTier(0);
+    setSays(null);
     setPhase("playing");
   }, [deckIdeas]);
 
@@ -109,7 +123,12 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       setCombo(nextCombo);
       setLastElement(card.element);
       setBond(willSurge ? 0 : bond + addedBond);
-      if (willSurge) setTier((t) => Math.min(3, t + 1)); // a surge evolves Gloam a tier
+      if (willSurge) {
+        setTier((t) => Math.min(3, t + 1)); // a surge evolves Gloam a tier
+        setSurgeKey((k) => k + 1);
+      }
+      sayId.current += 1;
+      setSays({ id: sayId.current, text: speakLine(card.name, nextCombo, willSurge) }); // Gloam names YOUR idea
       setLanes((prev) =>
         prev.map((l, i) => {
           let threat = l.threat;
@@ -136,6 +155,20 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     <div data-age-style="senior" style={BODY} className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#070611] text-[#ece7f5] select-none">
       <img src="/art/senior/valley-0-dark.webp" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+
+      {/* surge flash — a wave of gold when the bond breaks and Gloam evolves */}
+      <AnimatePresence>
+        {surgeKey > 0 && (
+          <motion.div
+            key={surgeKey}
+            initial={{ opacity: 0.55 }}
+            animate={{ opacity: 0 }}
+            transition={{ duration: 0.7, ease: "easeOut" }}
+            className="pointer-events-none absolute inset-0 z-20"
+            style={{ background: "radial-gradient(70% 55% at 50% 72%, rgba(255,238,190,0.85), rgba(244,183,64,0.2) 45%, transparent 72%)" }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* header */}
       <div className="relative z-10 flex items-center justify-between px-5 pt-4">
@@ -182,6 +215,22 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
 
       {/* Gloam, the thing you protect — and it EVOLVES as the bond tiers rise: bigger, brighter, more yours */}
       <div className="relative z-10 -mt-6 flex flex-col items-center">
+        {/* Gloam names the exact idea you just played — the memory moat, live */}
+        <AnimatePresence mode="wait">
+          {says && (
+            <motion.div
+              key={says.id}
+              initial={{ opacity: 0, y: 8, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: "spring", stiffness: 420, damping: 22 }}
+              style={{ fontFamily: "var(--font-voice)" }}
+              className="mb-2 max-w-[30ch] rounded-2xl bg-[rgb(13_18_15/0.88)] px-3 py-1.5 text-center text-[13px] text-[#ece7f5] backdrop-blur-sm"
+            >
+              {says.text}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <motion.img
           src="/img/gloam-proud.webp"
           alt=""
