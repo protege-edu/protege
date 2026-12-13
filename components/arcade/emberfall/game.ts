@@ -7,7 +7,7 @@
 
 import type * as PixiNS from "pixi.js";
 import { deviceBudget } from "@/lib/perf/device";
-import { glowTexture } from "../engine/textures";
+import { glowTexture, ringTexture } from "../engine/textures";
 import * as sfx from "@/components/codex/sound";
 
 export interface DeckIdea {
@@ -164,6 +164,7 @@ export function makeGame(init: GameInit): GameApi {
     const wispTex = glowTexture(PIXI, 60, "180,150,235", 0.55);
     const wispCoreTex = glowTexture(PIXI, 26, "20,8,34", 0.6);
     const bitTex = glowTexture(PIXI, 24, "255,255,255", 0.2);
+    const ringTex = ringTexture(PIXI, 96, "255,240,200");
 
     // ---- Gloam (the thing you protect) ----
     const gloam = new PIXI.Container();
@@ -175,14 +176,21 @@ export function makeGame(init: GameInit): GameApi {
     gCore.anchor.set(0.5);
     gCore.tint = 0xfff0c2;
     gCore.scale.set(1.1);
-    gloam.addChild(gBody, gCore);
+    const aura = new PIXI.Sprite(ringTex);
+    aura.anchor.set(0.5);
+    aura.tint = 0xf4b740;
+    aura.alpha = 0.18;
+    const gFace = new PIXI.Graphics(); // eyes, drawn each frame so Gloam reads as a creature, not a disc
+    gloam.addChild(aura, gBody, gCore, gFace);
     glow.addChild(gloam);
     let gx = W / 2;
     let gy = H * 0.8;
 
-    // the guard line — wisps that cross it reach Gloam
+    // the guard line + aim feedback (so you can see where you'll throw — twin-stick games need this)
     const guard = new PIXI.Graphics();
-    world.addChild(guard);
+    const aimLine = new PIXI.Graphics();
+    const reticle = new PIXI.Graphics();
+    world.addChild(guard, aimLine, reticle);
 
     // ---- deck → embers orbiting Gloam ----
     const deck: DeckIdea[] = init.deck.length ? init.deck : [
@@ -203,8 +211,10 @@ export function makeGame(init: GameInit): GameApi {
 
     const wisps: Wisp[] = [];
     const bits: Bit[] = [];
+    const rings: { x: number; y: number; life: number; life0: number; sprite: PixiNS.Sprite }[] = [];
     const wispPool: PixiNS.Sprite[] = [];
     const bitPool: PixiNS.Sprite[] = [];
+    const ringPool: PixiNS.Sprite[] = [];
     const getWispSprite = () => {
       let s = wispPool.pop();
       if (!s) {
@@ -232,6 +242,7 @@ export function makeGame(init: GameInit): GameApi {
     let shake = 0;
     let hitStop = 0;
     let flash = 0;
+    let hurtFlash = 0;
     let over = false;
     let running = false;
 
@@ -278,6 +289,7 @@ export function makeGame(init: GameInit): GameApi {
     const hurt = () => {
       light -= 1;
       flash = 0.5;
+      hurtFlash = 1;
       shake = Math.max(shake, 10);
       sfx.miss();
       init.onEvent({ t: "hurt", light });
@@ -337,6 +349,13 @@ export function makeGame(init: GameInit): GameApi {
               if (!init.reduced) { shake = Math.max(shake, 5); hitStop = 0.05; }
               sfx.ding(Math.min(combo, 8));
               init.onEvent({ t: "ignite", idea: e.idea.concept, combo });
+              const ring = ringPool.pop() ?? new PIXI.Sprite(ringTex);
+              ring.anchor.set(0.5);
+              ring.tint = e.hex;
+              ring.visible = true;
+              ring.position.set(w.x, w.y);
+              glow.addChild(ring);
+              rings.push({ x: w.x, y: w.y, life: 0.4, life0: 0.4, sprite: ring });
               hit = true;
               break;
             }
@@ -403,11 +422,33 @@ export function makeGame(init: GameInit): GameApi {
         }
       }
 
-      // Gloam pulse
+      // ignite shockwave rings
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i];
+        r.life -= dt;
+        const tt = 1 - r.life / r.life0;
+        r.sprite.scale.set(0.3 + tt * 1.7);
+        r.sprite.alpha = clamp(r.life / r.life0, 0, 1) * 0.85;
+        if (r.life <= 0) {
+          r.sprite.visible = false;
+          ringPool.push(r.sprite);
+          rings.splice(i, 1);
+        }
+      }
+
+      // Gloam — position it (it lives in a container), pulse it, draw its eyes, breathe its aura
+      gloam.position.set(gx, gy);
       const beat = 0.95 + Math.sin(time * 3) * 0.05 + combo * 0.02;
       gBody.scale.set(2.2 * beat);
       gCore.scale.set(1.1 * (1 + Math.sin(time * 6) * 0.08));
       gBody.tint = light <= 1 ? 0xe0603a : 0xf4b740;
+      hurtFlash = Math.max(0, hurtFlash - dt * 2.5);
+      aura.scale.set(1.3 + Math.sin(time * 2) * 0.08 + hurtFlash * 0.7);
+      aura.alpha = 0.16 + hurtFlash * 0.5;
+      aura.tint = hurtFlash > 0.2 ? 0xc41028 : 0xf4b740;
+      gFace.clear();
+      const eh = Math.sin(time * 0.7) > 0.96 ? 1 : 6; // a slow blink
+      gFace.ellipse(-11, -5, 3.5, eh).ellipse(11, -5, 3.5, eh).fill({ color: 0x1c130a });
 
       // guard line
       guard.clear();
@@ -422,6 +463,21 @@ export function makeGame(init: GameInit): GameApi {
       glow.position.set(sx, sy);
       flash1.clear();
       if (flash > 0.01) flash1.rect(0, 0, W, H).fill({ color: 0xc41028, alpha: flash * 0.4 });
+
+      // aim feedback: a reticle at the pointer + a faint line from the ember that would launch
+      reticle.clear();
+      reticle.circle(aimX, aimY, 11).stroke({ color: 0xffe6a8, width: 2, alpha: 0.6 });
+      reticle.circle(aimX, aimY, 2.5).fill({ color: 0xffe6a8, alpha: 0.9 });
+      aimLine.clear();
+      if (running && !over) {
+        let nx = gx, ny = gy, bd = Infinity;
+        for (const e of embers) {
+          if (e.state !== "orbit") continue;
+          const d = (e.x - aimX) ** 2 + (e.y - aimY) ** 2;
+          if (d < bd) { bd = d; nx = e.x; ny = e.y; }
+        }
+        aimLine.moveTo(nx, ny).lineTo(aimX, aimY).stroke({ color: 0xffe6a8, width: 1.5, alpha: 0.18 });
+      }
 
       emit();
     };
