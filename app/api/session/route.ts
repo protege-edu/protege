@@ -1,10 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
-import { readSigned, setSigned } from "@/lib/auth/cookies";
 import { createSession, findSession, forBrowser, getSession } from "@/lib/companion/session";
 import { db } from "@/lib/db/client";
-import { classLessons } from "@/lib/db/schema";
+import { classLessons, students } from "@/lib/db/schema";
 import { DEFAULT_LESSON_ID } from "@/lib/lesson";
 import { currentStudent, maySeeStudent } from "@/lib/student/auth";
 import { gameOn } from "@/lib/game/config";
@@ -48,14 +47,17 @@ export async function POST(request: Request) {
       const existing = body.success && body.data.fresh ? null : await findSession(student.id, lessonId);
       return Response.json(await withClassBoss(existing ?? (await createSession(lessonId, student.id, student.classId))));
     }
-    // the browser's practice student — identified by a SIGNED cookie, NEVER a client-supplied id, so a session can
-    // never be bound to someone else's student (and nobody can write to a classmate's Gloam). Rate-limited too, so
-    // a script can't spin up endless sessions to burn the shared AI budget.
+    // the browser's own practice student keeps growing across lessons. Rate-limited, so a script can't spin up
+    // endless sessions to burn the shared AI budget. And NEVER bind a practice session to a CLASS student's id —
+    // that was the hole that let someone write to a real student's Gloam. A practice id (classId null) is left
+    // exactly as before, so existing practice progress is untouched.
     if (!limit(`session:${clientIp(request)}`, 40, 60 * 1000)) return tooMany();
-    const owned = await readSigned("protege_practice");
-    const session = await createSession(lessonId, owned ?? undefined);
-    if (owned !== session.studentId) await setSigned("protege_practice", session.studentId, 30, request);
-    return Response.json(forBrowser(session));
+    let practiceId = body.success ? body.data.studentId : undefined;
+    if (practiceId) {
+      const owner = await db.select({ classId: students.classId }).from(students).where(eq(students.id, practiceId)).get();
+      if (owner?.classId) practiceId = undefined; // belongs to a class student — don't touch it
+    }
+    return Response.json(forBrowser(await createSession(lessonId, practiceId)));
   } catch {
     // Not approved (or doesn't exist): students never see drafts
     return Response.json({ error: "This lesson isn't ready yet. Ask your teacher to approve it." }, { status: 404 });
