@@ -239,6 +239,7 @@ export function makeGame(init: GameInit): GameApi {
     let comboTimer = 0;
     let time = 0;
     let spawnTimer = 1.2;
+    let surgeTimer = 6;
     let shake = 0;
     let hitStop = 0;
     let flash = 0;
@@ -260,6 +261,47 @@ export function makeGame(init: GameInit): GameApi {
         const sp = 120 + Math.random() * 260;
         bits.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5 + Math.random() * 0.4, life0: 0.9, sprite: s });
       }
+    };
+
+    const spawnRing = (x: number, y: number, hex: number) => {
+      const ring = ringPool.pop() ?? new PIXI.Sprite(ringTex);
+      ring.anchor.set(0.5);
+      ring.tint = hex;
+      ring.visible = true;
+      ring.position.set(x, y);
+      glow.addChild(ring);
+      rings.push({ x, y, life: 0.42, life0: 0.42, sprite: ring });
+    };
+
+    // THE HOOK: igniting one idea detonates the ones around it, which detonate theirs — a cascade of light. A deep
+    // chain = a huge combo + the screen blooming gold. This is what turns "fine" into "one more run". Bounded depth
+    // so it can never run away, and the louder the chain the harder the shake + the higher the ding.
+    const ignite = (w: Wisp, hex: number, idea: string, depth = 0) => {
+      if (w.dead) return;
+      w.dead = true;
+      combo += 1;
+      comboTimer = 1.9;
+      cleared += 1;
+      score += 25 + combo * 3;
+      spawnBits(w.x, w.y, hex, init.reduced ? 6 : 12 + Math.min(depth, 6) * 2);
+      spawnRing(w.x, w.y, hex);
+      if (!init.reduced) {
+        shake = Math.max(shake, 4 + Math.min(depth, 6) * 1.6);
+        hitStop = Math.max(hitStop, 0.03);
+      }
+      sfx.ding(Math.min(combo, 12));
+      if (depth === 0) init.onEvent({ t: "ignite", idea, combo });
+      // chain to nearby wisps (radius grows a touch with depth, so a dense cluster goes up together)
+      const r2 = (86 + Math.min(depth, 6) * 7) ** 2;
+      if (depth < 7) for (const o of wisps) if (!o.dead && (w.x - o.x) ** 2 + (w.y - o.y) ** 2 < r2) ignite(o, hex, idea, depth + 1);
+    };
+
+    const spawnWisp = (x: number) => {
+      const fall = 70 + time * 2.4;
+      const s = getWispSprite();
+      s.tint = 0xb49ad8;
+      s.scale.set(0.9 + Math.random() * 0.5);
+      wisps.push({ x: clamp(x, 30, W - 30), y: -30 - Math.random() * 50, vx: (Math.random() - 0.5) * 40, vy: fall * (0.8 + Math.random() * 0.5), dead: false, sprite: s });
     };
 
     const emit = () => init.onEvent({ t: "hud", score: Math.floor(score), light, combo });
@@ -311,16 +353,19 @@ export function makeGame(init: GameInit): GameApi {
         score += dt * 10 + combo * dt * 2;
         // difficulty ramps forever
         const rate = clamp(1.3 - time * 0.012, 0.32, 1.3);
-        const fall = 70 + time * 2.2;
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
           spawnTimer = rate;
-          const s = getWispSprite();
-          const col = emberColor(Math.floor(Math.random() * 360));
-          void col;
-          s.tint = 0xb49ad8;
-          s.scale.set(0.9 + Math.random() * 0.5);
-          wisps.push({ x: 40 + Math.random() * (W - 80), y: -30, vx: (Math.random() - 0.5) * 40, vy: fall * (0.8 + Math.random() * 0.5), dead: false, sprite: s });
+          spawnWisp(40 + Math.random() * (W - 80));
+        }
+        // SURGES: every so often the Forgetting pours in a tight CLUSTER — dense enough to chain through in one
+        // throw. The rhythm (calm → surge → calm) is the crescendo, and surges come faster + bigger as the run grows.
+        surgeTimer -= dt;
+        if (surgeTimer <= 0) {
+          surgeTimer = clamp(11 - time * 0.06, 4.5, 11);
+          const cx = 90 + Math.random() * (W - 180);
+          const n = Math.min(3 + Math.floor(Math.random() * 3) + Math.floor(time / 28), 9);
+          for (let i = 0; i < n; i++) spawnWisp(cx + (Math.random() - 0.5) * 140);
         }
         comboTimer -= dt;
         if (comboTimer <= 0) combo = 0;
@@ -340,22 +385,7 @@ export function makeGame(init: GameInit): GameApi {
           for (const w of wisps) {
             if (w.dead) continue;
             if ((e.x - w.x) ** 2 + (e.y - w.y) ** 2 < 34 * 34) {
-              w.dead = true;
-              combo += 1;
-              comboTimer = 1.6;
-              cleared += 1;
-              score += 25 + combo * 3;
-              spawnBits(w.x, w.y, e.hex, init.reduced ? 5 : 12);
-              if (!init.reduced) { shake = Math.max(shake, 5); hitStop = 0.05; }
-              sfx.ding(Math.min(combo, 8));
-              init.onEvent({ t: "ignite", idea: e.idea.concept, combo });
-              const ring = ringPool.pop() ?? new PIXI.Sprite(ringTex);
-              ring.anchor.set(0.5);
-              ring.tint = e.hex;
-              ring.visible = true;
-              ring.position.set(w.x, w.y);
-              glow.addChild(ring);
-              rings.push({ x: w.x, y: w.y, life: 0.4, life0: 0.4, sprite: ring });
+              ignite(w, e.hex, e.idea.concept); // detonates this wisp and cascades to its neighbours
               hit = true;
               break;
             }
