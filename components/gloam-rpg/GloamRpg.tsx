@@ -34,6 +34,11 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [light, setLight] = useState(3);
   const [turns, setTurns] = useState(0);
   const [best, setBest] = useState(0);
+  // the RPG depth: chaining the same element multiplies your push (combo), and every idea deepens Gloam's bond —
+  // a full bond releases a surge that pushes every lane back. So WHICH idea and WHEN matters, not just raw power.
+  const [combo, setCombo] = useState(0);
+  const [lastElement, setLastElement] = useState<string | null>(null);
+  const [bond, setBond] = useState(0);
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -80,6 +85,9 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setSelected(null);
     setLight(3);
     setTurns(0);
+    setCombo(0);
+    setLastElement(null);
+    setBond(0);
     setPhase("playing");
   }, [deckIdeas]);
 
@@ -89,11 +97,27 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       const card = deck.find((c) => c.id === selected);
       if (!card) return;
       if ((cooldowns[card.id] ?? 0) > Date.now()) return;
-      setLanes((prev) => prev.map((l, i) => (i === laneIdx ? { threat: Math.max(0, l.threat - card.power * 9), flash: 1, flashRgb: card.rgb } : l)));
+      // element combo: a chain of the same element multiplies the push
+      const nextCombo = card.element === lastElement ? combo + 1 : 1;
+      const mult = 1 + (nextCombo - 1) * 0.5;
+      const push = card.power * 9 * mult;
+      const addedBond = card.power * 4 * mult;
+      const willSurge = bond + addedBond >= 100;
+      setCombo(nextCombo);
+      setLastElement(card.element);
+      setBond(willSurge ? 0 : bond + addedBond);
+      setLanes((prev) =>
+        prev.map((l, i) => {
+          let threat = l.threat;
+          if (i === laneIdx) threat = Math.max(0, threat - push);
+          if (willSurge) threat = Math.max(0, threat - 45); // the surge pushes EVERY lane back
+          return { threat, flash: willSurge ? 1 : Math.min(1, 0.6 + mult * 0.2), flashRgb: willSurge ? "244,183,64" : card.rgb };
+        }),
+      );
       setCooldowns((cd) => ({ ...cd, [card.id]: Date.now() + COOLDOWN }));
       setSelected(null);
     },
-    [phase, selected, cooldowns, deck],
+    [phase, selected, cooldowns, deck, combo, lastElement, bond],
   );
 
   // a clock in state (never Date.now() in render — that trips the Next prerender), so the hand re-enables visually
@@ -113,6 +137,11 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       <div className="relative z-10 flex items-center justify-between px-5 pt-4">
         <span style={DISPLAY} className="text-[20px] font-semibold">the long dream</span>
         <div className="flex items-center gap-3 text-[13px] text-[#b3a9d4]">
+          {combo > 1 && (
+            <span style={DISPLAY} className="text-[15px] font-semibold text-[var(--color-lantern)] [text-shadow:0_0_14px_rgba(244,183,64,0.7)]">
+              {lastElement} ×{combo}
+            </span>
+          )}
           <span className="tabular-nums">held {turns}s</span>
           <div className="flex gap-1">
             {[0, 1, 2].map((i) => (
@@ -120,6 +149,11 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Gloam's bond — fills as you play ideas; full = a surge that pushes every lane back */}
+      <div className="relative z-10 mx-5 mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+        <motion.div className="h-full rounded-full bg-[var(--color-lantern)] shadow-[0_0_12px_rgba(244,183,64,0.7)]" animate={{ width: `${bond}%` }} transition={{ type: "spring", stiffness: 160, damping: 22 }} />
       </div>
 
       {/* the board: three lanes of descending Forgetting */}
