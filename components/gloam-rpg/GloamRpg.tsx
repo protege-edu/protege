@@ -85,6 +85,9 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   // which element power just fired (burn/splash/gust/ward/deepen) — a quick ping so the strategy reads on screen
   const [powerPing, setPowerPing] = useState<{ id: number; name: string; rgb: string } | null>(null);
   const pingId = useRef(0);
+  // the evolution beat: when a surge tiers Gloam up, a big named banner rises — the "I made that" payoff
+  const [surgeInfo, setSurgeInfo] = useState<{ id: number; label: string } | null>(null);
+  const evoId = useRef(0);
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -153,6 +156,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setTier(0);
     setSays(null);
     setPowerPing(null);
+    setSurgeInfo(null);
     setPhase("playing");
   }, [deckIdeas]);
 
@@ -183,9 +187,12 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       setLastElement(card.element);
       setBond(willSurge ? 0 : bond + addedBond);
       if (willSurge) {
-        setTier((t) => Math.min(3, t + 1)); // a surge evolves Gloam a tier
-        setSave((s) => persist({ ...s, topTier: Math.max(s.topTier, Math.min(3, tier + 1)) })); // bank the highest tier reached
+        const newTier = Math.min(3, tier + 1); // a surge evolves Gloam a tier
+        setTier(newTier);
+        setSave((s) => persist({ ...s, topTier: Math.max(s.topTier, newTier) })); // bank the highest tier reached
         setSurgeKey((k) => k + 1);
+        evoId.current += 1;
+        setSurgeInfo({ id: evoId.current, label: `${tierName(newTier)} gloam` }); // the evolution announcement
       }
       sayId.current += 1;
       setSays({ id: sayId.current, text: speakLine(card.name, nextCombo, willSurge) }); // Gloam names YOUR idea
@@ -258,6 +265,21 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
           />
         )}
       </AnimatePresence>
+
+      {/* the evolution beat: a named banner rises when Gloam tiers up — the pride payoff */}
+      {surgeInfo && (
+        <motion.div
+          key={surgeInfo.id}
+          initial={{ opacity: 0, scale: 0.6, y: 24 }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.16, 1.08, 1], y: [24, -4, -10, -46] }}
+          transition={{ duration: 1.7, times: [0, 0.18, 0.72, 1], ease: "easeOut" }}
+          className="pointer-events-none absolute inset-x-0 top-[36%] z-20 text-center"
+          style={DISPLAY}
+        >
+          <div className="text-[12px] uppercase tracking-[0.34em] text-[var(--color-lantern)]/75">evolved</div>
+          <div className="text-[34px] font-semibold text-[#ffe9ad] [text-shadow:0_0_26px_rgba(244,183,64,0.9)]">{surgeInfo.label}</div>
+        </motion.div>
+      )}
 
       {/* header */}
       <div className="relative z-10 flex items-center justify-between px-5 pt-4">
@@ -363,7 +385,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
           width={120}
           height={150}
           animate={{ scale: 1 + tier * 0.13, filter: `brightness(${1 + tier * 0.16}) drop-shadow(0 0 ${28 + tier * 12}px rgba(244,183,64,${0.5 + tier * 0.14}))` }}
-          transition={{ type: "spring", stiffness: 200, damping: 18 }}
+          transition={{ type: "spring", stiffness: 260, damping: 11 }}
           className="h-[90px] w-auto"
         />
         {tier > 0 && (
@@ -389,7 +411,8 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             const prospectCombo = card.element === lastElement ? combo + 1 : 1;
             const tooTired = focus < focusCost(card.power, prospectCombo);
             const locked = onCd || tooTired;
-            return <Card key={card.id} card={card} selected={selected === card.id} dimmed={locked} onClick={locked ? undefined : () => setSelected((s) => (s === card.id ? null : card.id))} />;
+            const lock = onCd ? "cd" : tooTired ? "breath" : undefined; // tell the player WHY it's locked
+            return <Card key={card.id} card={card} selected={selected === card.id} dimmed={locked} lock={lock} onClick={locked ? undefined : () => setSelected((s) => (s === card.id ? null : card.id))} />;
           })}
         </div>
       </div>

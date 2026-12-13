@@ -6,7 +6,7 @@ import type { Card as CardT } from "@/lib/gloam-rpg/cards";
 const DISPLAY = { fontFamily: "var(--font-title)" } as const;
 
 /** One idea-card: the thing the student taught Gloam, as a playable card lit by its element. */
-export function Card({ card, selected, dimmed, onClick }: { card: CardT; selected?: boolean; dimmed?: boolean; onClick?: () => void }) {
+export function Card({ card, selected, dimmed, lock, onClick }: { card: CardT; selected?: boolean; dimmed?: boolean; lock?: "cd" | "breath"; onClick?: () => void }) {
   const c = card.rgb;
   return (
     <motion.button
@@ -25,6 +25,15 @@ export function Card({ card, selected, dimmed, onClick }: { card: CardT; selecte
     >
       {/* the element's light bleeding from the top */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 0%, rgb(${c} / 0.5), transparent 70%)` }} />
+      {/* why it's locked, so the hand reads at a glance: resting (cooldown) vs out of breath */}
+      {lock && (
+        <div
+          className="absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide"
+          style={lock === "breath" ? { color: "rgb(150,205,214)", background: "rgb(150 205 214 / 0.16)" } : { color: "#b3a9d4", background: "rgb(255 255 255 / 0.08)" }}
+        >
+          {lock === "breath" ? "breath" : "resting"}
+        </div>
+      )}
       {/* power gem */}
       <div
         className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-full text-[15px] font-bold text-[#0c0a1a]"
