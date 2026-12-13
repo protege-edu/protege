@@ -1,0 +1,42 @@
+"use client";
+
+import { motion } from "motion/react";
+import type { Card as CardT } from "@/lib/gloam-rpg/cards";
+
+const DISPLAY = { fontFamily: "var(--font-title)" } as const;
+
+/** One idea-card: the thing the student taught Gloam, as a playable card lit by its element. */
+export function Card({ card, selected, dimmed, onClick }: { card: CardT; selected?: boolean; dimmed?: boolean; onClick?: () => void }) {
+  const c = card.rgb;
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileHover={onClick ? { y: -10, scale: 1.04 } : undefined}
+      whileTap={onClick ? { scale: 0.98 } : undefined}
+      animate={{ y: selected ? -16 : 0, opacity: dimmed ? 0.4 : 1 }}
+      transition={{ type: "spring", stiffness: 320, damping: 24 }}
+      className="relative aspect-[3/4] w-[92px] shrink-0 overflow-hidden rounded-2xl border text-left sm:w-[108px]"
+      style={{
+        borderColor: selected ? `rgb(${c})` : `rgb(${c} / 0.45)`,
+        background: `linear-gradient(160deg, rgb(${c} / 0.16), #0c0a1a 60%)`,
+        boxShadow: selected ? `0 0 24px rgb(${c} / 0.55)` : `0 6px 18px rgb(0 0 0 / 0.4)`,
+      }}
+    >
+      {/* the element's light bleeding from the top */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 0%, rgb(${c} / 0.5), transparent 70%)` }} />
+      {/* power gem */}
+      <div
+        className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-full text-[15px] font-bold text-[#0c0a1a]"
+        style={{ background: `rgb(${c})`, boxShadow: `0 0 14px rgb(${c} / 0.7)`, ...DISPLAY }}
+      >
+        {card.power}
+      </div>
+      {/* the idea */}
+      <div className="absolute inset-x-0 bottom-0 p-2">
+        <div className="mb-1 text-[9px] uppercase tracking-wide" style={{ color: `rgb(${c})` }}>{card.element}</div>
+        <div className="text-[12px] font-semibold leading-tight text-[#ece7f5] [text-shadow:0_1px_6px_rgba(0,0,0,0.9)]" style={DISPLAY}>{card.name}</div>
+      </div>
+    </motion.button>
+  );
+}
