@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { toDeck, type Card as CardT, type DeckIdea } from "@/lib/gloam-rpg/cards";
+import { toDeck, type Card as CardT, type DeckIdea, type Element } from "@/lib/gloam-rpg/cards";
 import { loadSave, persist, tierName, type DreamSave } from "@/lib/gloam-rpg/save";
 import { Card } from "./Card";
 
@@ -28,9 +28,22 @@ interface Lane {
   threat: number; // 0 (top) .. 100 (reached Gloam)
   flash: number; // element flash when a card lands, 0..1
   flashRgb: string;
+  burn: number; // ember: lingering push that keeps eating the dark, decays over ~2.5s
+  ward: number; // root: seconds this lane's Forgetting grows slowly
 }
 
 type Phase = "title" | "playing" | "over";
+
+// Each element has a SIGNATURE POWER — so WHICH idea you play matters, not just its number. This is the "powerup"
+// strategy layer: ember for a lane you can't keep serving, tide to cover two at once, gale to keep playing, root to
+// hold a lane shut, dusk to reach a surge sooner. (Elements come from the idea's keepsake seed — your deck, your powers.)
+const POWER: Record<Element, { name: string; blurb: string }> = {
+  ember: { name: "burn", blurb: "keeps eating the dark" },
+  tide: { name: "splash", blurb: "hits the next lanes too" },
+  gale: { name: "gust", blurb: "gives breath back" },
+  root: { name: "ward", blurb: "holds the lane shut" },
+  dusk: { name: "deepen", blurb: "fills the bond faster" },
+};
 
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 /** Hand-written (no AI cost): Gloam names the exact idea you played — the memory moat, live in the game. */
@@ -48,7 +61,7 @@ function speakLine(idea: string, combo: number, surged: boolean): string {
 export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [deck, setDeck] = useState<CardT[]>(() => toDeck(deckIdeas));
   const [phase, setPhase] = useState<Phase>("title");
-  const [lanes, setLanes] = useState<Lane[]>(() => Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64" })));
+  const [lanes, setLanes] = useState<Lane[]>(() => Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64", burn: 0, ward: 0 })));
   const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [light, setLight] = useState(3);
@@ -69,6 +82,9 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [says, setSays] = useState<{ id: number; text: string } | null>(null);
   const sayId = useRef(0);
   const [surgeKey, setSurgeKey] = useState(0);
+  // which element power just fired (burn/splash/gust/ward/deepen) — a quick ping so the strategy reads on screen
+  const [powerPing, setPowerPing] = useState<{ id: number; name: string; rgb: string } | null>(null);
+  const pingId = useRef(0);
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -86,12 +102,19 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       setLanes((prev) => {
         let lostLight = false;
         const next = prev.map((l, i) => {
-          let threat = l.threat + rate * dt * (0.8 + i * 0.2);
+          let threat = l.threat + rate * dt * (0.8 + i * 0.2) * (l.ward > 0 ? 0.35 : 1); // root WARD slows this lane
+          if (l.burn > 0) threat = Math.max(0, threat - l.burn * dt); // ember BURN keeps eating the dark
           if (threat >= 100) {
             threat = 45; // a breached lane comes back DANGEROUS — neglect snowballs, so rotation/spam loses to triage
             lostLight = true;
           }
-          return { threat, flash: Math.max(0, l.flash - dt * 2.4), flashRgb: l.flashRgb };
+          return {
+            threat,
+            flash: Math.max(0, l.flash - dt * 2.4),
+            flashRgb: l.flashRgb,
+            burn: Math.max(0, l.burn - dt * 5), // burn tapers over ~2.5s
+            ward: Math.max(0, l.ward - dt), // ward counts down in seconds
+          };
         });
         if (lostLight) {
           setLight((v) => {
@@ -118,7 +141,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
 
   const begin = useCallback(() => {
     setDeck(toDeck(deckIdeas));
-    setLanes(Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64" })));
+    setLanes(Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64", burn: 0, ward: 0 })));
     setCooldowns({});
     setSelected(null);
     setLight(3);
@@ -129,6 +152,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setFocus(FOCUS_MAX);
     setTier(0);
     setSays(null);
+    setPowerPing(null);
     setPhase("playing");
   }, [deckIdeas]);
 
@@ -146,10 +170,14 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         setDenyKey((k) => k + 1); // shake the breath meter: out of focus
         return;
       }
-      setFocus((f) => Math.max(0, f - cost));
+      const el = card.element;
+      // GALE gusts breath back, so it's near-free to keep playing; others just pay
+      const refund = el === "gale" ? 20 : 0;
+      setFocus((f) => Math.min(FOCUS_MAX, Math.max(0, f - cost) + refund));
       const mult = 1 + (nextCombo - 1) * 0.5;
       const push = card.power * 6 * mult * (1 + tier * 0.15); // clearing a lane takes real plays, not one mash
-      const addedBond = card.power * 3 * mult; // surges are EARNED by chaining (mult), not by spamming singles
+      // DUSK deepens the bond — reach a surge sooner
+      const addedBond = card.power * 3 * mult * (el === "dusk" ? 1.7 : 1);
       const willSurge = bond + addedBond >= 100;
       setCombo(nextCombo);
       setLastElement(card.element);
@@ -161,12 +189,28 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       }
       sayId.current += 1;
       setSays({ id: sayId.current, text: speakLine(card.name, nextCombo, willSurge) }); // Gloam names YOUR idea
+      pingId.current += 1;
+      setPowerPing({ id: pingId.current, name: POWER[el].name, rgb: card.rgb }); // show which power fired
       setLanes((prev) =>
         prev.map((l, i) => {
           let threat = l.threat;
-          if (i === laneIdx) threat = Math.max(0, threat - push);
+          let burn = l.burn;
+          let ward = l.ward;
+          if (i === laneIdx) {
+            threat = Math.max(0, threat - push);
+            if (el === "ember") burn = Math.max(burn, push * 0.3); // BURN: keeps eating this lane
+            if (el === "root") ward = 3.2; // WARD: slow this lane's Forgetting for a while
+          }
+          if (el === "tide" && Math.abs(i - laneIdx) === 1) threat = Math.max(0, threat - push * 0.5); // SPLASH: half to neighbours
           if (willSurge) threat = Math.max(0, threat - 26); // the surge is RELIEF across every lane — not a full reset
-          return { threat, flash: willSurge ? 1 : Math.min(1, 0.6 + mult * 0.2), flashRgb: willSurge ? "244,183,64" : card.rgb };
+          const landed = i === laneIdx || (el === "tide" && Math.abs(i - laneIdx) === 1);
+          return {
+            threat,
+            burn,
+            ward,
+            flash: willSurge ? 1 : landed ? Math.min(1, 0.6 + mult * 0.2) : l.flash,
+            flashRgb: landed || willSurge ? (willSurge ? "244,183,64" : card.rgb) : l.flashRgb,
+          };
         }),
       );
       setCooldowns((cd) => ({ ...cd, [card.id]: Date.now() + COOLDOWN * (1 - tier * 0.12) }));
@@ -219,6 +263,21 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       <div className="relative z-10 flex items-center justify-between px-5 pt-4">
         <span style={DISPLAY} className="text-[20px] font-semibold">the long dream</span>
         <div className="flex items-center gap-3 text-[13px] text-[#b3a9d4]">
+          <AnimatePresence mode="wait">
+            {powerPing && (
+              <motion.span
+                key={powerPing.id}
+                initial={{ opacity: 0, y: -6, scale: 0.8 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ type: "spring", stiffness: 500, damping: 24 }}
+                style={{ fontFamily: "var(--font-voice)", color: `rgb(${powerPing.rgb})`, textShadow: `0 0 12px rgb(${powerPing.rgb} / 0.7)` }}
+                className="text-[14px] font-semibold"
+              >
+                {powerPing.name}
+              </motion.span>
+            )}
+          </AnimatePresence>
           {combo > 1 && (
             <span style={DISPLAY} className="text-[15px] font-semibold text-[var(--color-lantern)] [text-shadow:0_0_14px_rgba(244,183,64,0.7)]">
               {lastElement} ×{combo}
@@ -263,13 +322,18 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             onClick={() => playInto(i)}
             disabled={!selected}
             className={`group relative flex-1 overflow-hidden rounded-2xl border transition-colors ${selected ? "border-[var(--color-lantern)]/60 cursor-pointer" : "border-white/10"}`}
+            style={l.ward > 0 ? { boxShadow: "inset 0 0 0 2px rgba(150,200,120,0.55), 0 0 18px rgba(150,200,120,0.3)" } : undefined}
           >
             {/* the Forgetting, filling from the top toward Gloam */}
             <div className="absolute inset-x-0 top-0" style={{ height: `${l.threat}%`, background: "linear-gradient(to bottom, rgba(120,90,160,0.55), rgba(40,20,60,0.85))" }}>
               <div className="absolute inset-x-0 bottom-0 h-8" style={{ background: "linear-gradient(to bottom, transparent, rgba(205,165,255,0.8))", boxShadow: "0 6px 20px rgba(180,150,235,0.55)" }} />
+              {/* ember BURN: a warm line eating the dark's edge */}
+              {l.burn > 0.3 && <div className="absolute inset-x-0 bottom-0 h-2" style={{ background: "rgba(244,160,70,0.9)", boxShadow: "0 0 14px rgba(244,160,70,0.9)" }} />}
             </div>
             {/* the element flash when a card lands */}
             {l.flash > 0.02 && <div className="absolute inset-0" style={{ background: `rgb(${l.flashRgb} / ${l.flash * 0.5})` }} />}
+            {/* root WARD: a cool held tag */}
+            {l.ward > 0 && <div className="absolute inset-x-0 top-2 text-center text-[10px] font-semibold tracking-wide text-[rgb(170,215,140)]">warded</div>}
             {selected && <div className="absolute inset-x-0 bottom-2 text-center text-[11px] text-[var(--color-lantern)]/80 opacity-0 transition-opacity group-hover:opacity-100">play here</div>}
           </button>
         ))}
