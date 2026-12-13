@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { toDeck, type Card as CardT, type DeckIdea } from "@/lib/gloam-rpg/cards";
@@ -26,7 +26,7 @@ type Phase = "title" | "playing" | "over";
  * your learning — un-clonable. (The full RPG — Gloam evolving, bond tiers, deeper card synergies — grows from here.)
  */
 export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
-  const deck = useRef<CardT[]>(toDeck(deckIdeas));
+  const [deck, setDeck] = useState<CardT[]>(() => toDeck(deckIdeas));
   const [phase, setPhase] = useState<Phase>("title");
   const [lanes, setLanes] = useState<Lane[]>(() => Array.from({ length: LANES }, () => ({ threat: 20, flash: 0, flashRgb: "244,183,64" })));
   const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
@@ -34,9 +34,6 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [light, setLight] = useState(3);
   const [turns, setTurns] = useState(0);
   const [best, setBest] = useState(0);
-
-  const stateRef = useRef({ lanes, light, phase });
-  stateRef.current = { lanes, light, phase };
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -77,7 +74,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   }, [phase]);
 
   const begin = useCallback(() => {
-    deck.current = toDeck(deckIdeas);
+    setDeck(toDeck(deckIdeas));
     setLanes(Array.from({ length: LANES }, () => ({ threat: 20, flash: 0, flashRgb: "244,183,64" })));
     setCooldowns({});
     setSelected(null);
@@ -89,14 +86,14 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const playInto = useCallback(
     (laneIdx: number) => {
       if (phase !== "playing" || !selected) return;
-      const card = deck.current.find((c) => c.id === selected);
+      const card = deck.find((c) => c.id === selected);
       if (!card) return;
       if ((cooldowns[card.id] ?? 0) > Date.now()) return;
       setLanes((prev) => prev.map((l, i) => (i === laneIdx ? { threat: Math.max(0, l.threat - card.power * 9), flash: 1, flashRgb: card.rgb } : l)));
       setCooldowns((cd) => ({ ...cd, [card.id]: Date.now() + COOLDOWN }));
       setSelected(null);
     },
-    [phase, selected, cooldowns],
+    [phase, selected, cooldowns, deck],
   );
 
   // a clock in state (never Date.now() in render — that trips the Next prerender), so the hand re-enables visually
@@ -154,7 +151,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
       <div className="relative z-10 px-4 pb-5 pt-2">
         <p className="mb-2 text-center text-[12px] text-[#8a7fb8]">{selected ? "now pick a lane" : "pick an idea you taught"}</p>
         <div className="flex items-end justify-center gap-2 overflow-x-auto pb-1">
-          {deck.current.map((card) => {
+          {deck.map((card) => {
             const onCd = (cooldowns[card.id] ?? 0) > now;
             return <Card key={card.id} card={card} selected={selected === card.id} dimmed={onCd} onClick={onCd ? undefined : () => setSelected((s) => (s === card.id ? null : card.id))} />;
           })}
