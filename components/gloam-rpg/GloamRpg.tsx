@@ -24,6 +24,9 @@ const BURST = Array.from({ length: 11 }, (_, i) => {
 // tendrils of the Forgetting that reach down from its leading edge toward Gloam — the dark feels alive, not a flat bar
 const TENDRILS = [14, 33, 52, 71, 88].map((left, i) => ({ left, dur: 2.2 + (i % 3) * 0.5, delay: (i % 4) * 0.4, reach: 16 + (i % 3) * 10 }));
 const COOLDOWN = 2600; // ms before a played idea can be used again — short enough to keep playing and build combos
+// Gloam's hand-painted faces, chosen by how the run is going (the most-alive-character bet, using existing art)
+const FACE = { curious: "/img/gloam-curious.webp", worried: "/img/gloam-confused.webp", hurt: "/img/gloam-sheepish.webp", proud: "/img/gloam-proud.webp" } as const;
+const GLOAM_FACES = [FACE.curious, FACE.worried, FACE.hurt, FACE.proud];
 // FOCUS is the anti-spam heart: Gloam can only take in so much teaching at once. Every play spends focus; it refills
 // slowly, so you CAN'T cover all three lanes — you must triage the one that's actually breaking. Chaining the same
 // element refunds focus (focused teaching lands easier than scattershot), so mindless mashing runs you dry and a
@@ -105,6 +108,9 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [muted, setMuted] = useState(false);
   // Gloam is alive: it flinches and dims when a lane breaches (the #1 bet — the most alive character in any app)
   const gloamControls = useAnimationControls();
+  // and it FEELS — its hand-painted face changes with the game: curious while safe, worried in danger, sheepish
+  // right after a breach, proud once it's thriving. (Reuses the existing senior Gloam expressions.)
+  const [hurtUntil, setHurtUntil] = useState(0);
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -139,6 +145,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         if (lostLight) {
           slam(); // a heavy thud — the Forgetting reached Gloam
           void gloamControls.start({ x: [0, -8, 8, -5, 0], rotate: [0, -4, 4, 0] }, { duration: 0.42, ease: "easeOut" }); // Gloam recoils
+          setHurtUntil(Date.now() + 1300); // and looks sheepish for a moment
           setLight((v) => {
             const n = v - 1;
             if (n <= 0) {
@@ -161,6 +168,14 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
+  // preload Gloam's faces so switching expression never flickers
+  useEffect(() => {
+    for (const s of GLOAM_FACES) {
+      const im = new window.Image();
+      im.src = s;
+    }
+  }, []);
+
   const begin = useCallback(() => {
     setDeck(toDeck(deckIdeas));
     setLanes(Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64", burn: 0, ward: 0 })));
@@ -177,6 +192,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setPowerPing(null);
     setSurgeInfo(null);
     setBurst(null);
+    setHurtUntil(0);
     setPhase("playing");
   }, [deckIdeas]);
 
@@ -258,6 +274,10 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     const id = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(id);
   }, [phase]);
+
+  // Gloam's face follows the run: just-hit → sheepish, a lane about to breach → worried, thriving → proud, else curious
+  const maxThreat = lanes.reduce((m, l) => Math.max(m, l.threat), 0);
+  const gloamFace = now < hurtUntil ? FACE.hurt : maxThreat > 80 ? FACE.worried : tier >= 2 ? FACE.proud : FACE.curious;
 
   return (
     <div data-age-style="senior" style={BODY} className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#070611] text-[#ece7f5] select-none">
@@ -468,7 +488,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         >
           <motion.div animate={gloamControls}>
             <motion.img
-              src="/img/gloam-proud.webp"
+              src={gloamFace}
               alt=""
               width={120}
               height={150}
