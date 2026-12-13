@@ -24,16 +24,22 @@ const pick = (t: typeof teachers.$inferSelect): Teacher => ({ id: t.id, email: t
 
 export const anyTeachers = async () => !!await db.select({ id: teachers.id }).from(teachers).limit(1).get();
 
-/** The signed-in teacher, or null */
+/** The signed-in teacher, or null. The cookie carries "id:epoch"; a stale epoch (the password changed since) is
+ *  treated as signed-out — that's how a reset revokes any still-held session. */
 export async function currentTeacher(): Promise<Teacher | null> {
-  const id = await readSigned(COOKIE);
+  const raw = await readSigned(COOKIE);
+  if (!raw) return null;
+  const [id, epoch] = raw.split(":");
   if (!id) return null;
   const t = await db.select().from(teachers).where(eq(teachers.id, id)).get();
-  return t ? pick(t) : null;
+  if (!t) return null;
+  if ((t.sessionEpoch ?? 0) !== Number(epoch ?? -1)) return null; // revoked (password changed since this cookie)
+  return pick(t);
 }
 
 export async function signInAs(teacherId: string, request?: Request) {
-  await setSigned(COOKIE, teacherId, DAYS, request);
+  const t = await db.select({ e: teachers.sessionEpoch }).from(teachers).where(eq(teachers.id, teacherId)).get();
+  await setSigned(COOKIE, `${teacherId}:${t?.e ?? 0}`, DAYS, request);
 }
 
 export async function signOut() {
@@ -104,7 +110,8 @@ export async function recover(emailRaw: string, code: string, newPassword: strin
   const t = await db.select().from(teachers).where(eq(teachers.email, email)).get();
   if (!t || !verify(code.trim().toUpperCase(), t.recoveryHash)) return { ok: false, error: "That email and recovery code don't match." };
   const recoveryCode = randomCode(3, 4);
-  await db.update(teachers).set({ passwordHash: hash(newPassword), recoveryHash: hash(recoveryCode), failedLogins: 0, lockedUntil: null }).where(eq(teachers.id, t.id)).run();
+  // bump the session epoch: any cookie still signed with the old epoch stops validating (revokes stolen sessions)
+  await db.update(teachers).set({ passwordHash: hash(newPassword), recoveryHash: hash(recoveryCode), sessionEpoch: (t.sessionEpoch ?? 0) + 1, failedLogins: 0, lockedUntil: null }).where(eq(teachers.id, t.id)).run();
   return { ok: true, teacher: pick(t), recoveryCode };
 }
 

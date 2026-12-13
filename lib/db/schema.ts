@@ -36,6 +36,9 @@ export const teachers = sqliteTable("teachers", {
   googleIdHash: text("google_id_hash").unique(),
   failedLogins: integer("failed_logins").notNull().default(0),
   lockedUntil: integer("locked_until", { mode: "timestamp_ms" }),
+  /** bumped whenever the password changes, and baked into the sign-in cookie: old cookies then stop validating, so
+   *  a password reset actually kicks out any stolen session (session revocation). */
+  sessionEpoch: integer("session_epoch").notNull().default(0),
   /** the teacher finished the first-run setup */
   onboardedAt: integer("onboarded_at", { mode: "timestamp_ms" }),
   /** the school they signed up with (its staff code). Null: the owner, before they add their own school */
