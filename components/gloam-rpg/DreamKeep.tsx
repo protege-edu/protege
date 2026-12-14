@@ -351,17 +351,24 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
                 whileTap={phase === "shelf" ? { scale: 0.97 } : undefined}
                 animate={{ y: isActive ? -6 : 0 }}
                 transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                className="group relative rounded-[18px] border-2 px-4 py-3 text-left disabled:cursor-default"
+                className="group relative flex w-[104px] flex-col items-center rounded-[18px] border-2 px-2 pt-3 pb-2.5 text-center disabled:cursor-default"
                 style={{
                   borderColor: isActive ? "rgba(244,183,64,0.85)" : `rgba(188,158,240,${0.28 + g * 0.45})`,
                   background: `linear-gradient(160deg, rgba(244,183,64,${0.08 + g * 0.22}), rgb(14 11 30 / 0.72))`,
                   boxShadow: `0 6px 16px rgb(0 0 0 / 0.4), 0 0 ${8 + g * 30}px rgba(244,183,64,${g * 0.6})`,
                 }}
               >
-                <span className="mb-0.5 block text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: `rgba(244,183,64,${0.45 + g * 0.55})` }}>
+                {/* the memory as a painted lantern — dim when shaky, a full warm glow when rooted */}
+                <img
+                  src="/art/senior/longdream/lamp.webp"
+                  alt=""
+                  className="pointer-events-none h-[58px] w-auto object-contain"
+                  style={{ filter: `brightness(${0.42 + g * 0.72}) saturate(${0.3 + g * 0.8}) drop-shadow(0 0 ${g * 14}px rgba(244,183,64,${g * 0.95}))`, opacity: 0.5 + g * 0.5 }}
+                />
+                <span className="mt-1 block text-[8px] font-bold uppercase tracking-[0.18em]" style={{ color: `rgba(244,183,64,${0.45 + g * 0.55})` }}>
                   {s}
                 </span>
-                <span style={DISPLAY} className="block max-w-[16ch] truncate text-[14px] font-semibold text-[#f4ecff]">
+                <span style={DISPLAY} className="block max-w-[13ch] truncate text-[13px] font-semibold text-[#f4ecff]">
                   {m.concept}
                 </span>
               </motion.button>
