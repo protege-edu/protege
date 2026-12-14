@@ -8,6 +8,7 @@ import { loadSave, persist, tierName, type DreamSave } from "@/lib/gloam-rpg/sav
 // audio identity, all synthesized (no files, no licences): ding climbs pitch with your combo, resolve is the gold
 // evolution chord, slam is a lane breaching, miss is a soft "no breath". Reused from the app's shared synth.
 import { ding, resolve, slam, miss, setMuted as setSfxMuted } from "@/components/codex/sound";
+import { GloamSprite, type GloamEmotion } from "@/components/world/GloamSprite";
 import { Card } from "./Card";
 
 const BODY = { fontFamily: "var(--font-atkinson)" } as const;
@@ -24,9 +25,6 @@ const BURST = Array.from({ length: 11 }, (_, i) => {
 // tendrils of the Forgetting that reach down from its leading edge toward Gloam — the dark feels alive, not a flat bar
 const TENDRILS = [14, 33, 52, 71, 88].map((left, i) => ({ left, dur: 2.2 + (i % 3) * 0.5, delay: (i % 4) * 0.4, reach: 16 + (i % 3) * 10 }));
 const COOLDOWN = 2600; // ms before a played idea can be used again — short enough to keep playing and build combos
-// Gloam's hand-painted faces, chosen by how the run is going (the most-alive-character bet, using existing art)
-const FACE = { curious: "/img/gloam-curious.webp", worried: "/img/gloam-confused.webp", hurt: "/img/gloam-sheepish.webp", proud: "/img/gloam-proud.webp" } as const;
-const GLOAM_FACES = [FACE.curious, FACE.worried, FACE.hurt, FACE.proud];
 // FOCUS is the anti-spam heart: Gloam can only take in so much teaching at once. Every play spends focus; it refills
 // slowly, so you CAN'T cover all three lanes — you must triage the one that's actually breaking. Chaining the same
 // element refunds focus (focused teaching lands easier than scattershot), so mindless mashing runs you dry and a
@@ -108,9 +106,10 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
   const [muted, setMuted] = useState(false);
   // Gloam is alive: it flinches and dims when a lane breaches (the #1 bet — the most alive character in any app)
   const gloamControls = useAnimationControls();
-  // and it FEELS — its hand-painted face changes with the game: curious while safe, worried in danger, sheepish
-  // right after a breach, proud once it's thriving. (Reuses the existing senior Gloam expressions.)
+  // and it FEELS — the painted rig's code-drawn face changes with the game: smug while thriving, rattled in danger
+  // or right after a breach, eureka when it evolves, else neutral. The real alive Gloam, not a swapped image.
   const [hurtUntil, setHurtUntil] = useState(0);
+  const [eurekaUntil, setEurekaUntil] = useState(0);
 
   // one clock: the Forgetting creeps down every lane, faster over time; a lane that reaches Gloam costs a light
   useEffect(() => {
@@ -168,14 +167,6 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  // preload Gloam's faces so switching expression never flickers
-  useEffect(() => {
-    for (const s of GLOAM_FACES) {
-      const im = new window.Image();
-      im.src = s;
-    }
-  }, []);
-
   const begin = useCallback(() => {
     setDeck(toDeck(deckIdeas));
     setLanes(Array.from({ length: LANES }, () => ({ threat: 8, flash: 0, flashRgb: "244,183,64", burn: 0, ward: 0 })));
@@ -193,6 +184,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     setSurgeInfo(null);
     setBurst(null);
     setHurtUntil(0);
+    setEurekaUntil(0);
     setPhase("playing");
   }, [deckIdeas]);
 
@@ -230,6 +222,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         setSurgeKey((k) => k + 1);
         evoId.current += 1;
         setSurgeInfo({ id: evoId.current, label: `${tierName(newTier)} gloam` }); // the evolution announcement
+        setEurekaUntil(Date.now() + 1500); // Gloam's face lights up with eureka
         resolve(); // the warm gold evolution chord
       }
       sayId.current += 1;
@@ -275,9 +268,11 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
     return () => window.clearInterval(id);
   }, [phase]);
 
-  // Gloam's face follows the run: just-hit → sheepish, a lane about to breach → worried, thriving → proud, else curious
+  // Gloam's face follows the run: eureka on evolve, rattled when just-hit or a lane's about to breach, smug when
+  // thriving, else neutral. (Senior Gloam is dry and smug when it's winning — on brand.)
   const maxThreat = lanes.reduce((m, l) => Math.max(m, l.threat), 0);
-  const gloamFace = now < hurtUntil ? FACE.hurt : maxThreat > 80 ? FACE.worried : tier >= 2 ? FACE.proud : FACE.curious;
+  const gloamEmotion: GloamEmotion =
+    now < eurekaUntil ? "eureka" : now < hurtUntil || maxThreat > 80 ? "rattled" : tier >= 2 ? "smug" : "neutral";
 
   return (
     <div data-age-style="senior" style={BODY} className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#070611] text-[#ece7f5] select-none">
@@ -495,15 +490,12 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
           transition={reduced ? undefined : { duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
         >
           <motion.div animate={gloamControls}>
-            <motion.img
-              src={gloamFace}
-              alt=""
-              width={120}
-              height={150}
-              animate={{ scale: 1 + tier * 0.13, filter: `brightness(${1 + tier * 0.16}) drop-shadow(0 0 ${28 + tier * 12}px rgba(244,183,64,${0.5 + tier * 0.14}))` }}
+            <motion.div
+              animate={{ scale: 1 + tier * 0.12, filter: `drop-shadow(0 0 ${22 + tier * 12}px rgba(244,183,64,${0.4 + tier * 0.15}))` }}
               transition={{ type: "spring", stiffness: 260, damping: 11 }}
-              className="h-[124px] w-auto"
-            />
+            >
+              <GloamSprite height={150} emotion={gloamEmotion} />
+            </motion.div>
           </motion.div>
         </motion.div>
         {tier > 0 && (
