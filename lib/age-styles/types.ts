@@ -205,6 +205,8 @@ export interface HomeCopy {
   noLessons: string;
   journalTitle: string;
   journalEmpty: string;
+  /** Gloam's voice inviting the student into The Long Dream to re-steady an idea it dreamed crooked (optional) */
+  dreamInvite?: string;
   /** the door to Gloam's arcade (the games the student wakes with the light they teach) */
   arcade: string;
   signOut: string;

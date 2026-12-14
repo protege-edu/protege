@@ -188,6 +188,19 @@ export function StudentHome({ home }: { home: Home }) {
             )}
           </motion.div>
 
+          {/* the way into The Long Dream: Gloam murmurs that it dreamed your ideas crooked — not a button, its voice */}
+          {taught > 0 && t.dreamInvite && (
+            <motion.div {...riseAt(0.2)}>
+              <a
+                href="/dream"
+                className="voice mt-5 inline-block max-w-[42ch] text-md text-ink underline-offset-4 hover:underline"
+                style={{ ["--casual" as string]: 1, ["--slant" as string]: -5 }}
+              >
+                {t.dreamInvite}
+              </a>
+            </motion.div>
+          )}
+
           {home.paused && (
             <p role="status" className="mt-5 max-w-[44ch] rounded-md border border-dashed border-line px-4 py-3 text-sm font-bold text-ink">
               {t.paused}
