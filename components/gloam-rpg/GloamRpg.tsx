@@ -338,8 +338,10 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
         </motion.div>
       )}
 
+      {/* the play column — centered + capped so the board stays focused, not stretched hollow across a widescreen */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[940px] flex-1 flex-col">
       {/* header */}
-      <div className="relative z-10 flex items-center justify-between px-5 pt-4">
+      <div className="flex items-center justify-between px-5 pt-4">
         <span style={DISPLAY} className="text-[20px] font-semibold">the long dream</span>
         <div className="flex items-center gap-3 text-[13px] text-[#b3a9d4]">
           <AnimatePresence mode="wait">
@@ -411,8 +413,14 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             key={i}
             onClick={() => playInto(i)}
             disabled={!selected}
-            className={`group relative flex-1 overflow-hidden rounded-2xl border transition-colors ${selected ? "border-[var(--color-lantern)]/60 cursor-pointer" : "border-white/10"}`}
-            style={l.ward > 0 ? { boxShadow: "inset 0 0 0 2px rgba(150,200,120,0.55), 0 0 18px rgba(150,200,120,0.3)" } : undefined}
+            className={`group relative flex-1 overflow-hidden rounded-2xl border transition-colors ${selected ? "border-[var(--color-lantern)]/70 cursor-pointer" : "border-[rgba(150,120,205,0.28)]"}`}
+            style={{
+              background: "linear-gradient(to bottom, rgba(20,14,38,0.10), rgba(9,6,20,0.34))",
+              boxShadow:
+                l.ward > 0
+                  ? "inset 0 0 0 2px rgba(150,200,120,0.55), 0 0 20px rgba(150,200,120,0.3), inset 0 -55px 75px rgba(8,6,20,0.55)"
+                  : "inset 0 1px 0 rgba(255,255,255,0.05), inset 0 -55px 75px rgba(8,6,20,0.5)",
+            }}
           >
             {/* the Forgetting, filling from the top toward Gloam */}
             <div className="absolute inset-x-0 top-0" style={{ height: `${l.threat}%`, background: "linear-gradient(to bottom, rgba(120,90,160,0.55), rgba(40,20,60,0.85))" }}>
@@ -494,7 +502,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
               height={150}
               animate={{ scale: 1 + tier * 0.13, filter: `brightness(${1 + tier * 0.16}) drop-shadow(0 0 ${28 + tier * 12}px rgba(244,183,64,${0.5 + tier * 0.14}))` }}
               transition={{ type: "spring", stiffness: 260, damping: 11 }}
-              className="h-[90px] w-auto"
+              className="h-[124px] w-auto"
             />
           </motion.div>
         </motion.div>
@@ -525,6 +533,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
             return <Card key={card.id} card={card} selected={selected === card.id} dimmed={locked} lock={lock} onClick={locked ? undefined : () => setSelected((s) => (s === card.id ? null : card.id))} />;
           })}
         </div>
+      </div>
       </div>
 
       {/* title / over overlays */}
