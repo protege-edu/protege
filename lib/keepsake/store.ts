@@ -12,6 +12,10 @@ export interface Keepsake {
   seed: number;
   /** how it was won — tints the engraving and the dry memory line */
   won: WonHow;
+  /** how firm this memory is in Gloam's dream, raised by re-teaching it in The Long Dream (absent = shaky) */
+  steadiness?: "shaky" | "steady" | "deep" | "rooted";
+  /** when the student last steadied this memory in the dream (ms); drives decay-back-to-shaky later */
+  lastTended?: number;
 }
 
 /** a stable shape seed from the idea's id, so an idea is always the same charm */
@@ -40,4 +44,14 @@ export async function forgeKeepsakes(studentId: string, fresh: Keepsake[]): Prom
   const keepsakes = [...have, ...add];
   await db.insert(gloams).values({ studentId, keepsakes, updatedAt: now }).onConflictDoUpdate({ target: gloams.studentId, set: { keepsakes, updatedAt: now } }).run();
   return add;
+}
+
+/** Raise a memory's steadiness in Gloam's dream (The Long Dream). No-op if the idea isn't on the cord. */
+export async function tendKeepsake(studentId: string, concept: string, steadiness: NonNullable<Keepsake["steadiness"]>): Promise<void> {
+  const have = await keepsakesOf(studentId);
+  const i = have.findIndex((k) => k.concept.toLowerCase() === concept.toLowerCase());
+  if (i < 0) return;
+  const keepsakes = have.map((k, j) => (j === i ? { ...k, steadiness, lastTended: Date.now() } : k));
+  const now = new Date();
+  await db.insert(gloams).values({ studentId, keepsakes, updatedAt: now }).onConflictDoUpdate({ target: gloams.studentId, set: { keepsakes, updatedAt: now } }).run();
 }

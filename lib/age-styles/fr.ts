@@ -635,6 +635,7 @@ export function frStorybook(big: boolean): FrenchStyle {
         trickNames: big ? { spin: "Faire tourner sa lanterne", hum: "Fredonner une chanson", firefly: "Jouer avec une luciole", pose: "Faire une pose ta-da", bow: "Faire une révérence", gaze: "Contempler les étoiles", flourish: "Faire un grand geste" } : TRICKS_FR,
         noTricks: big ? "Pas encore de trucs. Apprends des choses à Gloam pour en voir un!" : "Pas encore de trucs. Apprends-lui quelques idées et tu verras!",
         lessonsTitle: big ? "Choses à enseigner" : "Leçons",
+        dreamInvite: "je rêve à ce que tu m'as appris… mais ça sort tout de travers. viens remettre ça d'aplomb?",
         lessonNew: "Nouveau",
         lessonProgress: (lit, total) => `${lit} sur ${total} ${big ? plural(total, "bougie allumée", "bougies allumées") : plural(total, "idée allumée", "idées allumées")}`,
         lessonDone: big ? "Fini!" : "Tout est allumé",

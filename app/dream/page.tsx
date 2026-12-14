@@ -12,7 +12,7 @@ export default async function DreamPage() {
   await connection();
   const me = await currentStudent();
   const memories: Memory[] = me
-    ? (await keepsakesOf(me.id)).map((k) => ({ conceptId: k.concept, concept: k.concept, seed: k.seed }))
+    ? (await keepsakesOf(me.id)).map((k) => ({ conceptId: k.concept, concept: k.concept, seed: k.seed, steadiness: k.steadiness }))
     : [];
   return <DreamKeep memories={memories} />;
 }

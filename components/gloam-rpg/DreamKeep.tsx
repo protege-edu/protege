@@ -19,6 +19,7 @@ export interface Memory {
   conceptId: string;
   concept: string;
   seed: number;
+  steadiness?: Steadiness;
 }
 type Phase = "shelf" | "dreaming" | "teaching" | "thinking" | "reacting";
 interface TurnReq {
@@ -53,7 +54,7 @@ function underlineEcho(reply: string, echo: string): Array<{ t: string; hit: boo
 
 export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; turn?: (req: TurnReq) => Promise<Record<string, unknown>> }) {
   const reduced = useReducedMotion();
-  const [steady, setSteady] = useState<Record<string, Steadiness>>(() => Object.fromEntries(memories.map((m) => [m.conceptId, "shaky" as Steadiness])));
+  const [steady, setSteady] = useState<Record<string, Steadiness>>(() => Object.fromEntries(memories.map((m) => [m.conceptId, m.steadiness ?? "shaky"])));
   const [phase, setPhase] = useState<Phase>("shelf");
   const [active, setActive] = useState<Memory | null>(null);
   const [crooked, setCrooked] = useState("");
@@ -113,10 +114,12 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
       const left = refinesLeft - 1;
       setRefinesLeft(left);
       if (outcome === "settled" || left <= 0) {
-        // the memory firms up a step, a lamp lights, Gloam gets brighter
-        setSteady((s) => ({ ...s, [active.conceptId]: next(s[active.conceptId]) }));
+        // the memory firms up a step, a lamp lights, Gloam gets brighter — and it PERSISTS (you're raising it)
+        const newLevel = next(steady[active.conceptId]);
+        setSteady((s) => ({ ...s, [active.conceptId]: newLevel }));
         setEmotion("eureka");
         if (!muted) resolve();
+        void fetch("/api/dream/steady", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ concept: active.concept, steadiness: newLevel }) }).catch(() => {});
         setPhase("reacting");
       } else {
         if (outcome === "holding" && !muted) miss();
@@ -129,7 +132,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
     } finally {
       inFlight.current = false;
     }
-  }, [active, input, crooked, refinesLeft, muted, turn]);
+  }, [active, input, crooked, refinesLeft, muted, turn, steady]);
 
   const backToShelf = useCallback(() => {
     setPhase("shelf");
