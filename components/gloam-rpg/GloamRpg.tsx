@@ -417,8 +417,22 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
                   : "inset 0 1px 0 rgba(255,255,255,0.05), inset 0 -55px 75px rgba(8,6,20,0.5)",
             }}
           >
-            {/* the Forgetting, filling from the top toward Gloam */}
-            <div className="absolute inset-x-0 top-0" style={{ height: `${l.threat}%`, background: "linear-gradient(to bottom, rgba(120,90,160,0.55), rgba(40,20,60,0.85))" }}>
+            {/* a permanent pool of dream-dark at every lane's floor, so a lane never looks hollow */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16" style={{ background: "linear-gradient(to top, rgba(28,16,50,0.55), rgba(28,16,50,0.12) 55%, transparent)" }} />
+            {/* the Forgetting, filling from the top toward Gloam — a roiling painted fog, not a flat bar */}
+            <div className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: `${l.threat}%`, background: "linear-gradient(to bottom, rgba(142,102,188,0.5) 0%, rgba(92,60,142,0.72) 42%, rgba(32,17,52,0.92) 100%)" }}>
+              {/* drifting fog, so the dark churns */}
+              {!reduced &&
+                l.threat > 6 &&
+                [0, 1].map((k) => (
+                  <motion.span
+                    key={k}
+                    className="absolute rounded-full"
+                    style={{ left: `${14 + k * 48}%`, top: `${18 + k * 34}%`, width: 130, height: 130, marginLeft: -65, marginTop: -65, background: "radial-gradient(circle, rgba(178,138,230,0.4), transparent 70%)" }}
+                    animate={{ x: [0, k ? -16 : 16, 0], y: [0, -12, 0], opacity: [0.3, 0.55, 0.3] }}
+                    transition={{ duration: 6 + k * 2, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                ))}
               <div className="absolute inset-x-0 bottom-0 h-8" style={{ background: "linear-gradient(to bottom, transparent, rgba(205,165,255,0.8))", boxShadow: "0 6px 20px rgba(180,150,235,0.55)" }} />
               {/* living tendrils reaching down from the edge — the dark is alive and hunting Gloam */}
               {!reduced &&
