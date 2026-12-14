@@ -54,6 +54,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/j/:code([^./]+)", destination: "/join?code=:code", permanent: false },
       { source: "/fr/j/:code([^./]+)", destination: "/join?code=:code", permanent: false },
+      // the school board pack's landing page is board/README.html; let the short /board address reach it
+      { source: "/board", destination: "/board/README.html", permanent: false },
     ];
   },
   // the website (built into public/ by scripts/site.ts) at the short addresses: the home page and /j, in both languages
