@@ -30,6 +30,11 @@ interface TurnReq {
 }
 
 const MOTES = Array.from({ length: 12 }, (_, i) => ({ left: (i * 61) % 100, delay: (i % 6) * 1.1, dur: 8 + (i % 4), size: 2 + (i % 3) }));
+// a radial spray of light that bursts from Gloam when a memory firms up — the juice
+const BURST = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2;
+  return { x: Math.cos(a) * (70 + (i % 4) * 26), y: Math.sin(a) * (70 + (i % 4) * 26), s: 4 + (i % 3) * 2 };
+});
 const BODY = { fontFamily: "var(--font-atkinson)" } as const;
 const DISPLAY = { fontFamily: "var(--font-title)" } as const;
 const VOICE = { fontFamily: "var(--font-voice)" } as const;
@@ -66,6 +71,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
   const [err, setErr] = useState<string | null>(null);
   const [recall, setRecall] = useState<string | null>(null); // Gloam brings up an older memory it already holds — the moat
   const [finale, setFinale] = useState<string | null>(null); // a memory just ROOTED → the cinematic
+  const [burstKey, setBurstKey] = useState(0); // bumps on every firm-up → a light-burst + flare around Gloam
   const inFlight = useRef(false);
   const turnN = useRef(0);
 
@@ -122,6 +128,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
         const newLevel = next(steady[active.conceptId]);
         setSteady((s) => ({ ...s, [active.conceptId]: newLevel }));
         setEmotion("eureka");
+        setBurstKey((k) => k + 1); // JUICE: light bursts from Gloam
         if (!muted) resolve();
         void fetch("/api/dream/steady", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ concept: active.concept, steadiness: newLevel }) }).catch(() => {});
         // the moat: now and then Gloam recalls ANOTHER idea it already holds deep, by name
@@ -196,11 +203,12 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
           {phase === "teaching" && crooked && (
             <motion.div
               key="crooked"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0, y: 16, scale: 0.82, rotate: -1.5 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 420, damping: 17 }}
               style={VOICE}
-              className="max-w-[46ch] rounded-2xl border border-[rgba(180,150,235,0.25)] bg-[rgb(18_12_34/0.78)] px-4 py-2.5 text-center text-[16px] leading-snug text-[#d9cff2] backdrop-blur-sm"
+              className="max-w-[44ch] rounded-[22px] border-2 border-[rgba(188,158,240,0.4)] bg-[rgb(20_13_38/0.88)] px-5 py-3 text-center text-[19px] font-medium leading-snug text-[#e6ddf8] shadow-[0_10px_34px_rgba(120,90,200,0.4)] backdrop-blur-sm"
             >
               {crooked}
             </motion.div>
@@ -208,12 +216,12 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
           {phase === "reacting" && reply && !finale && (
             <motion.div
               key="reply"
-              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              initial={{ opacity: 0, y: 14, scale: 0.82 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ type: "spring", stiffness: 380, damping: 22 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 440, damping: 16 }}
               style={VOICE}
-              className="max-w-[46ch] rounded-2xl bg-[rgb(13_18_15/0.9)] px-4 py-2.5 text-center text-[16px] leading-snug text-[#ece7f5] backdrop-blur-sm"
+              className="max-w-[44ch] rounded-[22px] border-2 border-[rgba(244,183,64,0.3)] bg-[rgb(14_19_16/0.92)] px-5 py-3 text-center text-[18px] font-medium leading-snug text-[#f4ecff] shadow-[0_10px_34px_rgba(244,183,64,0.22)] backdrop-blur-sm"
             >
               {underlineEcho(reply.text, reply.echo).map((p, k) =>
                 p.hit ? (
@@ -233,14 +241,39 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
           )}
         </AnimatePresence>
 
-        <motion.div animate={reduced ? undefined : { y: [0, -5, 0] }} transition={reduced ? undefined : { duration: 3.6, repeat: Infinity, ease: "easeInOut" }}>
-          <motion.div
-            animate={{ filter: `drop-shadow(0 0 ${18 + brightness * 34}px rgba(244,183,64,${0.25 + brightness * 0.6}))` }}
-            transition={{ type: "spring", stiffness: 120, damping: 18 }}
-          >
-            <GloamSprite height={150} emotion={emotion} />
+        <div className="relative">
+          {/* JUICE: light rays + a shockwave ring burst from Gloam when a memory firms up */}
+          {burstKey > 0 && !reduced && (
+            <div key={burstKey} className="pointer-events-none absolute left-1/2 top-[46%] z-10">
+              {BURST.map((p, k) => (
+                <motion.span
+                  key={k}
+                  className="absolute rounded-full"
+                  style={{ width: p.s, height: p.s, marginLeft: -p.s / 2, marginTop: -p.s / 2, background: "rgba(255,226,156,0.95)", boxShadow: "0 0 12px rgba(244,183,64,0.95)" }}
+                  initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+                  animate={{ x: p.x, y: p.y, opacity: 0, scale: 0.3 }}
+                  transition={{ duration: 0.72, ease: "easeOut" }}
+                />
+              ))}
+              <motion.span
+                className="absolute rounded-full border-[3px] border-[var(--color-lantern)]"
+                initial={{ width: 24, height: 24, marginLeft: -12, marginTop: -12, opacity: 0.95 }}
+                animate={{ width: 360, height: 360, marginLeft: -180, marginTop: -180, opacity: 0 }}
+                transition={{ duration: 0.65, ease: "easeOut" }}
+              />
+            </div>
+          )}
+          <motion.div animate={reduced ? undefined : { y: [0, -6, 0] }} transition={reduced ? undefined : { duration: 3.4, repeat: Infinity, ease: "easeInOut" }}>
+            <motion.div
+              key={`punch-${burstKey}`}
+              initial={burstKey > 0 && !reduced ? { scale: 1.22 } : false}
+              animate={{ scale: 1, filter: `drop-shadow(0 0 ${22 + brightness * 46}px rgba(244,183,64,${0.3 + brightness * 0.65}))` }}
+              transition={{ type: "spring", stiffness: 240, damping: 12 }}
+            >
+              <GloamSprite height={178} emotion={emotion} />
+            </motion.div>
           </motion.div>
-        </motion.div>
+        </div>
 
         {phase === "teaching" && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex w-full max-w-[460px] flex-col items-center gap-2">
@@ -298,25 +331,29 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
             const g = GLOW[s];
             const isActive = active?.conceptId === m.conceptId;
             return (
-              <button
+              <motion.button
                 key={m.conceptId}
                 type="button"
                 disabled={phase !== "shelf"}
                 onClick={() => pick(m)}
-                className="group relative rounded-2xl border px-3 py-2 text-left transition-all disabled:cursor-default"
+                whileHover={phase === "shelf" ? { y: -5, scale: 1.06 } : undefined}
+                whileTap={phase === "shelf" ? { scale: 0.97 } : undefined}
+                animate={{ y: isActive ? -6 : 0 }}
+                transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                className="group relative rounded-[18px] border-2 px-4 py-3 text-left disabled:cursor-default"
                 style={{
-                  borderColor: isActive ? "rgba(244,183,64,0.7)" : `rgba(180,150,235,${0.18 + g * 0.3})`,
-                  background: `linear-gradient(160deg, rgba(244,183,64,${g * 0.14}), rgb(12 10 26 / 0.5))`,
-                  boxShadow: `0 0 ${6 + g * 20}px rgba(244,183,64,${g * 0.5})`,
+                  borderColor: isActive ? "rgba(244,183,64,0.85)" : `rgba(188,158,240,${0.28 + g * 0.45})`,
+                  background: `linear-gradient(160deg, rgba(244,183,64,${0.08 + g * 0.22}), rgb(14 11 30 / 0.72))`,
+                  boxShadow: `0 6px 16px rgb(0 0 0 / 0.4), 0 0 ${8 + g * 30}px rgba(244,183,64,${g * 0.6})`,
                 }}
               >
-                <span className="mb-0.5 block text-[8px] uppercase tracking-[0.15em]" style={{ color: `rgba(244,183,64,${0.4 + g * 0.6})` }}>
+                <span className="mb-0.5 block text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: `rgba(244,183,64,${0.45 + g * 0.55})` }}>
                   {s}
                 </span>
-                <span style={DISPLAY} className="block max-w-[16ch] truncate text-[13px] font-semibold text-[#ece7f5]">
+                <span style={DISPLAY} className="block max-w-[16ch] truncate text-[14px] font-semibold text-[#f4ecff]">
                   {m.concept}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
