@@ -64,7 +64,10 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
   const [refinesLeft, setRefinesLeft] = useState(3);
   const [muted, setMuted] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [recall, setRecall] = useState<string | null>(null); // Gloam brings up an older memory it already holds — the moat
+  const [finale, setFinale] = useState<string | null>(null); // a memory just ROOTED → the cinematic
   const inFlight = useRef(false);
+  const turnN = useRef(0);
 
   const litCount = useMemo(() => Object.values(steady).filter((s) => s !== "shaky").length, [steady]);
   // the lantern brightens with the active memory's steadiness, and swells LIVE as you type — explaining = pushing light
@@ -77,6 +80,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
       inFlight.current = true;
       setActive(m);
       setReply(null);
+      setRecall(null);
       setInput("");
       setRefinesLeft(3);
       setErr(null);
@@ -120,6 +124,11 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
         setEmotion("eureka");
         if (!muted) resolve();
         void fetch("/api/dream/steady", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ concept: active.concept, steadiness: newLevel }) }).catch(() => {});
+        // the moat: now and then Gloam recalls ANOTHER idea it already holds deep, by name
+        turnN.current += 1;
+        const held = memories.filter((m) => m.conceptId !== active.conceptId && (steady[m.conceptId] === "deep" || steady[m.conceptId] === "rooted"));
+        setRecall(held.length && turnN.current % 2 === 0 ? held[turnN.current % held.length].concept : null);
+        if (newLevel === "rooted") setFinale(active.concept); // a memory just rooted → the cinematic
         setPhase("reacting");
       } else {
         if (outcome === "holding" && !muted) miss();
@@ -132,12 +141,14 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
     } finally {
       inFlight.current = false;
     }
-  }, [active, input, crooked, refinesLeft, muted, turn, steady]);
+  }, [active, input, crooked, refinesLeft, muted, turn, steady, memories]);
 
   const backToShelf = useCallback(() => {
     setPhase("shelf");
     setActive(null);
     setReply(null);
+    setRecall(null);
+    setFinale(null);
     setCrooked("");
     setEmotion("neutral");
   }, []);
@@ -194,7 +205,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
               {crooked}
             </motion.div>
           )}
-          {phase === "reacting" && reply && (
+          {phase === "reacting" && reply && !finale && (
             <motion.div
               key="reply"
               initial={{ opacity: 0, y: 10, scale: 0.96 }}
@@ -257,16 +268,23 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
           </motion.div>
         )}
 
-        {phase === "reacting" && (
-          <motion.button
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            onClick={backToShelf}
-            className="rounded-full px-6 py-2.5 text-[15px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03]"
-            style={{ background: "#f4b740" }}
-          >
-            {activeSteady === "rooted" ? "it's rooted now" : "another memory"}
-          </motion.button>
+        {phase === "reacting" && !finale && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center gap-3">
+            {/* the moat: Gloam recalls an older idea it already holds, by name */}
+            {recall && (
+              <p style={VOICE} className="max-w-[40ch] text-center text-[14px] text-[#b3a9d4]">
+                …that reminds me — the <span className="text-[var(--color-lantern)]">{recall}</span> one you taught me. still got it. steady as anything.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={backToShelf}
+              className="rounded-full px-6 py-2.5 text-[15px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03]"
+              style={{ background: "#f4b740" }}
+            >
+              {activeSteady === "rooted" ? "it's rooted now" : "another memory"}
+            </button>
+          </motion.div>
         )}
         {err && <p className="text-[13px] text-[#e7b4b4]">{err}</p>}
       </div>
@@ -308,6 +326,47 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
           </Link>
         </div>
       </div>
+
+      {/* the finale: a memory ROOTED — the whole dream floods with light. tap to go on. */}
+      <AnimatePresence>
+        {finale && (
+          <motion.button
+            type="button"
+            onClick={() => setFinale(null)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 px-6 text-center"
+          >
+            <motion.div
+              className="pointer-events-none absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={reduced ? { opacity: 0.6 } : { opacity: [0, 0.95, 0.72] }}
+              transition={{ duration: 1.1, ease: "easeOut" }}
+              style={{ background: "radial-gradient(60% 55% at 50% 52%, rgba(255,240,200,0.95), rgba(244,183,64,0.35) 45%, rgba(7,6,17,0.9) 80%)" }}
+            />
+            {!reduced && (
+              <motion.span
+                className="pointer-events-none absolute left-1/2 top-1/2 rounded-full border-2 border-[var(--color-lantern)]"
+                initial={{ width: 30, height: 30, x: "-50%", y: "-50%", opacity: 0.9 }}
+                animate={{ width: 1400, height: 1400, opacity: 0 }}
+                transition={{ duration: 1.2, ease: "easeOut" }}
+              />
+            )}
+            <motion.div
+              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.7, y: 20 }}
+              animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 240, damping: 16, delay: 0.25 }}
+              className="relative"
+            >
+              <div style={DISPLAY} className="text-[13px] uppercase tracking-[0.34em] text-[#8a6a20]">rooted</div>
+              <div style={DISPLAY} className="text-[40px] font-semibold text-[#3a2a08] [text-shadow:0_0_30px_rgba(255,240,200,0.9)]">{finale}</div>
+              <div style={VOICE} className="mt-2 text-[16px] text-[#5a4410]">this one&apos;s mine forever now. because of you.</div>
+              <div className="mt-5 text-[13px] text-[#8a6a20]">tap to go on</div>
+            </motion.div>
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
