@@ -324,6 +324,17 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
 
       {/* the memory shelf — your taught ideas, glowing by how steady they are */}
       <div className="relative z-10 mx-auto w-full max-w-[920px] px-6 pb-6 pt-2">
+        {memories.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-2 text-center">
+            <p style={VOICE} className="max-w-[42ch] text-[16px] text-[#d9cff2]">
+              i haven&apos;t learned anything from you yet. teach me an idea first — then i&apos;ll start dreaming about it.
+            </p>
+            <Link href="/me" className="rounded-full px-6 py-2.5 text-[15px] font-semibold text-[#20160a] transition-transform hover:scale-[1.03]" style={{ background: "#f4b740" }}>
+              go teach me something
+            </Link>
+          </div>
+        ) : (
+          <>
         <p className="mb-2 text-center text-[12px] text-[#8a7fb8]">{phase === "shelf" ? "pick a memory to steady" : "the memories you're raising"}</p>
         <div className="flex flex-wrap items-end justify-center gap-2.5">
           {memories.map((m) => {
@@ -357,6 +368,8 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
             );
           })}
         </div>
+          </>
+        )}
         <div className="mt-3 text-center">
           <Link href="/me" className="text-[13px] text-[#8a7fb8] underline-offset-4 hover:text-[#ece7f5] hover:underline">
             ← back

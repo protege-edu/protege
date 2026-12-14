@@ -40,6 +40,16 @@ CARD = (
     "ethereal fog, faint floating particles of light, delicate filigree of light, no objects, no horizon, " + STYLE
 )
 
+# A memory-lamp: a small painted paper lantern (echoing Gloam's own) that each taught idea becomes on the shelf.
+# One warm, glowing lantern, centred on a flat dark field so it can be cut out; the game brightens/dims it by steadiness.
+LAMP = (
+    "a single small round paper lantern with a dark metal cap and a short hook, glowing warm golden from within, "
+    "soft warm light spilling from its paper, floating gently, centered, front view, "
+    "hand-painted digital illustration, gouache and oil brushwork, soft painterly shading, rich texture, "
+    "Spiritfarer and Studio Ghibli style, masterpiece, highly detailed, no text, no watermark, no people, "
+    "isolated on a plain flat solid very dark indigo background"
+)
+
 OUT = os.environ.get("ART_OUT", os.path.expanduser(os.path.join("~", "ProtegeArt", "out")))
 
 
@@ -52,9 +62,11 @@ def gen(name, prompt, w, h, seeds):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", choices=["bg", "card"])
+    ap.add_argument("which", choices=["bg", "card", "lamp"])
     a = ap.parse_args()
     if a.which == "bg":
         gen("dream_bg", BG, 1344, 768, [101, 102, 103])
+    elif a.which == "lamp":
+        gen("lamp", LAMP, 768, 768, [301, 302, 303])
     else:
         gen("card_face", CARD, 768, 1024, [201, 202, 203])
