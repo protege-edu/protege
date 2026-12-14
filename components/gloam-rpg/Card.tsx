@@ -16,15 +16,19 @@ export function Card({ card, selected, dimmed, lock, onClick }: { card: CardT; s
       whileTap={onClick ? { scale: 0.98 } : undefined}
       animate={{ y: selected ? -16 : 0, opacity: dimmed ? 0.4 : 1 }}
       transition={{ type: "spring", stiffness: 320, damping: 24 }}
-      className="relative aspect-[3/4] w-[92px] shrink-0 overflow-hidden rounded-2xl border text-left sm:w-[108px]"
+      className="relative aspect-[3/4] w-[92px] shrink-0 overflow-hidden rounded-2xl border text-left [isolation:isolate] sm:w-[108px]"
       style={{
         borderColor: selected ? `rgb(${c})` : `rgb(${c} / 0.45)`,
-        background: `linear-gradient(160deg, rgb(${c} / 0.16), #0c0a1a 60%)`,
+        background: "#0c0a1a",
         boxShadow: selected ? `0 0 24px rgb(${c} / 0.55)` : `0 6px 18px rgb(0 0 0 / 0.4)`,
       }}
     >
+      {/* GPU-painted nebula card face, recoloured to this idea's element — the deck is painted, not flat */}
+      <div className="pointer-events-none absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/longdream/card-face.webp)" }} />
+      <div className="pointer-events-none absolute inset-0 mix-blend-color" style={{ background: `rgb(${c})`, opacity: 0.62 }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(to top, #0b0916 4%, rgb(11 9 22 / 0.15) 48%, transparent 72%)` }} />
       {/* the element's light bleeding from the top */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 0%, rgb(${c} / 0.5), transparent 70%)` }} />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 0%, rgb(${c} / 0.4), transparent 70%)` }} />
       {/* why it's locked, so the hand reads at a glance: resting (cooldown) vs out of breath */}
       {lock && (
         <div
