@@ -95,6 +95,12 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
   }, []);
 
   const litCount = useMemo(() => Object.values(steady).filter((s) => s !== "shaky").length, [steady]);
+  // how lit the whole dream is — the average brightness of EVERY memory you've raised (0..1). The valley and Gloam
+  // respond to this, so raising your collection visibly turns the dark dream into a glowing dawn. "Raise your Gloam."
+  const lightLevel = useMemo(() => {
+    const vals = Object.values(steady);
+    return vals.length ? vals.reduce((n, s) => n + GLOW[s], 0) / vals.length : 0;
+  }, [steady]);
   // the lantern brightens with the active memory's steadiness, and swells LIVE as you type — explaining = pushing light
   const activeSteady = active ? steady[active.conceptId] : "shaky";
   const brightness = Math.min(1, GLOW[activeSteady] + (phase === "teaching" ? Math.min(0.32, input.length / 130) : 0));
@@ -181,8 +187,26 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
 
   return (
     <div data-age-style="senior" style={BODY} className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#070611] text-[#ece7f5] select-none">
-      <img src="/art/senior/longdream/dream-bg.webp" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.6]" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/75" />
+      {/* the valley RESPONDS to how much you've raised: dark empty dream → a glowing golden dawn as memories light up */}
+      <motion.img
+        src="/art/senior/longdream/dream-bg.webp"
+        alt=""
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        animate={{ opacity: 0.5 + lightLevel * 0.42, filter: `brightness(${0.85 + lightLevel * 0.5}) saturate(${0.9 + lightLevel * 0.35})` }}
+        transition={{ type: "spring", stiffness: 55, damping: 20 }}
+      />
+      <motion.div
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/75"
+        animate={{ opacity: 1 - lightLevel * 0.55 }}
+        transition={{ type: "spring", stiffness: 55, damping: 20 }}
+      />
+      {/* the dawn your teaching brings in — a warm glow spreading from the horizon the more you've lit */}
+      <motion.div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: "radial-gradient(120% 72% at 50% 74%, rgba(255,216,142,0.6), rgba(244,183,64,0.2) 40%, transparent 68%)" }}
+        animate={{ opacity: lightLevel }}
+        transition={{ type: "spring", stiffness: 55, damping: 20 }}
+      />
       <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
         {MOTES.map((m, i) => (
           <motion.span
