@@ -730,7 +730,7 @@ main {
 /* the words' column: from the top of the screen to the bottom, the beat centred in it (never above it) */
 .beats {
   position: absolute;
-  left: var(--gut);
+  left: calc(var(--gut) + 1.8vw);
   top: 0;
   bottom: 0;
   width: min(560px, 46%);
