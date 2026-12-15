@@ -81,6 +81,8 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
   const [recall, setRecall] = useState<string | null>(null); // Gloam brings up an older memory it already holds — the moat
   const [finale, setFinale] = useState<string | null>(null); // a memory just ROOTED → the cinematic
   const [burstKey, setBurstKey] = useState(0); // bumps on every firm-up → a light-burst + flare around Gloam
+  const [levelUp, setLevelUp] = useState<{ id: number; name: string; color: string } | null>(null); // the rarity-up payoff
+  const levelId = useRef(0);
   const inFlight = useRef(false);
   const turnN = useRef(0);
 
@@ -112,6 +114,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
       setActive(m);
       setReply(null);
       setRecall(null);
+      setLevelUp(null);
       setInput("");
       setRefinesLeft(3);
       setErr(null);
@@ -154,6 +157,8 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
         setSteady((s) => ({ ...s, [active.conceptId]: newLevel }));
         setEmotion("eureka");
         setBurstKey((k) => k + 1); // JUICE: light bursts from Gloam
+        levelId.current += 1;
+        setLevelUp({ id: levelId.current, name: RARITY[newLevel].name, color: RARITY[newLevel].ring }); // the rarity-up banner
         if (!muted) resolve();
         void fetch("/api/dream/steady", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ concept: active.concept, steadiness: newLevel }) }).catch(() => {});
         // the moat: now and then Gloam recalls ANOTHER idea it already holds deep, by name
@@ -181,6 +186,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
     setReply(null);
     setRecall(null);
     setFinale(null);
+    setLevelUp(null);
     setCrooked("");
     setEmotion("neutral");
   }, []);
@@ -439,6 +445,33 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
           </Link>
         </div>
       </div>
+
+      {/* the payoff: every time you steady a memory a tier, its new RARITY slams in with a flare of its own colour */}
+      {levelUp && !finale && (
+        <div key={levelUp.id} className="pointer-events-none absolute inset-0 z-30 flex items-start justify-center pt-[11dvh]">
+          {!reduced && (
+            <motion.div
+              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 0.5, 0] }}
+              transition={{ duration: 0.9, ease: "easeOut" }}
+              style={{ background: `radial-gradient(60% 45% at 50% 42%, ${levelUp.color}, transparent 65%)` }}
+            />
+          )}
+          <motion.div
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.5, y: 26 }}
+            animate={reduced ? { opacity: [0, 1, 1, 0] } : { opacity: [0, 1, 1, 0], scale: [0.5, 1.22, 1.12, 1.05], y: [26, -6, -10, -44] }}
+            transition={{ duration: 1.6, times: [0, 0.2, 0.7, 1], ease: "easeOut" }}
+            className="relative text-center"
+            style={DISPLAY}
+          >
+            <div className="text-[12px] font-bold uppercase tracking-[0.36em] text-[#ece7f5]/70">steadied</div>
+            <div className="text-[48px] font-bold uppercase tracking-wide" style={{ color: levelUp.color, textShadow: `0 0 34px ${levelUp.color}, 0 2px 0 rgba(0,0,0,0.3)` }}>
+              {levelUp.name}
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {/* the finale: a memory ROOTED — the whole dream floods with light. tap to go on. */}
       <AnimatePresence>
