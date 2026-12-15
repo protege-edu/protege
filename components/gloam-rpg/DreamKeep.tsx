@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ding, resolve, miss, setMuted as setSfxMuted } from "@/components/codex/sound";
@@ -76,11 +76,23 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
   const [refinesLeft, setRefinesLeft] = useState(3);
   const [muted, setMuted] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Gloam shrinks on short screens so the shelf below never gets pushed off (set after mount: no hydration mismatch)
+  const [gloamH, setGloamH] = useState(150);
   const [recall, setRecall] = useState<string | null>(null); // Gloam brings up an older memory it already holds — the moat
   const [finale, setFinale] = useState<string | null>(null); // a memory just ROOTED → the cinematic
   const [burstKey, setBurstKey] = useState(0); // bumps on every firm-up → a light-burst + flare around Gloam
   const inFlight = useRef(false);
   const turnN = useRef(0);
+
+  useEffect(() => {
+    const update = () => setGloamH(window.innerHeight < 600 ? 112 : window.innerHeight < 720 ? 138 : 168);
+    const id = window.requestAnimationFrame(update); // in a callback, not the effect body (lint-safe + no SSR mismatch)
+    window.addEventListener("resize", update);
+    return () => {
+      window.cancelAnimationFrame(id);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   const litCount = useMemo(() => Object.values(steady).filter((s) => s !== "shaky").length, [steady]);
   // the lantern brightens with the active memory's steadiness, and swells LIVE as you type — explaining = pushing light
@@ -205,7 +217,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
       </div>
 
       {/* Gloam + its dream */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[720px] flex-1 flex-col items-center justify-center gap-4 px-6">
+      <div className="relative z-10 mx-auto flex w-full min-h-0 max-w-[720px] flex-1 flex-col items-center justify-center gap-3 px-6">
         <AnimatePresence mode="wait">
           {phase === "teaching" && crooked && !reply && (
             <motion.div
@@ -277,7 +289,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
               animate={{ scale: 1, filter: `drop-shadow(0 0 ${22 + brightness * 46}px rgba(244,183,64,${0.3 + brightness * 0.65}))` }}
               transition={{ type: "spring", stiffness: 240, damping: 12 }}
             >
-              <GloamSprite height={178} emotion={emotion} />
+              <GloamSprite height={gloamH} emotion={emotion} />
             </motion.div>
           </motion.div>
         </div>
@@ -329,8 +341,9 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
         {err && <p className="text-[13px] text-[#e7b4b4]">{err}</p>}
       </div>
 
-      {/* the memory shelf — your taught ideas, glowing by how steady they are */}
-      <div className="relative z-10 mx-auto w-full max-w-[920px] px-6 pb-6 pt-2">
+      {/* the memory shelf — a FIXED-HEIGHT horizontal strip pinned at the bottom: it scrolls sideways, so no matter
+          how many ideas you've taught or how short the screen, nothing ever gets cropped off below the fold. */}
+      <div className="relative z-10 w-full shrink-0 pt-1 pb-2">
         {memories.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-2 text-center">
             <p style={VOICE} className="max-w-[42ch] text-[16px] text-[#d9cff2]">
@@ -342,8 +355,9 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
           </div>
         ) : (
           <>
-        <p className="mb-2 text-center text-[12px] text-[#8a7fb8]">{phase === "shelf" ? `pick a memory to steady · ${memories.length}` : "the memories you're raising"}</p>
-        <div className="flex max-h-[42dvh] flex-wrap items-start justify-center gap-2.5 overflow-x-hidden overflow-y-auto px-2 py-1 [scrollbar-color:rgba(244,183,64,0.4)_transparent] [scrollbar-width:thin]">
+        <p className="mb-1.5 text-center text-[12px] text-[#8a7fb8]">{phase === "shelf" ? `pick a memory to steady · ${memories.length}` : "the memories you're raising"}</p>
+        <div className="w-full overflow-x-auto overflow-y-hidden pb-2 [scrollbar-color:rgba(244,183,64,0.45)_transparent] [scrollbar-width:thin]">
+        <div className="mx-auto flex w-fit items-end gap-2.5 px-6">
           {memories.map((m) => {
             const s = steady[m.conceptId];
             const g = GLOW[s];
@@ -392,9 +406,10 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
             );
           })}
         </div>
+        </div>
           </>
         )}
-        <div className="mt-3 text-center">
+        <div className="mt-1.5 text-center">
           <Link href="/me" className="text-[13px] text-[#8a7fb8] underline-offset-4 hover:text-[#ece7f5] hover:underline">
             ← back
           </Link>
