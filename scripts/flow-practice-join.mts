@@ -59,10 +59,14 @@ try {
   await p.keyboard.press("Enter");
   await p.waitForFunction(() => document.body.innerText.length > 0, null, { timeout: 5000 });
   await p.waitForTimeout(15000);
-  // 4. the teacher opens that student
-  const secret = String((await db.execute("select value from settings where key = 'cookie_secret'")).rows[0].value);
+  // 4. the teacher opens that student. The cookie is signed with secret() (APP_SECRET, else the DB fallback) and
+  //    carries "id:epoch" — matching lib/auth/cookies.ts + lib/teacher/auth.ts (updated when sessionEpoch landed).
+  const env = process.env.APP_SECRET?.trim();
+  const secret = env && env.length >= 32 ? env : String((await db.execute("select value from settings where key = 'cookie_secret'")).rows[0].value);
+  const epoch = String((await db.execute({ sql: "select session_epoch from teachers where id = ?", args: [teacher] })).rows[0]?.session_epoch ?? 0);
+  const value = `${teacher}:${epoch}`;
   const exp = String(Date.now() + 864e5);
-  const cookie = `protege_teacher=${teacher}.${exp}.${createHmac("sha256", secret).update(`protege_teacher:${teacher}.${exp}`).digest("hex")}`;
+  const cookie = `protege_teacher=${value}.${exp}.${createHmac("sha256", secret).update(`protege_teacher:${value}.${exp}`).digest("hex")}`;
   const r = await fetch(`${BASE}/api/teacher/classes/${CLS}/students/${kid}?lesson=${lesson.id}`, { headers: { cookie } });
   const data = (await r.json()) as { messages: { from: string; text: string }[] };
   const said = data.messages.filter((m) => m.from === "student").length;
