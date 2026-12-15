@@ -13,6 +13,13 @@ import { GloamSprite, type GloamEmotion } from "@/components/world/GloamSprite";
 type Steadiness = "shaky" | "steady" | "deep" | "rooted";
 const LADDER: Steadiness[] = ["shaky", "steady", "deep", "rooted"];
 const GLOW: Record<Steadiness, number> = { shaky: 0.14, steady: 0.4, deep: 0.68, rooted: 1 };
+// steadiness reads as a RARITY, so raising a memory feels like pulling a legendary — common → legendary (gold, ornate)
+const RARITY: Record<Steadiness, { name: string; ring: string; glow: string; tint: string; width: number }> = {
+  shaky: { name: "common", ring: "rgba(150,160,185,0.55)", glow: "rgba(150,160,185,0.22)", tint: "rgba(44,48,66,0.55)", width: 2 },
+  steady: { name: "uncommon", ring: "rgba(120,205,225,0.82)", glow: "rgba(120,205,225,0.5)", tint: "rgba(24,58,68,0.52)", width: 2 },
+  deep: { name: "rare", ring: "rgba(188,142,246,0.9)", glow: "rgba(188,142,246,0.6)", tint: "rgba(52,34,86,0.55)", width: 2.5 },
+  rooted: { name: "legendary", ring: "rgba(248,205,105,1)", glow: "rgba(244,183,64,0.9)", tint: "rgba(74,54,18,0.5)", width: 3 },
+};
 const next = (s: Steadiness): Steadiness => LADDER[Math.min(LADDER.length - 1, LADDER.indexOf(s) + 1)];
 
 export interface Memory {
@@ -200,7 +207,7 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
       {/* Gloam + its dream */}
       <div className="relative z-10 mx-auto flex w-full max-w-[720px] flex-1 flex-col items-center justify-center gap-4 px-6">
         <AnimatePresence mode="wait">
-          {phase === "teaching" && crooked && (
+          {phase === "teaching" && crooked && !reply && (
             <motion.div
               key="crooked"
               initial={{ opacity: 0, y: 16, scale: 0.82, rotate: -1.5 }}
@@ -213,9 +220,9 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
               {crooked}
             </motion.div>
           )}
-          {phase === "reacting" && reply && !finale && (
+          {(phase === "teaching" || phase === "reacting") && reply && !finale && (
             <motion.div
-              key="reply"
+              key={`reply-${reply.text.slice(0, 24)}`}
               initial={{ opacity: 0, y: 14, scale: 0.82 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
@@ -335,11 +342,12 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
           </div>
         ) : (
           <>
-        <p className="mb-2 text-center text-[12px] text-[#8a7fb8]">{phase === "shelf" ? "pick a memory to steady" : "the memories you're raising"}</p>
-        <div className="flex flex-wrap items-end justify-center gap-2.5">
+        <p className="mb-2 text-center text-[12px] text-[#8a7fb8]">{phase === "shelf" ? `pick a memory to steady · ${memories.length}` : "the memories you're raising"}</p>
+        <div className="flex max-h-[42dvh] flex-wrap items-start justify-center gap-2.5 overflow-x-hidden overflow-y-auto px-2 py-1 [scrollbar-color:rgba(244,183,64,0.4)_transparent] [scrollbar-width:thin]">
           {memories.map((m) => {
             const s = steady[m.conceptId];
             const g = GLOW[s];
+            const r = RARITY[s];
             const isActive = active?.conceptId === m.conceptId;
             return (
               <motion.button
@@ -347,28 +355,37 @@ export function DreamKeep({ memories, turn = realTurn }: { memories: Memory[]; t
                 type="button"
                 disabled={phase !== "shelf"}
                 onClick={() => pick(m)}
-                whileHover={phase === "shelf" ? { y: -5, scale: 1.06 } : undefined}
+                whileHover={phase === "shelf" ? { y: -6, scale: 1.07 } : undefined}
                 whileTap={phase === "shelf" ? { scale: 0.97 } : undefined}
                 animate={{ y: isActive ? -6 : 0 }}
                 transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                className="group relative flex w-[104px] flex-col items-center rounded-[18px] border-2 px-2 pt-3 pb-2.5 text-center disabled:cursor-default"
+                className="group relative flex w-[112px] shrink-0 flex-col items-center overflow-hidden rounded-[18px] px-2 pt-3 pb-2.5 text-center disabled:cursor-default"
                 style={{
-                  borderColor: isActive ? "rgba(244,183,64,0.85)" : `rgba(188,158,240,${0.28 + g * 0.45})`,
-                  background: `linear-gradient(160deg, rgba(244,183,64,${0.08 + g * 0.22}), rgb(14 11 30 / 0.72))`,
-                  boxShadow: `0 6px 16px rgb(0 0 0 / 0.4), 0 0 ${8 + g * 30}px rgba(244,183,64,${g * 0.6})`,
+                  border: `${r.width}px solid ${isActive ? "rgba(244,183,64,0.95)" : r.ring}`,
+                  background: `linear-gradient(160deg, ${r.tint}, rgb(10 8 20 / 0.85))`,
+                  boxShadow: `0 6px 18px rgb(0 0 0 / 0.45), 0 0 ${10 + g * 32}px ${r.glow}${s === "rooted" ? ", inset 0 0 18px rgba(244,183,64,0.3)" : ""}`,
                 }}
               >
-                {/* the memory as a painted lantern — dim when shaky, a full warm glow when rooted */}
+                {/* legendary memories catch a slow moving sheen */}
+                {s === "rooted" && !reduced && (
+                  <motion.span
+                    className="pointer-events-none absolute inset-0"
+                    style={{ background: "linear-gradient(115deg, transparent 38%, rgba(255,236,172,0.4) 50%, transparent 62%)" }}
+                    animate={{ x: ["-130%", "130%"] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut", repeatDelay: 1.6 }}
+                  />
+                )}
+                {/* the memory as a painted lantern — dim when common, a full warm glow when legendary */}
                 <img
                   src="/art/senior/longdream/lamp.webp"
                   alt=""
-                  className="pointer-events-none h-[58px] w-auto object-contain"
+                  className="pointer-events-none relative h-[58px] w-auto object-contain"
                   style={{ filter: `brightness(${0.42 + g * 0.72}) saturate(${0.3 + g * 0.8}) drop-shadow(0 0 ${g * 14}px rgba(244,183,64,${g * 0.95}))`, opacity: 0.5 + g * 0.5 }}
                 />
-                <span className="mt-1 block text-[8px] font-bold uppercase tracking-[0.18em]" style={{ color: `rgba(244,183,64,${0.45 + g * 0.55})` }}>
-                  {s}
+                <span className="relative mt-1 block text-[8px] font-bold uppercase tracking-[0.2em]" style={{ color: r.ring }}>
+                  {r.name}
                 </span>
-                <span style={DISPLAY} className="block max-w-[13ch] truncate text-[13px] font-semibold text-[#f4ecff]">
+                <span style={DISPLAY} className="relative block max-w-[13ch] truncate text-[13px] font-semibold text-[#f4ecff]">
                   {m.concept}
                 </span>
               </motion.button>
