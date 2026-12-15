@@ -116,7 +116,7 @@ export function Dart() {
   const share = useCallback(async () => {
     if (!result) return;
     try {
-      await navigator.clipboard.writeText(`DART · ${result.distance}m through the dark. beat it: protege-edu.vercel.app`);
+      await navigator.clipboard.writeText(`DART · ${result.distance}m through the dark. beat it: protegedu.com`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {

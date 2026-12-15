@@ -10,9 +10,9 @@ candle lights up, and when it gets everything, the whole valley glows.
 - **Private by design:** nicknames, never real names. A student's nickname is never sent to the AI.
 - **For every grade, K–12**, in English and French, with ways to play for every student.
 
-**Teachers:** [protege-edu.vercel.app/teacher](https://protege-edu.vercel.app/teacher).
-**Students:** protege-edu.vercel.app/j/ followed by the class code (like protege-edu.vercel.app/j/GLOW-42).
-The [guide](https://protege-edu.vercel.app/guide.html) explains it all.
+**Teachers:** [protegedu.com/teacher](https://protegedu.com/teacher).
+**Students:** protegedu.com/j/ followed by the class code (like protegedu.com/j/GLOW-42).
+The [guide](https://protegedu.com/guide.html) explains it all.
 
 ![Gloam, holding its unlit lantern, explains its wrong theory of the seasons. A text box below says "Explain it to Gloam…"](site/img/teach.webp)
 
@@ -20,14 +20,14 @@ The [guide](https://protege-edu.vercel.app/guide.html) explains it all.
 
 ## For teachers
 
-1. **Make your account** at [protege-edu.vercel.app/teacher](https://protege-edu.vercel.app/teacher) with your
+1. **Make your account** at [protegedu.com/teacher](https://protegedu.com/teacher) with your
    school's **staff code**. Ask your principal, or a teacher at your school who uses Protégé. Save your
    recovery code.
 2. **Make a class** and give it lessons: upload your notes (PDF, PowerPoint, Word or pasted text, one topic
    or a whole unit) or use the built-in one. Your file is read in your own browser and never uploaded. Review
    each lesson Gloam drafts, approve it, and give it to the class.
-3. **Press Show the code.** Students go to **protege-edu.vercel.app/j/** followed by the class code (like
-   protege-edu.vercel.app/j/GLOW-42), or scan the QR code. Or post the link from **Copy link for students** in Google
+3. **Press Show the code.** Students go to **protegedu.com/j/** followed by the class code (like
+   protegedu.com/j/GLOW-42), or scan the QR code. Or post the link from **Copy link for students** in Google
    Classroom once.
 4. **Ask each student to tell you their nickname** the first time. Protégé never stores real names.
 
@@ -275,7 +275,7 @@ sign-up becomes the owner. Never run `next build` beside `next dev` (they share 
 
 ### The website
 
-The website lives at the same address as the app: https://protege-edu.vercel.app is its home page, `/j` is
+The website lives at the same address as the app: https://protegedu.com is its home page, `/j` is
 where students type the class code, and `/teacher`, `/join` and `/practice` are the app. `npm run site` builds
 it from `site/` and `docs/board/` into `public/` (git ignores those files), and `npm run dev` and the Vercel
 build run it first, so it's rebuilt on every push. `next.config.ts` gives `/`, `/fr`, `/j` and `/fr/j` their
@@ -341,7 +341,7 @@ version.
   key is wrong (check Vercel's Logs for `[ai]`). Students press Try again; nothing is lost.
 - **Gloam says it's closed for the day:** a daily limit was reached. It resets at midnight (Toronto time), or
   the owner can raise it.
-- **A school network blocks the app:** ask the school's IT to allow `protege-edu.vercel.app`.
+- **A school network blocks the app:** ask the school's IT to allow `protegedu.com`.
 - **Forgot the setup code:** it's in Vercel's Logs, printed until the first account exists.
 - **A teacher lost their password and recovery code:** the owner makes them a new recovery code on the Owner
   page.

@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "description": "Students teach Gloam, a confused, funny companion, and learn by explaining. Online, for every grade.",
-  "homepage": "https://protege-edu.vercel.app",
+  "homepage": "https://protegedu.com",
   "repository": "github:protege-edu/protege",
   "bugs": "https://github.com/protege-edu/protege/issues",
   "scripts": {

@@ -1,15 +1,15 @@
 # Bien démarrer avec Protégé
 
 Protégé est un site Web : rien à télécharger ni à installer. Le personnel enseignant l'utilise à
-[protege-edu.vercel.app/teacher](https://protege-edu.vercel.app/teacher). Les élèves se joignent à
-**protege-edu.vercel.app/fr/j**, sur n'importe quel Chromebook, ordinateur ou tablette.
+[protegedu.com/teacher](https://protegedu.com/teacher). Les élèves se joignent à
+**protegedu.com/fr/j**, sur n'importe quel Chromebook, ordinateur ou tablette.
 
 > Les écrans des élèves sont en français et en anglais. Les pages de l'enseignant sont en anglais pour l'instant :
 > ce guide nomme donc leurs boutons en anglais, en **gras**.
 
 <h2 id="sign-up">1. Inscrivez-vous avec le code du personnel de votre école</h2>
 
-Allez sur [protege-edu.vercel.app/teacher](https://protege-edu.vercel.app/teacher) et créez votre compte. Il
+Allez sur [protegedu.com/teacher](https://protegedu.com/teacher) et créez votre compte. Il
 vous faut le **code du personnel** de votre école. Demandez-le à votre direction, ou à un collègue de votre
 école qui utilise déjà Protégé : il le voit sous **Your school**, sur sa page d'enseignant.
 
@@ -45,7 +45,7 @@ Ou commencez avec la leçon intégrée, « Pourquoi y a-t-il des saisons? »
 <h2 id="in-class">4. En classe</h2>
 
 1. Sur la page de votre classe, appuyez sur **Show the code** et projetez-le.
-2. Les élèves vont sur **protege-edu.vercel.app/fr/j/** suivi du code, comme **protege-edu.vercel.app/fr/j/GLOW-42**,
+2. Les élèves vont sur **protegedu.com/fr/j/** suivi du code, comme **protegedu.com/fr/j/GLOW-42**,
    et c'est parti. C'est le même lien toute l'année : épinglez-le dans Google Classroom (**Copy link for students**
    le copie). Les téléphones et tablettes peuvent balayer le code QR. Aller sur /fr/j tout court fonctionne aussi :
    la page demande le code.
@@ -62,7 +62,7 @@ Ou commencez avec la leçon intégrée, « Pourquoi y a-t-il des saisons? »
 
 Le premier compte créé dans Protégé est celui du **propriétaire** : la personne qui le gère. Le propriétaire a
 une **page du propriétaire** (**Owner page**,
-[protege-edu.vercel.app/teacher/owner](https://protege-edu.vercel.app/teacher/owner)).
+[protegedu.com/teacher/owner](https://protegedu.com/teacher/owner)).
 
 - **Ajouter une école** : tapez son nom et appuyez sur **Add school**. Protégé lui donne un code du personnel.
   Cochez **I teach here too** si c'est votre école.

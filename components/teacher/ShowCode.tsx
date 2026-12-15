@@ -15,7 +15,7 @@ export interface RosterEntry {
 
 /**
  * "Show the code": made for the classroom projector, readable from the back row.
- * Students go to Protégé's /j/ followed by the class code (protege-edu.vercel.app/j/HAZE-40), which takes them
+ * Students go to Protégé's /j/ followed by the class code (protegedu.com/j/HAZE-40), which takes them
  * straight into joining. The QR code and the copied link are that same short link.
  * Nicknames pop in as students join, so the class watches itself arrive (ask them to tell you theirs).
  * The QR is drawn right here (the qrcode package), nothing is sent anywhere.
@@ -146,7 +146,7 @@ function QrCard({ svg }: { svg: string }) {
 
 /**
  * A long address wraps only after a dash or its first dot, and keeps the rest together
- * ("protege-edu." then "vercel.app/j/", never "vercel.a" then "pp/j/")
+ * ("protegedu." then "com/j/", never "proteg" then "edu.com/j/")
  */
 function breakable(text: string) {
   const dot = text.indexOf(".");
