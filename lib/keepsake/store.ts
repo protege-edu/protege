@@ -55,12 +55,16 @@ export function softenStale(steadiness: Keepsake["steadiness"], lastTended: numb
   return STEADY_LADDER[Math.max(0, STEADY_LADDER.indexOf(steadiness) - 1)];
 }
 
-/** Raise a memory's steadiness in Gloam's dream (The Long Dream). No-op if the idea isn't on the cord. */
+/** Raise a memory's steadiness in Gloam's dream (The Long Dream). UPSERTS: a taught idea that isn't a keepsake yet
+ *  gets one, so re-steadying any idea you taught persists (the dream is sourced from taught ideas, not just keepsakes). */
 export async function tendKeepsake(studentId: string, concept: string, steadiness: NonNullable<Keepsake["steadiness"]>): Promise<void> {
   const have = await keepsakesOf(studentId);
   const i = have.findIndex((k) => k.concept.toLowerCase() === concept.toLowerCase());
-  if (i < 0) return;
-  const keepsakes = have.map((k, j) => (j === i ? { ...k, steadiness, lastTended: Date.now() } : k));
+  const tended = Date.now();
+  const keepsakes =
+    i >= 0
+      ? have.map((k, j) => (j === i ? { ...k, steadiness, lastTended: tended } : k))
+      : [...have, { concept, seed: keepsakeSeed(concept), won: "clear" as WonHow, steadiness, lastTended: tended }];
   const now = new Date();
   await db.insert(gloams).values({ studentId, keepsakes, updatedAt: now }).onConflictDoUpdate({ target: gloams.studentId, set: { keepsakes, updatedAt: now } }).run();
 }

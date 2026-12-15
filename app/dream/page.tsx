@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DreamKeep, type Memory } from "@/components/gloam-rpg/DreamKeep";
-import { keepsakesOf, softenStale } from "@/lib/keepsake/store";
+import { softenStale } from "@/lib/keepsake/store";
+import { dreamMemoriesOf } from "@/lib/student/home";
 import { currentStudent } from "@/lib/student/auth";
 
 export const metadata: Metadata = { title: "The Long Dream · Protégé" };
@@ -23,8 +24,8 @@ async function Dream() {
   await connection();
   const me = await currentStudent();
   if (!me) redirect("/join");
-  const memories: Memory[] = (await keepsakesOf(me.id)).map((k) => ({
-    conceptId: k.concept,
+  const memories: Memory[] = (await dreamMemoriesOf(me.id)).map((k) => ({
+    conceptId: k.conceptId,
     concept: k.concept,
     seed: k.seed,
     steadiness: softenStale(k.steadiness, k.lastTended),

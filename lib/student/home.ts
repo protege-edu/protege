@@ -8,6 +8,7 @@ import type { AccessPatch } from "@/lib/access/settings";
 import { TRICKS, type TrickName } from "@/lib/gloam-rig/brain";
 import { classLessonList } from "@/lib/teacher/classes";
 import { getApprovedLesson } from "@/lib/teacher/lessons";
+import { keepsakeSeed, keepsakesOf, type Keepsake } from "@/lib/keepsake/store";
 import { stashOf, type StashState } from "./stash";
 import { studentAccessParts } from "./access";
 
@@ -101,6 +102,43 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
     journal,
     access: await studentAccessParts(studentId),
   };
+}
+
+export interface DreamMemory {
+  conceptId: string;
+  concept: string;
+  seed: number;
+  steadiness?: Keepsake["steadiness"];
+  lastTended?: number;
+}
+
+/**
+ * Every idea this student has actually TAUGHT Gloam (understanding level 3 — a lit candle), as dream memories.
+ * This is the source for The Long Dream (/dream): the dream is about what you taught, so it must use the taught
+ * concepts, NOT the narrower "keepsake" set (which is only forged for ideas won perfectly). Steadiness carries over
+ * from the matching keepsake if the student has re-steadied it in the dream before; otherwise it starts fresh.
+ */
+export async function dreamMemoriesOf(studentId: string): Promise<DreamMemory[]> {
+  const sessions = await db.select().from(teachSessions).where(eq(teachSessions.studentId, studentId)).orderBy(desc(teachSessions.updatedAt)).all();
+  const ids = [...new Set(sessions.map((x) => x.lessonId))];
+  const found = new Map(await Promise.all(ids.map(async (id) => [id, await getApprovedLesson(id)] as const)));
+  const keeps = await keepsakesOf(studentId);
+  const byName = new Map(keeps.map((k) => [k.concept.toLowerCase(), k]));
+  const seen = new Set<string>();
+  const out: DreamMemory[] = [];
+  for (const x of sessions) {
+    const lesson = found.get(x.lessonId);
+    if (!lesson) continue;
+    for (const cc of lesson.concepts) {
+      if (x.understanding?.[cc.id] !== 3) continue; // only ideas they actually taught (lit candle)
+      const key = cc.name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const k = byName.get(key);
+      out.push({ conceptId: cc.id, concept: cc.name, seed: k?.seed ?? keepsakeSeed(cc.id), steadiness: k?.steadiness, lastTended: k?.lastTended });
+    }
+  }
+  return out;
 }
 
 /** Is this lesson one the student's class was given? */
