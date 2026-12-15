@@ -155,7 +155,7 @@ export function StudentHome({ home }: { home: Home }) {
 
       {/* a soft top scrim so content scrolling up vanishes UNDER the header instead of colliding with the wordmark */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 bg-[linear-gradient(180deg,rgb(var(--t-scrim)/0.97)_0%,rgb(var(--t-scrim)/0.92)_44%,rgb(var(--t-scrim)/0.5)_66%,transparent_100%)]" />
-      <header ref={header} className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 px-5 py-3 pl-7 min-[56rem]:px-[5vw] min-[56rem]:pl-[6.5vw]">
+      <header ref={header} className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 px-5 py-3 min-[56rem]:px-[5vw]">
         <span className="text-lg text-ink">
           <Wordmark tone={style.look.tone} mark={false} />
         </span>
@@ -167,7 +167,7 @@ export function StudentHome({ home }: { home: Home }) {
         </span>
       </header>
 
-      <main className="relative flex h-full flex-col justify-end-safe overflow-y-auto scroll-pt-24 px-5 pt-24 pb-8 pl-7 max-[56rem]:absolute max-[56rem]:inset-x-0 max-[56rem]:top-[max(40dvh,calc(var(--head)+12rem))] max-[56rem]:bottom-0 max-[56rem]:h-auto max-[56rem]:pt-2 min-[56rem]:w-[min(620px,52vw)] min-[56rem]:justify-center-safe min-[56rem]:px-[5vw] min-[56rem]:pb-0 min-[56rem]:pl-[6.5vw]"
+      <main className="relative flex h-full flex-col justify-end-safe overflow-y-auto scroll-pt-24 px-5 pt-24 pb-8 max-[56rem]:absolute max-[56rem]:inset-x-0 max-[56rem]:top-[max(40dvh,calc(var(--head)+12rem))] max-[56rem]:bottom-0 max-[56rem]:h-auto max-[56rem]:pt-2 min-[56rem]:w-[min(620px,52vw)] min-[56rem]:justify-center-safe min-[56rem]:px-[5vw] min-[56rem]:pb-0"
         // (narrow screens: the scrolling box starts under the header, Gloam's hello and Gloam)
         style={{ ["--head" as string]: `${headerH}px` }}
       >
