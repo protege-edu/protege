@@ -5,7 +5,7 @@ teacher computers. There are two ways a board can use it.
 
 | | The shared service | The board's own copy |
 |---|---|---|
-| Address | https://protege-edu.vercel.app | An address the board chooses |
+| Address | https://protegedu.com | An address the board chooses |
 | Who runs it | The Protégé project **[Operator to complete: legal name and contact of whoever operates the shared service]** | The board's IT department |
 | Hosting, database, AI | Vercel, Turso and Anthropic accounts held by the operator | Accounts the board holds, with providers and regions it chooses |
 | Data location | Canada: the database and app are in Canada. Gloam's AI (Claude) is in the US — see below | Wherever the board's providers run it |
@@ -96,8 +96,8 @@ sent to Claude.
 
 ## Students reaching it
 
-- Students go to protege-edu.vercel.app/j/ followed by the class code, like /j/GLOW-42 (or scan the QR code the teacher shows).
-- The school network must allow **protege-edu.vercel.app** (or the board's own address), and
+- Students go to protegedu.com/j/ followed by the class code, like /j/GLOW-42 (or scan the QR code the teacher shows).
+- The school network must allow **protegedu.com** (or the board's own address), and
   **accounts.google.com** only if Google sign-in is used.
 - Nothing else is needed on the network: no ports to open, no tunnels, no devices that must see each other.
 

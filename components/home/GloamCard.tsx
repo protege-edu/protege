@@ -11,7 +11,7 @@ import { InkButton } from "@/components/ui/InkButton";
 /**
  * The "My Gloam" card: a shareable portrait of your Gloam and what you made it. On a phone it shares straight to
  * wherever a kid shares things (so one friend brings another); on a laptop it saves a PNG. The one thing that
- * leaves the app — so it carries protege-edu.vercel.app, where a friend gets their own.
+ * leaves the app — so it carries protegedu.com, where a friend gets their own.
  */
 export function GloamCard({ style, home, taught, onClose }: { style: AgeStyle; home: StudentHome; taught: number; onClose: () => void }) {
   const t = style.copy.home;
@@ -47,7 +47,7 @@ export function GloamCard({ style, home, taught, onClose }: { style: AgeStyle; h
         callsMeLabel: t.cardCallsMe,
         taughtLabel: t.cardTaught,
         ideas: keepsakeIdeas.length ? keepsakeIdeas : journalIdeas,
-        url: "protege-edu.vercel.app",
+        url: "protegedu.com",
         tone: style.look.tone,
         fonts: { display, body },
       };

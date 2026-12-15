@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  // a class's own link: protege-edu.vercel.app/j/HAZE-40 goes straight to joining that class (any spelling of the
+  // a class's own link: protegedu.com/j/HAZE-40 goes straight to joining that class (any spelling of the
   // code works: the join page tidies it up, and tells them kindly if there's no such class)
   async redirects() {
     return [

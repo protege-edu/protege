@@ -158,7 +158,7 @@ ${bar}
         <img class="peeker" src="${up}img/gloam-curious.webp" alt="" width="220" height="276" loading="lazy">
         <div class="lid">
           <div class="lap-screen">
-            <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>protege-edu.vercel.app/teacher</span></div>
+            <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>protegedu.com/teacher</span></div>
             <div class="views">
               <div class="d-screen is-on" data-step="0">
                 <div class="notes"><p class="nhead">${t.desk.notesHead}</p><p class="typed" data-type="${t.desk.notes}">${t.desk.notes}</p></div>

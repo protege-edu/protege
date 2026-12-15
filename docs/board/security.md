@@ -6,7 +6,7 @@ can be checked in the public code; the file to look at is named.
 ## Architecture
 
 - **The app** (Next.js on Node) runs on **Vercel** (functions in Montreal, region `yul1`) at
-  https://protege-edu.vercel.app. The **database** is **Turso** (hosted libSQL/SQLite, in Canada). **Gloam's
+  https://protegedu.com. The **database** is **Turso** (hosted libSQL/SQLite, in Canada). **Gloam's
   AI** is **Claude Haiku 5.5**, called from the server through **Anthropic's API** (in the United States). The
   app and database are in Canada; the AI is in the US. See [hosting](hosting-for-boards.md).
 - **The public website** is static pages served by the app itself, at the same address. Its `/j` page

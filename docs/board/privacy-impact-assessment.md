@@ -24,7 +24,7 @@ It is not legal advice. The board's privacy officer and legal counsel decide whe
 | What it is | A classroom web app where students learn by **teaching** an AI companion, "Gloam", who is confused about the lesson. Students explain ideas in their own words; Gloam asks questions and slowly understands. Teachers see which ideas each student explained well and where they got stuck. |
 | Who uses it | Students in grades K–12, and their teachers |
 | Who makes it | Open-source software (GNU AGPL v3) |
-| Who runs it | **[Board to complete]**: the shared service at https://protege-edu.vercel.app, operated by **[Operator to complete: legal name and contact]**, or the board's own copy (see [hosting](hosting-for-boards.md)) |
+| Who runs it | **[Board to complete]**: the shared service at https://protegedu.com, operated by **[Operator to complete: legal name and contact]**, or the board's own copy (see [hosting](hosting-for-boards.md)) |
 | Service providers | **Vercel** (app hosting, Canada — Montreal), **Turso** (database, Canada — Montreal), **Anthropic** (Claude AI, USA); optionally **Google** (sign-in) |
 | Program owner / contact | **[Board to complete]** |
 | Legal authority to collect | **[Board to complete]**: typically the *Education Act* (duties of teachers and boards to deliver the curriculum and assess learning) and MFIPPA s. 28(2) (collection necessary to the proper administration of a lawfully authorized activity) |
