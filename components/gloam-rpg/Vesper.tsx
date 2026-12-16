@@ -208,7 +208,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
         <AnimatePresence mode="wait">
           {phase === "threat" && cur && (
             <motion.div key="threat-text" initial={reduced ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }} className="pointer-events-none z-20 shrink-0 px-6 pt-1 text-center">
-              <p className="mx-auto max-w-[60ch] text-balance text-[clamp(0.92rem,1.8vw,1.26rem)] leading-snug [font-family:var(--font-title)] text-[var(--color-mist)] [text-shadow:0_2px_16px_rgb(0_0_0/0.95)]">{cur.threat}</p>
+              <p className="mx-auto max-w-[56ch] text-balance text-[clamp(0.88rem,1.15vw,1.08rem)] leading-snug [font-family:var(--font-title)] text-[var(--color-mist)] [text-shadow:0_2px_16px_rgb(0_0_0/0.95)]">{cur.threat}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -253,7 +253,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
         <AnimatePresence mode="wait">
           {phase === "intro" && <IntroPanel key="intro" reduced={!!reduced} onBegin={() => void conjure([])} err={err} />}
           {(phase === "threat" || phase === "striking") && cur && (
-            <WieldPanel key="wield" deck={deck} wovenSet={wovenSet} menaceGlow={MENACE[menace].glow} picked={picked} onPick={pick} reasoning={reasoning} setReasoning={setReasoning} onWield={() => void wield()} rule={cur.rule} busy={phase === "striking"} reduced={!!reduced} err={err} />
+            <WieldPanel key="wield" deck={deck} wovenSet={wovenSet} menaceGlow={MENACE[menace].glow} picked={picked} onPick={pick} reasoning={reasoning} setReasoning={setReasoning} onWield={() => void wield()} busy={phase === "striking"} reduced={!!reduced} err={err} />
           )}
           {phase === "conjuring" && <ConjuringPanel key="conj" />}
           {phase === "aftermath" && result && <AftermathPanel key="after" result={result} onBanish={afterBanish} onRetry={retry} reduced={!!reduced} />}
@@ -343,7 +343,6 @@ function WieldPanel({
   reasoning,
   setReasoning,
   onWield,
-  rule,
   busy,
   reduced,
   err,
@@ -356,7 +355,6 @@ function WieldPanel({
   reasoning: string;
   setReasoning: (s: string) => void;
   onWield: () => void;
-  rule: string;
   busy: boolean;
   reduced: boolean;
   err: string;
@@ -365,10 +363,16 @@ function WieldPanel({
   const open = picked.length > 0;
   return (
     <motion.section initial={reduced ? false : { y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.5 }} className="border-t border-[var(--color-moss)]/60 bg-[rgb(10_15_12/0.72)] px-4 pb-4 pt-2.5 backdrop-blur-sm">
-      {/* Gloam's own frightened hint — in its voice. hidden once you're writing, to free the screen */}
-      {!open && <p className="mx-auto mb-2 max-w-[54ch] text-center text-[0.86rem] leading-snug text-[var(--color-lichen)] [font-family:var(--font-voice)]">“{rule}”</p>}
+      {/* THE ASK — in Gloam's voice, so the move is obvious without a tutorial. it changes as you pick. */}
+      <p className="mx-auto mb-2 max-w-[58ch] text-center text-[0.98rem] leading-snug text-[var(--color-mist)] [font-family:var(--font-voice)]">
+        {open
+          ? picked.length >= 2
+            ? "now — say how these two connect to break it, in your own words"
+            : "say how that breaks the dark… or tap another idea that works with it"
+          : "only the ideas you taught me can break this. tap the ones that fit →"}
+      </p>
 
-      {/* the hand: your taught ideas. the ones this nightmare is MADE of shimmer with its colour. */}
+      {/* the hand: your taught ideas. the ones this nightmare is MADE of shimmer with its colour (tap those first). */}
       <div className="mx-auto flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
         <div className="mx-auto flex w-fit gap-2 px-2">
           {deck.map((idea) => (
