@@ -4,8 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import { Gloam } from "@/components/gloam/Gloam";
-import type { GloamMood } from "@/components/gloam/poses";
+import { GloamSprite, type GloamEmotion } from "@/components/world/GloamSprite";
 import { InkButton } from "@/components/ui/InkButton";
 import { FilmGrain } from "@/components/ui/FilmGrain";
 import { connect as sfxConnect, flare, miss, resolve, setMuted, strike } from "@/components/codex/sound";
@@ -179,7 +178,8 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
 
   const menace = cur?.menace ?? "creeping";
   const dark = phase !== "intro" && phase !== "dawn";
-  const mood = moodOf(phase, result);
+  const emotion = emotionOf(phase, result);
+  const won = phase === "aftermath" && result?.outcome === "banished";
   // the lantern = Gloam's safety and your progress: it dims in the dark, grows as you clear the night, blazes on a win
   const brightness = phase === "dawn" ? 1 : result?.outcome === "banished" && phase === "aftermath" ? 1 : dark ? 0.16 + banished * 0.12 : 0.34;
 
@@ -216,14 +216,29 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
         {/* the nightmare looms and churns; Gloam stands in front of it, at the base, lantern up */}
         <div className="relative min-h-0 flex-1">
           <AnimatePresence>{dark && cur && <Nightmare key={cur.threat.slice(0, 24)} menace={menace} mode={nightmareMode(phase, result)} reduced={!!reduced} />}</AnimatePresence>
-          <div className="absolute inset-x-0 bottom-0 flex justify-center">
+          <div className="absolute inset-x-0 bottom-1 flex justify-center">
             {/* the banish burst: a ring of light thrown off Gloam's lantern as the dark breaks */}
-            {phase === "aftermath" && result?.outcome === "banished" && !reduced && (
-              <motion.span key={eurekaTick} aria-hidden className="pointer-events-none absolute bottom-[34%] left-1/2 h-20 w-20 rounded-full border-2 border-[var(--color-lantern)]" style={{ x: "-50%" }} initial={{ scale: 0.3, opacity: 0.9 }} animate={{ scale: 6, opacity: 0 }} transition={{ duration: 0.95, ease: "easeOut" }} />
+            {won && !reduced && (
+              <motion.span key={eurekaTick} aria-hidden className="pointer-events-none absolute bottom-[40%] left-1/2 h-20 w-20 rounded-full border-2 border-[var(--color-lantern)]" style={{ x: "-50%" }} initial={{ scale: 0.3, opacity: 0.9 }} animate={{ scale: 6, opacity: 0 }} transition={{ duration: 0.95, ease: "easeOut" }} />
             )}
-            <motion.div animate={reduced ? undefined : phase === "striking" ? { x: [0, -4, 4, -2, 0] } : {}} transition={{ duration: 0.4 }}>
-              <Gloam mood={mood} brightness={brightness} typingTick={reasoning.length} eurekaTick={eurekaTick} className="h-[clamp(132px,26vh,172px)] w-auto drop-shadow-[0_8px_30px_rgb(0_0_0/0.6)]" />
-            </motion.div>
+            <div className="relative flex flex-col items-center">
+              {/* the lantern's light = Gloam's safety: dim in the dark, blazing on a banish */}
+              <motion.div
+                aria-hidden
+                className="pointer-events-none absolute bottom-6 left-1/2 -z-10 h-[210px] w-[210px] -translate-x-1/2 rounded-full"
+                style={{ background: "radial-gradient(circle, rgb(244 183 64 / 0.55), transparent 66%)" }}
+                animate={reduced ? { opacity: brightness } : { opacity: won ? [0.6, 1, 0.85] : brightness, scale: won ? [1, 2.2, 1.6] : dark ? [0.8, 0.92, 0.8] : [1, 1.08, 1] }}
+                transition={{ duration: won ? 1.1 : 4.5, repeat: won ? 0 : Infinity, ease: "easeInOut" }}
+              />
+              <motion.div
+                key={won ? `hop-${eurekaTick}` : "idle"}
+                className="[filter:drop-shadow(0_8px_30px_rgb(0_0_0/0.6))]"
+                animate={reduced ? undefined : phase === "striking" ? { x: [0, -4, 4, -2, 0] } : won ? { y: [0, 8, -24, 0, -7, 0] } : { y: [0, -5, 0] }}
+                transition={phase === "striking" ? { duration: 0.4 } : won ? { duration: 1, ease: "easeOut" } : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
+              >
+                <GloamSprite height={154} emotion={emotion} walking={phase === "striking"} />
+              </motion.div>
+            </div>
           </div>
         </div>
 
@@ -251,17 +266,15 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
   );
 }
 
-function moodOf(phase: Phase, result: Wielded | null): GloamMood {
-  if (phase === "intro") return "curious";
-  if (phase === "conjuring") return "asleep";
-  if (phase === "dawn") return "proud";
-  if (phase === "striking") return "thinking";
+function emotionOf(phase: Phase, result: Wielded | null): GloamEmotion {
+  if (phase === "dawn") return "eureka";
   if (phase === "aftermath" && result) {
     if (result.outcome === "banished") return "eureka";
-    if (result.outcome === "weakened") return "curious";
-    return "sheepish";
+    if (result.outcome === "weakened") return "neutral";
+    return "rattled";
   }
-  return "confused"; // in the nightmare
+  if (phase === "threat" || phase === "striking" || phase === "conjuring") return "rattled"; // cornered in the nightmare
+  return "neutral"; // intro
 }
 function nightmareMode(phase: Phase, result: Wielded | null): "alive" | "recoil" | "dissolve" {
   if (phase === "aftermath") return result?.outcome === "banished" ? "dissolve" : "recoil";
@@ -516,7 +529,9 @@ function EmptyDeck() {
     <main data-age-style="senior" className="relative flex h-dvh flex-col items-center justify-center overflow-hidden bg-[var(--color-soot)] px-6 text-center text-[var(--color-mist)] [font-family:var(--font-atkinson)]">
       <div aria-hidden className="absolute inset-0 bg-cover bg-center opacity-22" style={{ backgroundImage: "url(/art/senior/longdream/dream-bg.webp)", filter: "brightness(0.45)" }} />
       <div className="relative">
-        <Gloam mood="curious" brightness={0.3} className="mx-auto h-[150px] w-auto" />
+        <div className="mx-auto w-fit [filter:drop-shadow(0_8px_30px_rgb(0_0_0/0.6))]">
+          <GloamSprite height={150} emotion="neutral" />
+        </div>
         <h1 className="mt-4 [font-family:var(--font-title)] text-[clamp(1.6rem,5vw,2.4rem)] font-bold text-[var(--color-mist)]">nothing to dream yet</h1>
         <p className="mx-auto mt-2 max-w-[42ch] text-[0.96rem] leading-relaxed text-[var(--color-lichen)]">Gloam can only fight its nightmares with ideas you’ve taught it. go teach it something first — then come back when it sleeps.</p>
         <div className="mt-5 flex justify-center">
