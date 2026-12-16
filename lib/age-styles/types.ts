@@ -379,6 +379,10 @@ export interface AgeStyle {
     recapTitle: string;
     recapIntro: string;
     teachAgain: string;
+    /** VESPER: after a lesson the night falls — Gloam asks you to stay and defend what you taught (the voice line),
+     *  and the button into the dark. Signed-in students only; optional so only polished styles carry it. */
+    nightfallLine?: string;
+    nightfall?: string;
     backToTitle: string;
     offlineTitle: string;
     offlineBody: string;
