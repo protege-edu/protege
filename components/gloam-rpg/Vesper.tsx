@@ -217,11 +217,20 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
         <div className="relative min-h-0 flex-1">
           <AnimatePresence>{dark && cur && <Nightmare key={cur.threat.slice(0, 24)} menace={menace} mode={nightmareMode(phase, result)} reduced={!!reduced} />}</AnimatePresence>
           <div className="absolute inset-x-0 bottom-0 flex justify-center">
+            {/* the banish burst: a ring of light thrown off Gloam's lantern as the dark breaks */}
+            {phase === "aftermath" && result?.outcome === "banished" && !reduced && (
+              <motion.span key={eurekaTick} aria-hidden className="pointer-events-none absolute bottom-[34%] left-1/2 h-20 w-20 rounded-full border-2 border-[var(--color-lantern)]" style={{ x: "-50%" }} initial={{ scale: 0.3, opacity: 0.9 }} animate={{ scale: 6, opacity: 0 }} transition={{ duration: 0.95, ease: "easeOut" }} />
+            )}
             <motion.div animate={reduced ? undefined : phase === "striking" ? { x: [0, -4, 4, -2, 0] } : {}} transition={{ duration: 0.4 }}>
               <Gloam mood={mood} brightness={brightness} typingTick={reasoning.length} eurekaTick={eurekaTick} className="h-[clamp(132px,26vh,172px)] w-auto drop-shadow-[0_8px_30px_rgb(0_0_0/0.6)]" />
             </motion.div>
           </div>
         </div>
+
+        {/* a wash of warm light floods the dream the instant the dark breaks */}
+        {phase === "aftermath" && result?.outcome === "banished" && !reduced && (
+          <motion.div key={`flash-${eurekaTick}`} aria-hidden className="pointer-events-none absolute inset-0 z-30" style={{ mixBlendMode: "screen", background: "radial-gradient(60% 55% at 50% 72%, rgb(255 228 158 / 0.85), transparent 68%)" }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0.9, 0] }} transition={{ duration: 0.95, times: [0, 0.12, 1], ease: "easeOut" }} />
+        )}
       </div>
 
       {/* the panels: intro, the deck+wield, the aftermath, the dawn */}
@@ -390,16 +399,22 @@ function IdeaCard({ idea, woven, menaceGlow, picked, onPick, reduced }: { idea: 
   return (
     <motion.button
       onClick={onPick}
-      animate={reduced ? undefined : woven && !picked ? { boxShadow: [`0 0 0 1px ${menaceGlow}44`, `0 0 18px 2px ${menaceGlow}aa`, `0 0 0 1px ${menaceGlow}44`] } : {}}
+      animate={reduced ? undefined : woven && !picked ? { boxShadow: [`0 0 0 1px ${menaceGlow}44`, `0 0 20px 2px ${menaceGlow}bb`, `0 0 0 1px ${menaceGlow}44`] } : {}}
       transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-      style={{ borderColor: picked ? "var(--color-rosehip)" : woven ? menaceGlow : "var(--color-moss)" }}
-      className={`relative h-[88px] w-[116px] shrink-0 overflow-hidden rounded-[10px] border bg-[rgb(12_17_14/0.95)] p-2 text-left transition ${picked ? "-translate-y-2 shadow-[0_6px_18px_-4px_var(--color-rosehip-ink)] ring-2 ring-[var(--color-rosehip)]" : "hover:-translate-y-0.5"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]`}
+      style={{ borderColor: picked ? "var(--color-rosehip)" : woven ? menaceGlow : "rgb(60 78 64 / 0.9)" }}
+      className={`relative h-[92px] w-[124px] shrink-0 overflow-hidden rounded-[12px] border text-left transition-transform ${picked ? "-translate-y-2 shadow-[0_8px_22px_-5px_var(--color-rosehip-ink)] ring-2 ring-[var(--color-rosehip)]" : "hover:-translate-y-1"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]`}
     >
-      <div aria-hidden className="absolute inset-0 bg-cover bg-center opacity-20" style={{ backgroundImage: "url(/art/senior/longdream/card-face.webp)" }} />
-      {/* the idea's flame at the base: how well it's understood */}
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-10" style={{ background: `radial-gradient(120% 100% at 50% 130%, ${flame}55, transparent 62%)` }} />
-      <span className="relative line-clamp-3 text-[0.78rem] font-semibold leading-tight text-[var(--color-mist)]">{idea.concept}</span>
-      <span aria-hidden className="absolute bottom-1.5 right-2 h-2 w-2 rounded-full" style={{ background: flame, boxShadow: `0 0 7px ${flame}` }} />
+      {/* a lit lantern-pane: dark paper, painted face, a sheen from above */}
+      <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgb(30 39 32 / 0.97), rgb(8 12 10 / 0.99))" }} />
+      <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-35" style={{ backgroundImage: "url(/art/senior/longdream/card-face.webp)", mixBlendMode: "soft-light" }} />
+      <span aria-hidden className="absolute inset-x-0 top-0 h-7" style={{ background: "linear-gradient(180deg, rgb(255 246 226 / 0.13), transparent)" }} />
+      {/* the idea's flame at the base: how brightly it's understood */}
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-12" style={{ background: `radial-gradient(135% 100% at 50% 140%, ${flame}70, transparent 60%)` }} />
+      <span className="absolute inset-0 flex items-start p-2.5">
+        <span className="line-clamp-3 text-[0.8rem] font-semibold leading-[1.18] text-[var(--color-mist)]">{idea.concept}</span>
+      </span>
+      {/* the flame itself — the candle of understanding */}
+      <span aria-hidden className="absolute bottom-2 right-2.5 h-2.5 w-2.5 rounded-full" style={{ background: flame, boxShadow: `0 0 9px 1px ${flame}` }} />
     </motion.button>
   );
 }
