@@ -297,6 +297,7 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
               gloam={s.gloam}
               onKeepTalking={() => s.setPhase("teach")}
               onTeachAgain={s.startOver}
+              onNightfall={account === "student" ? () => router.push("/dream") : undefined}
               onTitle={toTitle}
               titleLabel={account === "student" ? style.copy.toMyGloam : undefined}
               wordsRef={wide ? undefined : wordsRef}

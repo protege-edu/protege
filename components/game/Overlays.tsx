@@ -311,6 +311,7 @@ export function EndingPanel({
   onTeachAgain,
   onTitle,
   onKeepTalking,
+  onNightfall,
   titleLabel,
   wordsRef,
 }: {
@@ -322,6 +323,8 @@ export function EndingPanel({
   onTeachAgain: () => void;
   onTitle: () => void;
   onKeepTalking: () => void;
+  /** VESPER: carry what you just taught into the night (signed-in students). Absent elsewhere. */
+  onNightfall?: () => void;
   titleLabel?: string;
   /** narrow screens: tells the game where the journal starts, so Gloam stands above it, lantern lit */
   wordsRef?: (el: HTMLElement | null) => (() => void) | undefined;
@@ -382,8 +385,19 @@ export function EndingPanel({
             </motion.div>
             {feats.length > 0 && <Feats style={style} feats={feats} delay={calm ? 0 : 1.2 + recap.length * 0.22} />}
           </div>
+          {/* VESPER: the night falls — Gloam asks you to stay and defend what you just taught */}
+          {onNightfall && style.copy.nightfall && (
+            <div className="border-t border-dashed border-line px-6 py-4 md:px-8">
+              <p className="voice text-sm text-ink" style={{ ["--casual" as string]: 1, ["--slant" as string]: -6 }}>
+                {style.copy.nightfallLine}
+              </p>
+              <InkButton className="mt-3" onClick={onNightfall}>
+                {style.copy.nightfall}
+              </InkButton>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2 border-t border-dashed border-line px-6 py-4 md:px-8">
-            <InkButton ref={first} onClick={onKeepTalking}>
+            <InkButton ref={first} variant={onNightfall ? "quiet" : "primary"} onClick={onKeepTalking}>
               {style.copy.resume}
             </InkButton>
             <InkButton variant="quiet" onClick={onTeachAgain}>
