@@ -41,8 +41,10 @@ const Conjure = z.object({
   woven: z.array(z.string().min(1).max(120)).min(1).max(3),
   // Gloam's scared, cryptic hint at what KIND of understanding breaks it — never the answer
   rule: z.string().min(1).max(240),
-  // how the threat should feel on screen
+  // how the threat should feel on screen (the palette/intensity the scene + sound take)
   menace: z.enum(["creeping", "looming", "ravenous"]),
+  // the DIRECTOR CUE: the shape the nightmare takes, so the live scene renders THIS dream, not a generic one
+  form: z.enum(["flood", "swarm", "spire", "maw", "maze", "veil"]),
 });
 
 // Gloam's reaction to HOW THE KID WIELDED their ideas against this exact nightmare.
@@ -75,6 +77,7 @@ function asleep(mode: "conjure" | "wield") {
       woven: [],
       rule: "come back when my head's clearer and the dark's awake again?",
       menace: "creeping",
+      form: "veil",
     });
   return Response.json({
     outcome: "weakened",
