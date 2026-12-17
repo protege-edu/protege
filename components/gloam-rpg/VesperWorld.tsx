@@ -4,6 +4,10 @@ import { useEffect, useRef } from "react";
 import type * as PixiNS from "pixi.js";
 import { useReducedMotion } from "motion/react";
 import { deviceBudget } from "@/lib/perf/device";
+import type { GloamActor } from "@/components/gloam/rig/GloamActor";
+import { loadActor } from "@/components/gloam/rig/load";
+import { seniorGloam } from "@/lib/age-styles/rigs/senior-gloam";
+import type { GloamMood } from "@/components/gloam/poses";
 
 /**
  * VESPER's world — the nightmare rendered from PAINTED art (FLUX, per `form`), not procedural gradients. The
@@ -35,9 +39,30 @@ function softTexture(PIXI: typeof PixiNS, size: number, stops: [number, string][
   return PIXI.Texture.from(c);
 }
 
-export function VesperWorld({ menace, form = "maze", className = "" }: { menace: string; form?: string; className?: string }) {
+export function VesperWorld({
+  menace,
+  form = "maze",
+  mood = "confused",
+  light = 0.2,
+  typingTick = 0,
+  eurekaTick = 0,
+  className = "",
+}: {
+  menace: string;
+  form?: string;
+  mood?: GloamMood;
+  light?: number;
+  typingTick?: number;
+  eurekaTick?: number;
+  className?: string;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+  // the ticker reads the LATEST props each frame (the effect below captures them once); updated every render
+  const live = useRef({ mood, light, typingTick, eurekaTick, reduced: !!reduced });
+  useEffect(() => {
+    live.current = { mood, light, typingTick, eurekaTick, reduced: !!reduced };
+  });
 
   useEffect(() => {
     const el = host.current;
@@ -152,10 +177,33 @@ export function VesperWorld({ menace, form = "maze", className = "" }: { menace:
       fitVig();
       a.stage.addChild(vig);
 
+      // ---- the REAL Gloam: the painted Pixi rig, standing IN the nightmare, driven live by the engine's mood ----
+      let actor: GloamActor | null = null;
+      const gloamPx = () => Math.min(320, Math.max(150, H() * 0.32));
+      const placeActor = () => {
+        if (!actor) return;
+        actor.setHeight(gloamPx());
+        actor.container.position.set(W() / 2, H() * 0.82);
+      };
+      try {
+        const built = await loadActor(PIXI, seniorGloam);
+        if (destroyed) built.container.destroy({ children: true });
+        else {
+          actor = built;
+          a.stage.addChildAt(actor.container, a.stage.getChildIndex(vig)); // in the world, under the vignette frame
+          placeActor();
+        }
+      } catch {
+        /* no rig available: the painted world + fog still carry the scene */
+      }
+
       // ---- life ----
       let t = 0;
       const tick = (tk: PixiNS.Ticker) => {
-        t += tk.deltaMS / 1000;
+        const dt = tk.deltaMS / 1000;
+        t += dt;
+        // the real Gloam animates every frame (breathing, blinking, reacting) — even under reduced motion (it goes calm)
+        if (actor) actor.update(dt, { mood: live.current.mood, typingTick: live.current.typingTick, eurekaTick: live.current.eurekaTick, light: live.current.light, at: { x: 0, y: 0 }, calm: live.current.reduced, talking: false, walk: 0, lookAt: null, waiting: true });
         if (reduced) return;
         if (bg) {
           // a slow breath into the hall (Ken Burns) so the painting feels alive, not a static image
@@ -186,6 +234,7 @@ export function VesperWorld({ menace, form = "maze", className = "" }: { menace:
         fitBg();
         drawWash();
         fitVig();
+        placeActor();
       });
       ro.observe(el);
       (a as unknown as { _ro?: ResizeObserver })._ro = ro;
