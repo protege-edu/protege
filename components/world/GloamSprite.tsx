@@ -92,6 +92,8 @@ export function GloamSprite({ height = 200, walking = false, emotion = "neutral"
           <circle cx={e[0]} cy={e[1] + 2} r={face.eyeR[1] * 0.5} fill={face.irisDark} />
           <circle cx={e[0] - 6} cy={e[1] - 4} r={4} fill="#fff" opacity={0.85} />
           <path d={`M ${e[0] - face.eyeR[0] - 2},${e[1] - 3} q ${face.eyeR[0]},${-face.eyeR[1] * E.lid} ${face.eyeR[0] * 2 + 4},0 l 0,-${face.eyeR[1]} l -${face.eyeR[0] * 2 + 4},0 Z`} fill={body.color} />
+          {/* a periodic blink — the single biggest "it's alive" cue (respects reduced motion) */}
+          <rect className="gblink" x={e[0] - face.eyeR[0] - 2} y={e[1] - face.eyeR[1] - 3} width={face.eyeR[0] * 2 + 4} height={face.eyeR[1] * 2 + 6} fill={body.color} />
           <line x1={e[0] - face.brow.length / 2} y1={e[1] - face.eyeR[1] - face.brow.above - E.brow} x2={e[0] + face.brow.length / 2} y2={e[1] - face.eyeR[1] - face.brow.above - E.brow - E.tilt} stroke={face.brow.color} strokeWidth={face.brow.thick} strokeLinecap="round" />
         </g>
       ))}
@@ -104,6 +106,9 @@ export function GloamSprite({ height = 200, walking = false, emotion = "neutral"
       <style>{`
         @keyframes gw-leg { 0%,100%{transform:rotate(-15deg)} 50%{transform:rotate(15deg)} }
         @keyframes gw-arm { 0%,100%{transform:rotate(9deg)} 50%{transform:rotate(-9deg)} }
+        .gblink { transform-box: fill-box; transform-origin: center top; animation: gblink 4.6s ease-in-out infinite; }
+        @keyframes gblink { 0%,93%,100%{transform:scaleY(0)} 96%{transform:scaleY(1)} }
+        @media (prefers-reduced-motion: reduce) { .gblink { animation: none } }
       `}</style>
     </svg>
   );
