@@ -33,7 +33,49 @@ function gradientTexture(PIXI: typeof PixiNS, h: number, top: string, bot: strin
   return PIXI.Texture.from(c);
 }
 
-export function VesperWorld({ menace, className = "" }: { menace: string; form?: string; className?: string }) {
+/** The AI-directed FORM: build the actual structure the nightmare took, so the world IS what the AI described.
+ *  Dark masses with lantern-lit edges, converging on the dread so you feel placed inside it. */
+function buildForm(PIXI: typeof PixiNS, form: string, glow: number, w: number, h: number, c: PixiNS.Container) {
+  const vpx = w / 2;
+  const vpy = h * 0.14;
+  const dark = 0x070510;
+  if (form === "maze") {
+    // a corridor: columns on both walls, larger near you, converging on the dread — you're INSIDE it
+    const rows = 7;
+    for (let i = rows; i >= 1; i--) {
+      const f = i / rows;
+      const y = vpy + (h * 1.02 - vpy) * f;
+      const gap = w * 0.54 * f;
+      const colW = 30 * f + 5;
+      const colH = h * 0.6 * f;
+      for (const side of [-1, 1]) {
+        const x = vpx + side * gap;
+        const g = new PIXI.Graphics();
+        g.rect(x - colW / 2, y - colH, colW, colH).fill({ color: dark, alpha: 0.9 });
+        g.rect(side < 0 ? x + colW / 2 - 3 : x - colW / 2, y - colH, 3, colH).fill({ color: glow, alpha: 0.28 * f + 0.1 });
+        c.addChild(g);
+      }
+    }
+  } else if (form === "spire") {
+    const g = new PIXI.Graphics();
+    g.poly([w / 2 - 84, h, w / 2 - 15, vpy + 28, w / 2 + 15, vpy + 28, w / 2 + 84, h]).fill({ color: dark, alpha: 0.92 });
+    g.rect(w / 2 - 2, vpy + 28, 4, h - vpy).fill({ color: glow, alpha: 0.18 });
+    c.addChild(g);
+  } else if (form === "flood") {
+    for (let i = 0; i < 5; i++) {
+      const g = new PIXI.Graphics();
+      const y = h * (0.52 + i * 0.1);
+      const pts: number[] = [0, h + 12];
+      for (let x = 0; x <= w; x += 34) pts.push(x, y + Math.sin(x * 0.025 + i * 1.3) * 9);
+      pts.push(w, h + 12);
+      g.poly(pts).fill({ color: i % 2 ? glow : 0x0a0818, alpha: i % 2 ? 0.22 : 0.6 });
+      c.addChild(g);
+    }
+  }
+  // swarm / maw / veil lean on the base atmosphere (embers, fog, the void-eye) — no hard structure
+}
+
+export function VesperWorld({ menace, form = "veil", className = "" }: { menace: string; form?: string; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
@@ -157,6 +199,15 @@ export function VesperWorld({ menace, className = "" }: { menace: string; form?:
       addSil(W() * 0.92, W() * 0.55, H() * 0.5, 0.45, 0.92);
       addSil(W() * 0.5, W() * 1.2, H() * 0.78, 0.15, 0.96);
 
+      // ---- the AI-directed FORM: the world becomes the specific nightmare it dreamed ----
+      const formC = new PIXI.Container();
+      scape.addChild(formC);
+      const buildFormNow = () => {
+        formC.removeChildren();
+        buildForm(PIXI, form, P.glow, W(), H(), formC);
+      };
+      buildFormNow();
+
       // ---- life ----
       let t = 0;
       const tick = (tk: PixiNS.Ticker) => {
@@ -186,6 +237,7 @@ export function VesperWorld({ menace, className = "" }: { menace: string; form?:
         shafts.x = W() * 0.5;
         mass.x = W() * 0.5;
         core.x = W() * 0.5;
+        buildFormNow();
       });
       ro.observe(el);
       (a as unknown as { _ro?: ResizeObserver })._ro = ro;
@@ -202,7 +254,7 @@ export function VesperWorld({ menace, className = "" }: { menace: string; form?:
         }
       }
     };
-  }, [menace, reduced]);
+  }, [menace, form, reduced]);
 
   return <div ref={host} aria-hidden className={`absolute inset-0 overflow-hidden ${className}`} />;
 }
