@@ -64,14 +64,17 @@ export function TravelQuip({ text, gloam, ceiling = 70 }: { text: string | null;
           data-near-gloam
           className="voice pointer-events-none absolute z-20 max-w-[30ch] -translate-x-1/2 text-center text-sm text-ink [text-shadow:0_1px_10px_rgb(var(--t-glow)/0.95)]"
           ref={measure}
-          // just above Gloam's head, growing upward; if there isn't room under the header, it overlaps Gloam a little instead
-          style={{ left: gloam.cx, top: Math.max(ceiling, gloam.top - 14 - h), ["--casual" as string]: 0.9, ["--slant" as string]: -6 }}
+          // sits clear ABOVE Gloam's head (the lantern pokes up, so give real room), growing upward; a soft tail
+          // below ties it to Gloam so it reads as its words, not random floating text
+          style={{ left: gloam.cx, top: Math.max(ceiling, gloam.top - 24 - h), ["--casual" as string]: 0.9, ["--slant" as string]: -6 }}
           initial={calm ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={calm ? undefined : { opacity: 0, y: -6, transition: { duration: 0.18 } }}
           transition={{ duration: 0.45, delay: calm ? 0 : 0.18 }}
         >
           {text}
+          {/* the tail: a soft wisp drifting down toward Gloam, so the line clearly belongs to it */}
+          <span aria-hidden className="absolute top-full left-1/2 mt-0.5 h-[18px] w-px -translate-x-1/2 bg-[linear-gradient(to_bottom,currentColor,transparent)] opacity-55" />
         </motion.p>
       )}
     </AnimatePresence>
