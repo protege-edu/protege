@@ -354,7 +354,7 @@ function WieldPanel({
                   disabled={busy}
                   autoFocus
                   placeholder={picked.length >= 2 ? "how do these ideas connect to break it? — your own words" : "how does this idea break the nightmare? — your own words"}
-                  className="h-full w-full resize-none rounded-[11px] border border-[var(--color-moss)] bg-[rgb(8_12_10/0.9)] px-3.5 py-2.5 text-[0.95rem] leading-snug text-[var(--color-mist)] placeholder:text-[var(--color-lichen)]/60 focus-visible:border-[var(--color-rosehip)] focus-visible:outline-none"
+                  className="h-full w-full resize-none rounded-[11px] border border-[var(--color-moss)]/70 bg-[rgb(8_12_10/0.5)] px-3.5 py-2.5 text-[0.95rem] leading-snug text-[var(--color-mist)] backdrop-blur-sm placeholder:text-[var(--color-lichen)]/60 focus-visible:border-[var(--color-rosehip)] focus-visible:outline-none"
                 />
               </label>
               <InkButton variant="primary" size="lg" onClick={onWield} disabled={!ready || busy} className="self-stretch">
