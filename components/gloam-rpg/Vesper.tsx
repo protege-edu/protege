@@ -198,6 +198,17 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
       )}
       <motion.div aria-hidden className="absolute inset-0" animate={{ background: dark ? `radial-gradient(130% 92% at 50% 6%, ${MENACE[menace].wash}, transparent 62%)` : "transparent" }} transition={{ duration: 1 }} />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(130%_110%_at_50%_122%,transparent_40%,rgb(6_10_8/0.9))]" />
+      {/* the banish payoff: the dark breaks into warm light and holds — the world is saved, not just a flicker */}
+      {won && (
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[6]"
+          style={{ mixBlendMode: "screen", background: "radial-gradient(95% 85% at 50% 52%, rgb(255 226 168 / 0.6), rgb(255 198 120 / 0.16) 48%, transparent 74%)" }}
+          initial={reduced ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.9, ease: "easeOut" }}
+        />
+      )}
 
       {/* top bar */}
       <header className="relative z-20 flex items-center justify-between px-5 py-3 text-sm">
