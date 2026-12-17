@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 import { GloamSprite, type GloamEmotion } from "@/components/world/GloamSprite";
 import { InkButton } from "@/components/ui/InkButton";
 import { FilmGrain } from "@/components/ui/FilmGrain";
+import { VesperWorld } from "./VesperWorld";
 import { connect as sfxConnect, flare, miss, resolve, setMuted, strike } from "@/components/codex/sound";
 
 /**
@@ -31,6 +32,7 @@ interface Conjured {
   woven: string[];
   rule: string;
   menace: Menace;
+  form?: string;
 }
 type Outcome = "banished" | "weakened" | "holds";
 interface Wielded {
@@ -186,7 +188,12 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
   return (
     <main data-age-style="senior" className="relative flex h-dvh flex-col overflow-hidden bg-[var(--color-soot)] text-[var(--color-mist)] [font-family:var(--font-atkinson)]">
       {/* the painted dreamscape, drowned in night; the menace tints the whole dream */}
-      <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/longdream/dream-bg.webp)", opacity: dark ? 0.3 : 0.66, filter: dark ? "brightness(0.42) saturate(0.7)" : "none", transition: "opacity 1.2s, filter 1.2s" }} />
+      {/* the nightmare is the PAINTED world (FLUX, per form) during the night; a calm valley at rest */}
+      {dark && cur ? (
+        <VesperWorld key={`${menace}-${cur.form ?? "maze"}`} menace={menace} form={cur.form ?? "maze"} />
+      ) : (
+        <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/longdream/dream-bg.webp)", opacity: 0.6 }} />
+      )}
       <motion.div aria-hidden className="absolute inset-0" animate={{ background: dark ? `radial-gradient(130% 92% at 50% 6%, ${MENACE[menace].wash}, transparent 62%)` : "transparent" }} transition={{ duration: 1 }} />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(130%_110%_at_50%_122%,transparent_40%,rgb(6_10_8/0.9))]" />
 
@@ -215,7 +222,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
 
         {/* the nightmare looms and churns; Gloam stands in front of it, at the base, lantern up */}
         <div className="relative min-h-0 flex-1">
-          <AnimatePresence>{dark && cur && <Nightmare key={cur.threat.slice(0, 24)} menace={menace} mode={nightmareMode(phase, result)} reduced={!!reduced} />}</AnimatePresence>
+          {/* the nightmare now lives in the painted VesperWorld backdrop (above); Gloam stands in it */}
           <div className="absolute inset-x-0 bottom-1 flex justify-center">
             {/* the banish burst: a ring of light thrown off Gloam's lantern as the dark breaks */}
             {won && !reduced && (
@@ -275,62 +282,6 @@ function emotionOf(phase: Phase, result: Wielded | null): GloamEmotion {
   }
   if (phase === "threat" || phase === "striking" || phase === "conjuring") return "rattled"; // cornered in the nightmare
   return "neutral"; // intro
-}
-function nightmareMode(phase: Phase, result: Wielded | null): "alive" | "recoil" | "dissolve" {
-  if (phase === "aftermath") return result?.outcome === "banished" ? "dissolve" : "recoil";
-  return "alive";
-}
-
-/* ---------- the nightmare: a luminous, churning dread that reaches for Gloam (blended to glow against the night) ---------- */
-function Nightmare({ menace, mode, reduced }: { menace: Menace; mode: "alive" | "recoil" | "dissolve"; reduced: boolean }) {
-  const p = MENACE[menace];
-  const fid = `nm-${menace}`;
-  const motes = Array.from({ length: 18 }, (_, i) => ({ x: 56 + ((i * 61) % 288), y: 36 + ((i * 43) % 190), r: 1.1 + ((i * 5) % 4) * 0.7, d: 3 + (i % 5) }));
-  const tendrils = ["M200,138 Q150,235 116,330", "M214,138 Q252,238 304,330", "M200,136 Q203,242 200,330", "M190,138 Q116,218 66,308", "M210,138 Q300,212 350,300"];
-  return (
-    <motion.svg
-      viewBox="0 0 400 330"
-      preserveAspectRatio="xMidYMid meet"
-      className="absolute inset-0 h-full w-full"
-      style={{ mixBlendMode: "screen" }}
-      initial={reduced ? false : { opacity: 0, scale: 0.9 }}
-      animate={{ opacity: mode === "dissolve" ? 0 : 1, scale: mode === "dissolve" ? 1.7 : mode === "recoil" ? 0.88 : 1, filter: mode === "recoil" ? "brightness(0.6)" : "brightness(1)" }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: mode === "dissolve" ? 1.1 : 0.8, ease: "easeOut" }}
-    >
-      <defs>
-        <radialGradient id={`${fid}-core`} cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stopColor={p.hot} stopOpacity="0.95" />
-          <stop offset="34%" stopColor={p.glow} stopOpacity="0.82" />
-          <stop offset="100%" stopColor={p.glow} stopOpacity="0" />
-        </radialGradient>
-        <filter id={`${fid}-turb`} x="-50%" y="-50%" width="200%" height="200%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.014 0.024" numOctaves={3} seed={p.seed} result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="68" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </defs>
-
-      {/* bright filaments reaching down toward Gloam */}
-      <motion.g filter={`url(#${fid}-turb)`} animate={reduced || mode !== "alive" ? undefined : { opacity: [0.5, 0.78, 0.5] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}>
-        {tendrils.map((d, i) => (
-          <path key={i} d={d} fill="none" stroke={p.glow} strokeOpacity={0.62} strokeWidth={3.4} strokeLinecap="round" />
-        ))}
-      </motion.g>
-
-      {/* the churning luminous mass — big, looming, pressing down */}
-      <motion.g filter={`url(#${fid}-turb)`} animate={reduced || mode !== "alive" ? undefined : { rotate: [-2.5, 2.5, -2.5], scale: [1, 1.05, 1] }} transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }} style={{ transformOrigin: "200px 118px" }}>
-        <ellipse cx={200} cy={116} rx={206} ry={142} fill={`url(#${fid}-core)`} />
-        <ellipse cx={150} cy={96} rx={92} ry={72} fill={p.glow} fillOpacity={0.5} />
-        <ellipse cx={258} cy={142} rx={80} ry={64} fill={p.glow} fillOpacity={0.45} />
-        <ellipse cx={200} cy={108} rx={56} ry={46} fill={p.hot} fillOpacity={0.62} />
-      </motion.g>
-
-      {/* embers rising out of the dread */}
-      {motes.map((m, i) => (
-        <motion.circle key={i} cx={m.x} cy={m.y} r={m.r} fill={p.hot} animate={reduced ? undefined : { y: [0, mode === "dissolve" ? -54 : 10, 0], opacity: mode === "dissolve" ? [0.85, 0] : [0.25, 0.8, 0.25] }} transition={{ duration: m.d, repeat: mode === "dissolve" ? 0 : Infinity, ease: "easeInOut" }} />
-      ))}
-    </motion.svg>
-  );
 }
 
 /* ---------- the deck + the wield ---------- */
