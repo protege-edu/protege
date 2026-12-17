@@ -313,7 +313,7 @@ function WieldPanel({
   const ready = picked.length > 0 && reasoning.trim().length > 2;
   const open = picked.length > 0;
   return (
-    <motion.section initial={reduced ? false : { y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.5 }} className="border-t border-[var(--color-moss)]/60 bg-[rgb(10_15_12/0.72)] px-4 pb-4 pt-2.5 backdrop-blur-sm">
+    <motion.section initial={reduced ? false : { y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.5 }} className="bg-[linear-gradient(to_top,rgb(4_6_5/0.95),rgb(4_6_5/0.55)_52%,transparent)] px-4 pb-4 pt-8">
       {/* THE ASK — in Gloam's voice, so the move is obvious without a tutorial. it changes as you pick. */}
       <p className="mx-auto mb-2 max-w-[58ch] text-center text-[0.98rem] leading-snug text-[var(--color-mist)] [font-family:var(--font-voice)]">
         {open
@@ -414,7 +414,7 @@ function ConjuringPanel() {
 function AftermathPanel({ result, onBanish, onRetry, reduced }: { result: Wielded; onBanish: () => void; onRetry: (keepPicks: boolean) => void; reduced: boolean }) {
   const banished = result.outcome === "banished";
   return (
-    <motion.section initial={reduced ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="border-t border-[var(--color-moss)]/60 bg-[rgb(10_15_12/0.72)] px-5 pb-5 pt-4 backdrop-blur-sm">
+    <motion.section initial={reduced ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="bg-[linear-gradient(to_top,rgb(4_6_5/0.95),rgb(4_6_5/0.55)_52%,transparent)] px-5 pb-5 pt-10">
       <div className="mx-auto max-w-[58ch] text-center">
         <GloamReply reply={result.reply} echo={result.echo} />
         <p className="mt-2 text-[0.82rem] text-[var(--color-lichen)]/85 [font-family:var(--font-voice)]">{result.aftermath}</p>
