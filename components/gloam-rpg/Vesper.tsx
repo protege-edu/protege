@@ -198,6 +198,18 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
       )}
       <motion.div aria-hidden className="absolute inset-0" animate={{ background: dark ? `radial-gradient(130% 92% at 50% 6%, ${MENACE[menace].wash}, transparent 62%)` : "transparent" }} transition={{ duration: 1 }} />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(130%_110%_at_50%_122%,transparent_40%,rgb(6_10_8/0.9))]" />
+      {/* the CAST: a bright flash the instant you wield an idea — impact, not a quiet wait (the #1 juice lever) */}
+      {phase === "striking" && !reduced && (
+        <motion.div
+          key={`strike-${reasoning.length}`}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[7]"
+          style={{ mixBlendMode: "screen", background: "radial-gradient(75% 65% at 50% 52%, rgb(255 251 240 / 0.85), rgb(255 226 162 / 0.2) 52%, transparent 72%)" }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 0] }}
+          transition={{ duration: 0.42, ease: "easeOut", times: [0, 0.35, 1] }}
+        />
+      )}
       {/* the banish payoff: the dark breaks into warm light and holds — the world is saved, not just a flicker */}
       {won && (
         <motion.div
