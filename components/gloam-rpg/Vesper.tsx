@@ -265,8 +265,8 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
               <motion.div
                 key={won ? `hop-${eurekaTick}` : "idle"}
                 className="[filter:drop-shadow(0_14px_24px_rgb(0_0_0/0.8))_brightness(0.9)_saturate(0.95)]"
-                animate={reduced ? undefined : phase === "striking" ? { x: [0, -4, 4, -2, 0] } : won ? { y: [0, 8, -24, 0, -7, 0] } : { y: [0, -5, 0] }}
-                transition={phase === "striking" ? { duration: 0.4 } : won ? { duration: 1, ease: "easeOut" } : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                animate={reduced ? undefined : phase === "striking" ? { x: [0, -9, 9, -6, 6, -3, 0], rotate: [0, -2, 2, -1, 1, 0] } : won ? { y: [0, 8, -24, 0, -7, 0] } : { y: [0, -5, 0] }}
+                transition={phase === "striking" ? { duration: 0.5 } : won ? { duration: 1, ease: "easeOut" } : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
               >
                 <GloamSprite height={gloamH} emotion={emotion} walking={phase === "striking"} />
               </motion.div>
