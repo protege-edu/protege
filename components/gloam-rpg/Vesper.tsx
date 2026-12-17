@@ -223,7 +223,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
         {/* the nightmare looms and churns; Gloam stands in front of it, at the base, lantern up */}
         <div className="relative min-h-0 flex-1">
           {/* the nightmare now lives in the painted VesperWorld backdrop (above); Gloam stands in it */}
-          <div className="absolute inset-x-0 bottom-1 flex justify-center">
+          <div className="absolute inset-x-0 bottom-[4%] flex justify-center">
             {/* the banish burst: a ring of light thrown off Gloam's lantern as the dark breaks */}
             {won && !reduced && (
               <motion.span key={eurekaTick} aria-hidden className="pointer-events-none absolute bottom-[40%] left-1/2 h-20 w-20 rounded-full border-2 border-[var(--color-lantern)]" style={{ x: "-50%" }} initial={{ scale: 0.3, opacity: 0.9 }} animate={{ scale: 6, opacity: 0 }} transition={{ duration: 0.95, ease: "easeOut" }} />
@@ -239,15 +239,15 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
               />
               <motion.div
                 key={won ? `hop-${eurekaTick}` : "idle"}
-                className="[filter:drop-shadow(0_8px_30px_rgb(0_0_0/0.6))]"
+                className="[filter:drop-shadow(0_14px_24px_rgb(0_0_0/0.8))_brightness(0.9)_saturate(0.95)]"
                 animate={reduced ? undefined : phase === "striking" ? { x: [0, -4, 4, -2, 0] } : won ? { y: [0, 8, -24, 0, -7, 0] } : { y: [0, -5, 0] }}
                 transition={phase === "striking" ? { duration: 0.4 } : won ? { duration: 1, ease: "easeOut" } : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
               >
-                <GloamSprite height={154} emotion={emotion} walking={phase === "striking"} />
+                <GloamSprite height={206} emotion={emotion} walking={phase === "striking"} />
               </motion.div>
-              {/* Gloam's reflection in the flooded floor — grounds it IN the world instead of floating on top */}
-              <div aria-hidden className="pointer-events-none -mt-3 blur-[2px]" style={{ transform: "scaleY(-1)", opacity: 0.2, maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.55), transparent 66%)", WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.55), transparent 66%)" }}>
-                <GloamSprite height={154} emotion={emotion} />
+              {/* Gloam's reflection in the flooded floor — ABSOLUTE (out of flow) so it grounds Gloam without pushing it up */}
+              <div aria-hidden className="pointer-events-none absolute left-1/2 top-full blur-[2px]" style={{ transform: "translateX(-50%) scaleY(-1)", marginTop: "-16px", opacity: 0.16, maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 60%)", WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 60%)" }}>
+                <GloamSprite height={160} emotion={emotion} />
               </div>
             </div>
           </div>
