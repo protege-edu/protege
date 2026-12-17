@@ -182,6 +182,8 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
   const dark = phase !== "intro" && phase !== "dawn";
   const emotion = emotionOf(phase, result);
   const won = phase === "aftermath" && result?.outcome === "banished";
+  // Gloam is grounded in the corridor at night; smaller on the intro/dawn valley so its head never crops
+  const gloamPx = dark ? 172 : 150;
   // the lantern = Gloam's safety and your progress: it dims in the dark, grows as you clear the night, blazes on a win
   const brightness = phase === "dawn" ? 1 : result?.outcome === "banished" && phase === "aftermath" ? 1 : dark ? 0.16 + banished * 0.12 : 0.34;
 
@@ -243,12 +245,14 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
                 animate={reduced ? undefined : phase === "striking" ? { x: [0, -4, 4, -2, 0] } : won ? { y: [0, 8, -24, 0, -7, 0] } : { y: [0, -5, 0] }}
                 transition={phase === "striking" ? { duration: 0.4 } : won ? { duration: 1, ease: "easeOut" } : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
               >
-                <GloamSprite height={206} emotion={emotion} walking={phase === "striking"} />
+                <GloamSprite height={gloamPx} emotion={emotion} walking={phase === "striking"} />
               </motion.div>
-              {/* Gloam's reflection in the flooded floor — ABSOLUTE (out of flow) so it grounds Gloam without pushing it up */}
-              <div aria-hidden className="pointer-events-none absolute left-1/2 top-full blur-[2px]" style={{ transform: "translateX(-50%) scaleY(-1)", marginTop: "-16px", opacity: 0.16, maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 60%)", WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 60%)" }}>
-                <GloamSprite height={160} emotion={emotion} />
-              </div>
+              {/* Gloam's reflection in the flooded floor — only at night (the corridor has water), absolute so it doesn't push Gloam up */}
+              {dark && (
+                <div aria-hidden className="pointer-events-none absolute left-1/2 top-full blur-[2px]" style={{ transform: "translateX(-50%) scaleY(-1)", marginTop: "-16px", opacity: 0.16, maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 60%)", WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 60%)" }}>
+                  <GloamSprite height={Math.round(gloamPx * 0.82)} emotion={emotion} />
+                </div>
+              )}
             </div>
           </div>
         </div>
