@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { GloamSprite, type GloamEmotion } from "@/components/world/GloamSprite";
+import type { GloamMood } from "@/components/gloam/poses";
 import { InkButton } from "@/components/ui/InkButton";
 import { FilmGrain } from "@/components/ui/FilmGrain";
 import { VesperWorld } from "./VesperWorld";
@@ -192,7 +193,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
       {/* the painted dreamscape, drowned in night; the menace tints the whole dream */}
       {/* the nightmare is the PAINTED world (FLUX, per form) during the night; a calm valley at rest */}
       {dark && cur ? (
-        <VesperWorld key={`${menace}-${cur.form ?? "maze"}`} menace={menace} form={cur.form ?? "maze"} />
+        <VesperWorld key={`${menace}-${cur.form ?? "maze"}`} menace={menace} form={cur.form ?? "maze"} mood={moodOf(phase, result)} light={brightness} typingTick={reasoning.length} eurekaTick={eurekaTick} />
       ) : (
         <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/longdream/dream-bg.webp)", opacity: 0.6 }} />
       )}
@@ -248,7 +249,8 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
         {/* the nightmare looms and churns; Gloam stands in front of it, at the base, lantern up */}
         <div className="relative min-h-0 flex-1">
           {/* the nightmare now lives in the painted VesperWorld backdrop (above); Gloam stands in it */}
-          <div className="absolute inset-x-0 bottom-[4%] flex justify-center">
+          {/* the DOM Gloam is only for the intro/dawn valley; in the nightmare the REAL Pixi Gloam renders inside VesperWorld */}
+          <div className="absolute inset-x-0 bottom-[4%] flex justify-center" style={dark ? { display: "none" } : undefined}>
             {/* the banish burst: a ring of light thrown off Gloam's lantern as the dark breaks */}
             {won && !reduced && (
               <motion.span key={eurekaTick} aria-hidden className="pointer-events-none absolute bottom-[40%] left-1/2 h-20 w-20 rounded-full border-2 border-[var(--color-lantern)]" style={{ x: "-50%" }} initial={{ scale: 0.3, opacity: 0.9 }} animate={{ scale: 6, opacity: 0 }} transition={{ duration: 0.95, ease: "easeOut" }} />
@@ -313,6 +315,17 @@ function emotionOf(phase: Phase, result: Wielded | null): GloamEmotion {
   }
   if (phase === "threat" || phase === "striking" || phase === "conjuring") return "rattled"; // cornered in the nightmare
   return "neutral"; // intro
+}
+// the richer mood for the REAL Pixi Gloam in the nightmare (only the dark phases ever reach VesperWorld)
+function moodOf(phase: Phase, result: Wielded | null): GloamMood {
+  if (phase === "conjuring") return "asleep";
+  if (phase === "striking") return "thinking";
+  if (phase === "aftermath" && result) {
+    if (result.outcome === "banished") return "eureka";
+    if (result.outcome === "weakened") return "curious";
+    return "sheepish";
+  }
+  return "confused"; // cornered in the nightmare
 }
 
 /* ---------- the deck + the wield ---------- */
