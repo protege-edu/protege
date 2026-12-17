@@ -14,8 +14,15 @@ import { deviceBudget } from "@/lib/perf/device";
 
 const MENACE_TINT: Record<string, number> = { creeping: 0x3f5fd6, looming: 0x7a3fd0, ravenous: 0xdb5626 };
 const MENACE_HOT: Record<string, number> = { creeping: 0xaec2ff, looming: 0xd6b0ff, ravenous: 0xffc090 };
-// one painted world per form (more land as the GPU paints them; fall back to the corridor meanwhile)
-const FORM_ART: Record<string, string> = { maze: "/art/senior/vesper/maze.png", spire: "/art/senior/vesper/spire.png" };
+// one painted world per form — all six painted by FLUX, so every nightmare the AI dreams is its own place
+const FORM_ART: Record<string, string> = {
+  maze: "/art/senior/vesper/maze.png",
+  spire: "/art/senior/vesper/spire.png",
+  flood: "/art/senior/vesper/flood.png",
+  swarm: "/art/senior/vesper/swarm.png",
+  maw: "/art/senior/vesper/maw.png",
+  veil: "/art/senior/vesper/veil.png",
+};
 
 function softTexture(PIXI: typeof PixiNS, size: number, stops: [number, string][]): PixiNS.Texture {
   const c = document.createElement("canvas");
