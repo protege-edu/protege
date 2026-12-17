@@ -197,6 +197,23 @@ export function VesperWorld({
         /* no rig available: the painted world + fog still carry the scene */
       }
 
+      // ---- foreground embers: big soft motes drifting IN FRONT of Gloam, for real depth (foreground framing) ----
+      const fore = new PIXI.Container();
+      fore.blendMode = "add";
+      a.stage.addChildAt(fore, a.stage.getChildIndex(vig));
+      const foreN = budget.tier === "low" ? 3 : 7;
+      const foreDots: { g: PixiNS.Sprite; vy: number; ph: number }[] = [];
+      for (let i = 0; i < foreN; i++) {
+        const d = new PIXI.Sprite(spark);
+        d.anchor.set(0.5);
+        d.tint = hot;
+        d.scale.set(0.22 + Math.random() * 0.34);
+        d.x = Math.random() * W();
+        d.y = Math.random() * H();
+        fore.addChild(d);
+        foreDots.push({ g: d, vy: 12 + Math.random() * 22, ph: Math.random() * 6.28 });
+      }
+
       // ---- life ----
       let t = 0;
       const tick = (tk: PixiNS.Ticker) => {
@@ -225,6 +242,15 @@ export function VesperWorld({
           if (fg.f.x < -fg.f.width / 2) fg.f.x = W() + fg.f.width / 2;
           if (fg.f.x > W() + fg.f.width / 2) fg.f.x = -fg.f.width / 2;
           fg.f.alpha = 0.07 + 0.07 * Math.abs(Math.sin(t * 0.2 + fg.ph));
+        }
+        for (const m of foreDots) {
+          m.g.y -= m.vy * (tk.deltaMS / 1000);
+          if (m.g.y < -10) {
+            m.g.y = H() + 10;
+            m.g.x = Math.random() * W();
+          }
+          m.g.x += Math.sin(t * 1.3 + m.ph) * 0.6;
+          m.g.alpha = 0.12 + 0.22 * Math.abs(Math.sin(t * 0.9 + m.ph));
         }
       };
       a.ticker.add(tick);
