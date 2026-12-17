@@ -358,14 +358,16 @@ function WieldPanel({
   const open = picked.length > 0;
   return (
     <motion.section initial={reduced ? false : { y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.5 }} className="bg-[linear-gradient(to_top,rgb(4_6_5/0.95),rgb(4_6_5/0.55)_52%,transparent)] px-4 pb-3 pt-3">
-      {/* THE ASK — in Gloam's voice, so the move is obvious without a tutorial. it changes as you pick. */}
-      <p className="mx-auto mb-2 max-w-[58ch] text-center text-[0.98rem] leading-snug text-[var(--color-mist)] [font-family:var(--font-voice)]">
-        {open
-          ? picked.length >= 2
-            ? "now — say how these two connect to break it, in your own words"
-            : "say how that breaks the dark… or tap another idea that works with it"
-          : "only the ideas you taught me can break this. tap the ones that fit →"}
-      </p>
+      {/* THE ASK — in Gloam's voice; hidden once you're writing so it never floats over Gloam */}
+      {!reasoning && (
+        <p className="mx-auto mb-2 max-w-[58ch] text-center text-[0.98rem] leading-snug text-[var(--color-mist)] [font-family:var(--font-voice)] [text-shadow:0_1px_10px_rgb(0_0_0/0.9)]">
+          {open
+            ? picked.length >= 2
+              ? "now — say how these two connect to break it, in your own words"
+              : "say how that breaks the dark… or tap another idea that works with it"
+            : "only the ideas you taught me can break this. tap the ones that fit"}
+        </p>
+      )}
 
       {/* the hand: your taught ideas. the ones this nightmare is MADE of shimmer with its colour (tap those first). */}
       <div className="mx-auto flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
@@ -379,18 +381,18 @@ function WieldPanel({
       <AnimatePresence>
         {open && (
           <motion.div initial={reduced ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="mx-auto mt-2.5 flex max-w-[680px] items-stretch gap-2">
+            <div className="mx-auto mt-2.5 flex max-w-[680px] items-start gap-2">
               <label className="flex-1">
                 <span className="sr-only">how do these ideas break the nightmare?</span>
                 <textarea
                   value={reasoning}
                   onChange={(e) => setReasoning(e.target.value)}
-                  rows={2}
+                  rows={3}
                   maxLength={700}
                   disabled={busy}
                   autoFocus
                   placeholder={picked.length >= 2 ? "how do these ideas connect to break it? — your own words" : "how does this idea break the nightmare? — your own words"}
-                  className="h-full w-full resize-none rounded-[11px] border border-[var(--color-moss)]/70 bg-[rgb(8_12_10/0.5)] px-3.5 py-2.5 text-[0.95rem] leading-snug text-[var(--color-mist)] backdrop-blur-sm placeholder:text-[var(--color-lichen)]/60 focus-visible:border-[var(--color-rosehip)] focus-visible:outline-none"
+                  className="max-h-[110px] w-full resize-none overflow-y-auto rounded-[11px] border border-[var(--color-moss)]/70 bg-[rgb(8_12_10/0.5)] px-3.5 py-2.5 text-[0.95rem] leading-snug text-[var(--color-mist)] backdrop-blur-sm placeholder:text-[var(--color-lichen)]/60 focus-visible:border-[var(--color-rosehip)] focus-visible:outline-none"
                 />
               </label>
               <InkButton variant="primary" size="lg" onClick={onWield} disabled={!ready || busy} className="self-stretch">
