@@ -376,8 +376,8 @@ function IdeaCard({ idea, woven, menaceGlow, picked, onPick, reduced }: { idea: 
       style={{ borderColor: picked ? "var(--color-rosehip)" : woven ? menaceGlow : "rgb(60 78 64 / 0.9)" }}
       className={`relative h-[92px] w-[124px] shrink-0 overflow-hidden rounded-[12px] border text-left transition-transform ${picked ? "-translate-y-2 shadow-[0_8px_22px_-5px_var(--color-rosehip-ink)] ring-2 ring-[var(--color-rosehip)]" : "hover:-translate-y-1"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]`}
     >
-      {/* a lit lantern-pane: dark paper, painted face, a sheen from above */}
-      <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgb(30 39 32 / 0.97), rgb(8 12 10 / 0.99))" }} />
+      {/* a glassy lantern-pane: the corridor shows through, a sheen from above — part of the world, not a tab */}
+      <span aria-hidden className="absolute inset-0 backdrop-blur-[2px]" style={{ background: "linear-gradient(180deg, rgb(20 28 24 / 0.52), rgb(6 10 8 / 0.74))" }} />
       <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-35" style={{ backgroundImage: "url(/art/senior/longdream/card-face.webp)", mixBlendMode: "soft-light" }} />
       <span aria-hidden className="absolute inset-x-0 top-0 h-7" style={{ background: "linear-gradient(180deg, rgb(255 246 226 / 0.13), transparent)" }} />
       {/* the idea's flame at the base: how brightly it's understood */}
