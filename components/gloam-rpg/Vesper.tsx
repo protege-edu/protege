@@ -182,8 +182,8 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
   const dark = phase !== "intro" && phase !== "dawn";
   const emotion = emotionOf(phase, result);
   const won = phase === "aftermath" && result?.outcome === "banished";
-  // Gloam is grounded in the corridor at night; smaller on the intro/dawn valley so its head never crops
-  const gloamPx = dark ? 172 : 150;
+  // Gloam scales with the screen so it's the STAR on a big display and still fits (head never crops) on a small one
+  const gloamH = dark ? "clamp(150px, 27vh, 300px)" : "clamp(118px, 20vh, 196px)";
   // the lantern = Gloam's safety and your progress: it dims in the dark, grows as you clear the night, blazes on a win
   const brightness = phase === "dawn" ? 1 : result?.outcome === "banished" && phase === "aftermath" ? 1 : dark ? 0.16 + banished * 0.12 : 0.34;
 
@@ -234,7 +234,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
               {/* the lantern's light = Gloam's safety: dim in the dark, blazing on a banish */}
               <motion.div
                 aria-hidden
-                className="pointer-events-none absolute bottom-6 left-1/2 -z-10 h-[210px] w-[210px] -translate-x-1/2 rounded-full"
+                className="pointer-events-none absolute bottom-6 left-1/2 -z-10 h-[clamp(190px,34vh,380px)] w-[clamp(190px,34vh,380px)] -translate-x-1/2 rounded-full"
                 style={{ background: "radial-gradient(circle, rgb(244 183 64 / 0.55), transparent 66%)" }}
                 animate={reduced ? { opacity: brightness } : { opacity: won ? [0.6, 1, 0.85] : brightness, scale: won ? [1, 2.2, 1.6] : dark ? [0.8, 0.92, 0.8] : [1, 1.08, 1] }}
                 transition={{ duration: won ? 1.1 : 4.5, repeat: won ? 0 : Infinity, ease: "easeInOut" }}
@@ -245,12 +245,12 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
                 animate={reduced ? undefined : phase === "striking" ? { x: [0, -4, 4, -2, 0] } : won ? { y: [0, 8, -24, 0, -7, 0] } : { y: [0, -5, 0] }}
                 transition={phase === "striking" ? { duration: 0.4 } : won ? { duration: 1, ease: "easeOut" } : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
               >
-                <GloamSprite height={gloamPx} emotion={emotion} walking={phase === "striking"} />
+                <GloamSprite height={gloamH} emotion={emotion} walking={phase === "striking"} />
               </motion.div>
               {/* Gloam's reflection in the flooded floor — only at night (the corridor has water), absolute so it doesn't push Gloam up */}
               {dark && (
                 <div aria-hidden className="pointer-events-none absolute left-1/2 top-full blur-[2px]" style={{ transform: "translateX(-50%) scaleY(-1)", marginTop: "-16px", opacity: 0.16, maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 60%)", WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 60%)" }}>
-                  <GloamSprite height={Math.round(gloamPx * 0.82)} emotion={emotion} />
+                  <GloamSprite height="clamp(120px, 22vh, 245px)" emotion={emotion} />
                 </div>
               )}
             </div>

@@ -27,7 +27,7 @@ const FACE: Record<GloamEmotion, { lid: number; brow: number; tilt: number; mout
   eureka: { lid: 0.25, brow: 8, tilt: 4, mouth: 1.0 },
 };
 
-export function GloamSprite({ height = 200, walking = false, emotion = "neutral" }: { height?: number; walking?: boolean; emotion?: GloamEmotion }) {
+export function GloamSprite({ height = 200, walking = false, emotion = "neutral" }: { height?: number | string; walking?: boolean; emotion?: GloamEmotion }) {
   const { body, face, arms, legs, stalk, lantern } = R;
   const E = FACE[emotion];
   const W = body.w;
