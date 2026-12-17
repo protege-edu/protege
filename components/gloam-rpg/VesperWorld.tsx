@@ -19,6 +19,20 @@ const MENACE: Record<string, { hot: number; glow: number; deepTop: string; deepB
   ravenous: { hot: 0xffc090, glow: 0xdb5626, deepTop: "#4a1408", deepBot: "#0a0404" },
 };
 
+/** a soft radial glow, drawn once and reused — the painterly alternative to hard-edged dots/shapes */
+function glowTexture(PIXI: typeof PixiNS, size = 128): PixiNS.Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.55)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return PIXI.Texture.from(c);
+}
+
 function gradientTexture(PIXI: typeof PixiNS, h: number, top: string, bot: string): PixiNS.Texture {
   const c = document.createElement("canvas");
   c.width = 4;
@@ -147,15 +161,36 @@ export function VesperWorld({ menace, form = "veil", className = "" }: { menace:
       glow.addChild(mass);
 
       // embers rising
+      const spark = glowTexture(PIXI, 64);
       const moteN = Math.round(60 * budget.particles);
-      const dots: { g: PixiNS.Graphics; vy: number; ph: number }[] = [];
+      const dots: { g: PixiNS.Sprite; vy: number; ph: number }[] = [];
       for (let i = 0; i < moteN; i++) {
-        const d = new PIXI.Graphics();
-        d.circle(0, 0, 1 + Math.random() * 2.2).fill({ color: P.hot, alpha: 0.9 });
+        const d = new PIXI.Sprite(spark);
+        d.anchor.set(0.5);
+        d.tint = P.hot;
+        d.scale.set(0.06 + Math.random() * 0.14);
         d.x = Math.random() * W();
         d.y = Math.random() * H();
         glow.addChild(d);
         dots.push({ g: d, vy: 6 + Math.random() * 16, ph: Math.random() * 6.28 });
+      }
+
+      // ---- painterly fog: big soft hazes drifting across, the thing that unifies it all ----
+      const fog = new PIXI.Container();
+      a.stage.addChildAt(fog, a.stage.getChildIndex(glow));
+      const haze = glowTexture(PIXI, 256);
+      const fogs: { f: PixiNS.Sprite; vx: number; ph: number }[] = [];
+      const fogN = budget.tier === "low" ? 3 : 5;
+      for (let i = 0; i < fogN; i++) {
+        const f = new PIXI.Sprite(haze);
+        f.anchor.set(0.5);
+        f.tint = i % 2 ? P.glow : 0x0c1030;
+        f.alpha = 0.16;
+        f.scale.set(3 + Math.random() * 3.5);
+        f.x = Math.random() * W();
+        f.y = H() * (0.35 + Math.random() * 0.55);
+        fog.addChild(f);
+        fogs.push({ f, vx: (Math.random() - 0.5) * 6, ph: Math.random() * 6.28 });
       }
 
       if (budget.bloom) {
@@ -167,15 +202,15 @@ export function VesperWorld({ menace, form = "veil", className = "" }: { menace:
       const fore = new PIXI.Container();
       a.stage.addChild(fore);
       const core = new PIXI.Graphics();
-      core.ellipse(0, 0, 118, 76).fill({ color: 0x030109, alpha: 0.95 });
-      core.ellipse(0, 0, 150, 98).stroke({ color: 0x030109, alpha: 0.5, width: 40 });
-      core.filters = [new PIXI.BlurFilter({ strength: 20, quality: 3 })];
+      core.ellipse(0, 0, 128, 82).fill({ color: 0x060314, alpha: 0.9 });
+      core.filters = [new PIXI.BlurFilter({ strength: 32, quality: 3 })];
       core.x = W() * 0.5;
       core.y = H() * 0.12;
       fore.addChild(core);
 
       // ---- jagged dark shapes looming at the edges, so you feel you're IN a place (parallax) ----
       const scape = new PIXI.Container();
+      scape.filters = [new PIXI.BlurFilter({ strength: 3, quality: 2 })]; // soften hard edges → painterly, not debug bars
       a.stage.addChildAt(scape, 1); // above bg, below glow
       const makeMass = (x: number, w: number, top: number, col: number, alpha: number) => {
         const g = new PIXI.Graphics();
@@ -228,6 +263,12 @@ export function VesperWorld({ menace, form = "veil", className = "" }: { menace:
           m.g.alpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.7 + m.ph));
         }
         for (const s of silhouettes) s.g.x = Math.sin(t * 0.12) * 10 * s.depth;
+        for (const fg of fogs) {
+          fg.f.x += fg.vx * (tk.deltaMS / 1000);
+          if (fg.f.x < -fg.f.width / 2) fg.f.x = W() + fg.f.width / 2;
+          if (fg.f.x > W() + fg.f.width / 2) fg.f.x = -fg.f.width / 2;
+          fg.f.alpha = 0.1 + 0.08 * Math.abs(Math.sin(t * 0.2 + fg.ph));
+        }
       };
       a.ticker.add(tick);
 
