@@ -183,7 +183,7 @@ export function VesperWorld({
       const placeActor = () => {
         if (!actor) return;
         actor.setHeight(gloamPx());
-        actor.container.position.set(W() / 2, H() * 0.82);
+        actor.container.position.set(W() / 2, H() * 0.78);
       };
       try {
         const built = await loadActor(PIXI, seniorGloam);
