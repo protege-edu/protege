@@ -317,7 +317,7 @@ function WieldPanel({
   const ready = picked.length > 0 && reasoning.trim().length > 2;
   const open = picked.length > 0;
   return (
-    <motion.section initial={reduced ? false : { y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.5 }} className="bg-[linear-gradient(to_top,rgb(4_6_5/0.95),rgb(4_6_5/0.55)_52%,transparent)] px-4 pb-4 pt-8">
+    <motion.section initial={reduced ? false : { y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.5 }} className="bg-[linear-gradient(to_top,rgb(4_6_5/0.95),rgb(4_6_5/0.55)_52%,transparent)] px-4 pb-3 pt-3">
       {/* THE ASK — in Gloam's voice, so the move is obvious without a tutorial. it changes as you pick. */}
       <p className="mx-auto mb-2 max-w-[58ch] text-center text-[0.98rem] leading-snug text-[var(--color-mist)] [font-family:var(--font-voice)]">
         {open
@@ -374,7 +374,7 @@ function IdeaCard({ idea, woven, menaceGlow, picked, onPick, reduced }: { idea: 
       animate={reduced ? undefined : woven && !picked ? { boxShadow: [`0 0 0 1px ${menaceGlow}44`, `0 0 20px 2px ${menaceGlow}bb`, `0 0 0 1px ${menaceGlow}44`] } : {}}
       transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
       style={{ borderColor: picked ? "var(--color-rosehip)" : woven ? menaceGlow : "rgb(60 78 64 / 0.9)" }}
-      className={`relative h-[92px] w-[124px] shrink-0 overflow-hidden rounded-[12px] border text-left transition-transform ${picked ? "-translate-y-2 shadow-[0_8px_22px_-5px_var(--color-rosehip-ink)] ring-2 ring-[var(--color-rosehip)]" : "hover:-translate-y-1"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]`}
+      className={`relative h-[70px] w-[118px] shrink-0 overflow-hidden rounded-[12px] border text-left transition-transform ${picked ? "-translate-y-2 shadow-[0_8px_22px_-5px_var(--color-rosehip-ink)] ring-2 ring-[var(--color-rosehip)]" : "hover:-translate-y-1"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]`}
     >
       {/* a glassy lantern-pane: the corridor shows through, a sheen from above — part of the world, not a tab */}
       <span aria-hidden className="absolute inset-0 backdrop-blur-[2px]" style={{ background: "linear-gradient(180deg, rgb(20 28 24 / 0.52), rgb(6 10 8 / 0.74))" }} />
