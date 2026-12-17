@@ -179,6 +179,7 @@ export function VesperWorld({
 
       // ---- the REAL Gloam: the painted Pixi rig, standing IN the nightmare, driven live by the engine's mood ----
       let actor: GloamActor | null = null;
+      let actorFade = 0; // Gloam materializes in gracefully once its rig textures load (no abrupt pop-in)
       const gloamPx = () => Math.min(320, Math.max(150, H() * 0.32));
       const placeActor = () => {
         if (!actor) return;
@@ -190,6 +191,7 @@ export function VesperWorld({
         if (destroyed) built.container.destroy({ children: true });
         else {
           actor = built;
+          actor.container.alpha = 0;
           a.stage.addChildAt(actor.container, a.stage.getChildIndex(vig)); // in the world, under the vignette frame
           placeActor();
         }
@@ -220,7 +222,11 @@ export function VesperWorld({
         const dt = tk.deltaMS / 1000;
         t += dt;
         // the real Gloam animates every frame (breathing, blinking, reacting) — even under reduced motion (it goes calm)
-        if (actor) actor.update(dt, { mood: live.current.mood, typingTick: live.current.typingTick, eurekaTick: live.current.eurekaTick, light: live.current.light, at: { x: 0, y: 0 }, calm: live.current.reduced, talking: false, walk: 0, lookAt: null, waiting: true });
+        if (actor) {
+          actorFade = Math.min(1, actorFade + dt * 2.2);
+          actor.container.alpha = actorFade;
+          actor.update(dt, { mood: live.current.mood, typingTick: live.current.typingTick, eurekaTick: live.current.eurekaTick, light: live.current.light, at: { x: 0, y: 0 }, calm: live.current.reduced, talking: false, walk: 0, lookAt: null, waiting: true });
+        }
         if (reduced) return;
         if (bg) {
           // a slow breath into the hall (Ken Burns) so the painting feels alive, not a static image
