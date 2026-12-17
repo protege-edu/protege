@@ -213,7 +213,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
       {/* the stage: the nightmare's words up top, then the nightmare itself looming over Gloam */}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <AnimatePresence mode="wait">
-          {phase === "threat" && cur && (
+          {phase === "threat" && cur && picked.length === 0 && (
             <motion.div key="threat-text" initial={reduced ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }} className="pointer-events-none z-20 shrink-0 px-6 pt-1 text-center">
               <p className="mx-auto max-w-[56ch] text-balance text-[clamp(0.88rem,1.15vw,1.08rem)] leading-snug [font-family:var(--font-title)] text-[var(--color-mist)] [text-shadow:0_2px_16px_rgb(0_0_0/0.95)]">{cur.threat}</p>
             </motion.div>
@@ -245,6 +245,10 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
               >
                 <GloamSprite height={154} emotion={emotion} walking={phase === "striking"} />
               </motion.div>
+              {/* Gloam's reflection in the flooded floor — grounds it IN the world instead of floating on top */}
+              <div aria-hidden className="pointer-events-none -mt-3 blur-[2px]" style={{ transform: "scaleY(-1)", opacity: 0.2, maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.55), transparent 66%)", WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.55), transparent 66%)" }}>
+                <GloamSprite height={154} emotion={emotion} />
+              </div>
             </div>
           </div>
         </div>
