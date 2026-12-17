@@ -413,20 +413,20 @@ function IdeaCard({ idea, woven, menaceGlow, picked, onPick, reduced }: { idea: 
       onClick={onPick}
       animate={reduced ? undefined : woven && !picked ? { boxShadow: [`0 0 0 1px ${menaceGlow}44`, `0 0 20px 2px ${menaceGlow}bb`, `0 0 0 1px ${menaceGlow}44`] } : {}}
       transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-      style={{ borderColor: picked ? "var(--color-rosehip)" : woven ? menaceGlow : "rgb(60 78 64 / 0.9)" }}
-      className={`relative h-[70px] w-[118px] shrink-0 overflow-hidden rounded-[12px] border text-left transition-transform ${picked ? "-translate-y-2 shadow-[0_8px_22px_-5px_var(--color-rosehip-ink)] ring-2 ring-[var(--color-rosehip)]" : "hover:-translate-y-1"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]`}
+      style={{ borderColor: picked ? "var(--color-rosehip)" : woven ? menaceGlow : "rgb(74 92 78 / 0.7)" }}
+      className={`group relative h-[100px] w-[130px] shrink-0 overflow-hidden rounded-[15px] border text-left transition-transform ${picked ? "-translate-y-3 shadow-[0_12px_28px_-6px_var(--color-rosehip-ink)] ring-2 ring-[var(--color-rosehip)]" : "hover:-translate-y-1.5"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]`}
     >
-      {/* a glassy lantern-pane: the corridor shows through, a sheen from above — part of the world, not a tab */}
-      <span aria-hidden className="absolute inset-0 backdrop-blur-[2px]" style={{ background: "linear-gradient(180deg, rgb(20 28 24 / 0.52), rgb(6 10 8 / 0.74))" }} />
-      <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-35" style={{ backgroundImage: "url(/art/senior/longdream/card-face.webp)", mixBlendMode: "soft-light" }} />
-      <span aria-hidden className="absolute inset-x-0 top-0 h-7" style={{ background: "linear-gradient(180deg, rgb(255 246 226 / 0.13), transparent)" }} />
-      {/* the idea's flame at the base: how brightly it's understood */}
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-12" style={{ background: `radial-gradient(135% 100% at 50% 140%, ${flame}70, transparent 60%)` }} />
-      <span className="absolute inset-0 flex items-start p-2.5">
-        <span className="line-clamp-3 text-[0.8rem] font-semibold leading-[1.18] text-[var(--color-mist)]">{idea.concept}</span>
+      {/* a painted lantern-pane: a nebula surface, a lit rim, a candle burning at its foot */}
+      <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(165deg, rgb(38 46 40 / 0.92), rgb(7 10 9 / 0.97))" }} />
+      <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-55" style={{ backgroundImage: "url(/art/senior/longdream/card-face.webp)", mixBlendMode: "soft-light" }} />
+      <span aria-hidden className="absolute inset-x-0 top-0 h-9" style={{ background: "linear-gradient(180deg, rgb(255 246 226 / 0.18), transparent)" }} />
+      {/* the candle of understanding: a flame glowing up from the base (gold ONLY ever means understanding) */}
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-16" style={{ background: `radial-gradient(130% 95% at 50% 128%, ${flame}, transparent 60%)`, opacity: 0.55 }} />
+      <span className="absolute inset-x-0 top-0 px-3 pt-2.5">
+        <span className="line-clamp-3 text-[0.84rem] font-semibold leading-[1.16] text-[var(--color-mist)] [text-shadow:0_1px_5px_rgb(0_0_0/0.7)]">{idea.concept}</span>
       </span>
-      {/* the flame itself — the candle of understanding */}
-      <span aria-hidden className="absolute bottom-2 right-2.5 h-2.5 w-2.5 rounded-full" style={{ background: flame, boxShadow: `0 0 9px 1px ${flame}` }} />
+      {/* the flame itself — a bright ember, the lit candle of what you understand */}
+      <span aria-hidden className="absolute bottom-2.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full" style={{ background: flame, boxShadow: `0 0 14px 3px ${flame}, 0 0 5px ${flame}` }} />
     </motion.button>
   );
 }
