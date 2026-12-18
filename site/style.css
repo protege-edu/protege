@@ -1540,7 +1540,10 @@ html:not(.js) .d-screen[data-step="2"] {
   height: min(52vh, 48vw);
   width: auto;
   max-width: none;
-  z-index: 1;
+  /* NO z-index: it must paint in document order so the NEXT world's painting covers the previous world's Gloam.
+     Lifting it (z-index) made every world's Gloam float above every background → a previous world's lantern showed
+     next to the current one (the "two lanterns" bug, on every world except the first). It still sits above its own
+     world's background + lantern-glow by DOM order. */
   transform: translateX(-50%);
   filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.35));
 }
