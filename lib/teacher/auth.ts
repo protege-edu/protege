@@ -6,7 +6,7 @@ import { hash, keyedHash, randomCode, verify } from "@/lib/auth/crypto";
 import { db } from "@/lib/db/client";
 import { classes, lessons, settings, teachers } from "@/lib/db/schema";
 import { BUILT_IN } from "@/lib/lesson";
-import { schoolByStaffCode } from "./schools";
+import { joinSchool, schoolByStaffCode } from "./schools";
 
 /**
  * Teacher accounts. No paid login service: an email + password (hashed with scrypt) stored on this
@@ -184,12 +184,32 @@ export async function signUpGate(): Promise<SignUpGate> {
   return "setup";
 }
 
-/** Who this code lets in: the owner (the setup code, before any account exists) or a teacher at a school. Null: nobody. */
+/**
+ * Who this code lets in:
+ *   - the FIRST account ever must be the OWNER, with the setup code (empty/wrong → nobody).
+ *   - after that, a valid STAFF CODE joins that school; a WRONG code is an error (not a silent trial).
+ *   - after that, NO code starts a SOLO TRIAL teacher (schoolId null, owner false) — so one teacher can try
+ *     Protégé with their own class in minutes, and connect their school later. This is the bottom-up growth path.
+ */
 async function whoIsJoining(code: string | undefined): Promise<{ owner: boolean; schoolId: string | null } | null> {
-  if (!code?.trim()) return null;
-  if (!(await anyTeachers())) return code.trim().toUpperCase() === (await setupCode()) ? { owner: true, schoolId: null } : null;
+  const trimmed = code?.trim();
+  if (!(await anyTeachers())) return trimmed && trimmed.toUpperCase() === (await setupCode()) ? { owner: true, schoolId: null } : null;
+  if (trimmed) {
+    const school = await schoolByStaffCode(code!);
+    return school ? { owner: false, schoolId: school.id } : null;
+  }
+  return { owner: false, schoolId: null }; // no code → a solo trial teacher
+}
+
+/** A solo trial teacher: trying Protégé without a school yet. (The owner also has schoolId null, but owner === true.) */
+export const isTrial = (t: Pick<Teacher, "schoolId" | "owner">) => !t.schoolId && !t.owner;
+
+/** A trial teacher connects their school later by entering its staff code — then they're a full teacher at it. */
+export async function connectSchool(teacherId: string, code: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const school = await schoolByStaffCode(code);
-  return school ? { owner: false, schoolId: school.id } : null;
+  if (!school) return { ok: false, error: await wrongCode() };
+  await joinSchool(teacherId, school.id);
+  return { ok: true };
 }
 
 async function wrongCode() {

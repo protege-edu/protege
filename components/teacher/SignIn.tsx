@@ -74,7 +74,7 @@ export function SignIn({ status, onSignedIn }: { status: AuthStatus; onSignedIn:
     mode === "signup"
       ? status.signUp === "setup"
         ? "You're the first teacher on this Protégé, so you're its owner: you'll add schools and give them their staff codes."
-        : "You'll need your school's staff code. Your classes and lessons stay private to you."
+        : "Have your school's staff code? Enter it. No code? Start a free trial and connect your school later. Either way, your classes and lessons stay private to you."
       : mode === "signin"
         ? "Sign in to your classes, lessons and dashboards."
         : "Use the recovery code you saved when you made your account.";
@@ -116,8 +116,8 @@ export function SignIn({ status, onSignedIn }: { status: AuthStatus; onSignedIn:
               ) : (
                 <Field
                   id="invite"
-                  label="Staff code"
-                  hint="Your school's code, like ABCD-EFGH-JKLM. Ask your principal, or a teacher at your school who uses Protégé. Type it first, then pick how to sign up."
+                  label="Staff code — or leave blank for a free trial"
+                  hint="Your school's code looks like ABCD-EFGH-JKLM (ask your principal, or a teacher who already uses Protégé). No code yet? Leave it blank to start a free trial — you'll still get your own classes and lessons, and you can connect your school any time."
                   value={invite}
                   onChange={setInvite}
                   autoComplete="off"

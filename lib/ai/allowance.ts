@@ -16,6 +16,9 @@ export const DAILY = {
   class: Number(process.env.AI_DAILY_PER_CLASS ?? 3000),
   /** lessons one teacher may draft */
   drafts: Number(process.env.AI_DAILY_DRAFTS_PER_TEACHER ?? 40),
+  /** lessons a TRIAL teacher (no school yet) may draft — a tighter cap, since trial sign-up needs no code, so a
+   *  stranger or bot could make an account; enough to really try Protégé, not enough to run up the bill */
+  trialDrafts: Number(process.env.AI_DAILY_DRAFTS_PER_TRIAL ?? 6),
   /** everything on this Protégé (a lesson counts as 50 messages): about $2 a day at most */
   all: Number(process.env.AI_DAILY_TOTAL ?? 20000),
 };
@@ -47,10 +50,10 @@ export async function maySpendOne(): Promise<boolean> {
   return (await bump("all")) <= DAILY.all;
 }
 
-/** A teacher drafting `lessons` lessons: allowed today? (Counts them.) */
-export async function mayDraft(teacherId: string, lessons = 1): Promise<boolean> {
+/** A teacher drafting `lessons` lessons: allowed today? (Counts them.) `trial`: a tighter cap for solo-trial teachers. */
+export async function mayDraft(teacherId: string, lessons = 1, trial = false): Promise<boolean> {
   const [mine, all] = await Promise.all([bump(`drafts:${teacherId}`, lessons), bump("all", lessons * DRAFT_WEIGHT)]);
-  return mine <= DAILY.drafts && all <= DAILY.all;
+  return mine <= (trial ? DAILY.trialDrafts : DAILY.drafts) && all <= DAILY.all;
 }
 
 /** For the owner page: today's use, the busiest classes first (counts only) */
