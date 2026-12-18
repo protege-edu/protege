@@ -46,14 +46,15 @@ const students: [string, ("unlit" | "smolder" | "flicker" | "steady")[]][] = [
   ["Noodle", ["steady", "flicker", "smolder", "smolder"]],
 ];
 
-// where each world's camera starts and stops along its painted journey (its best stretch), as a share of its width
-// Lead with secondary (7-12) and show down to grade 4 only. K-3 (the "little" K-2 world + grade 3) is kept in
-// the CODE but hidden from the public site during the board-approval push: HDSB (and most boards) don't permit
-// GenAI for K-3, and a privacy office shouldn't land on a page advertising AI for the youngest kids. Reversible.
+// where each world's camera starts and stops along its painted journey (its best stretch), as a share of its width.
+// Every grade, K-12. Showing K-2 is safe BY DESIGN: under-13 classes never touch a live AI (lib/policy/ai-age.ts) —
+// the teacher pre-builds and approves everything, so the youngest kids only ever meet vetted content. We lead with
+// secondary (the first pilots) and scroll DOWN to the littlest, where "no live AI touches a child" is the selling point.
 const WORLDS = [
   { age: "senior", from: 0.06, to: 0.2 },
   { age: "middle", from: 0.14, to: 0.24 },
   { age: "junior", from: 0.31, to: 0.37 },
+  { age: "little", from: 0.12, to: 0.3 },
 ] as const;
 
 /** Words as separate pieces (so they can ink in one by one); screen readers still read one sentence */
