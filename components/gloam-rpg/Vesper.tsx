@@ -197,8 +197,10 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
       ) : (
         <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/longdream/dream-bg.webp)", opacity: 0.6 }} />
       )}
-      <motion.div aria-hidden className="absolute inset-0" animate={{ background: dark ? `radial-gradient(130% 92% at 50% 6%, ${MENACE[menace].wash}, transparent 62%)` : "transparent" }} transition={{ duration: 1 }} />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(130%_110%_at_50%_122%,transparent_40%,rgb(6_10_8/0.9))]" />
+      {/* a breath of menace colour at the crown of the dream — subtle, so the PAINTED world still reads beneath it */}
+      <motion.div aria-hidden className="pointer-events-none absolute inset-0" animate={{ background: dark ? `radial-gradient(120% 80% at 50% 0%, ${MENACE[menace].wash}, transparent 52%)` : "transparent", opacity: dark ? 0.6 : 0 }} transition={{ duration: 1 }} />
+      {/* only darken the very top (threat text) and the very bottom (lights + words) — the painted middle stays bright */}
+      {dark && <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(6_10_8/0.55),transparent_24%,transparent_60%,rgb(6_10_8/0.82))]" />}
       {/* the CAST: a bright flash the instant you wield an idea — impact, not a quiet wait (the #1 juice lever) */}
       {phase === "striking" && !reduced && (
         <motion.div
@@ -356,80 +358,118 @@ function WieldPanel({
 }) {
   const ready = picked.length > 0 && reasoning.trim().length > 2;
   const open = picked.length > 0;
+  const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Enter casts the words into the dark; Shift+Enter is a line break (the commit key — no button needed)
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (ready && !busy) onWield();
+    }
+  };
   return (
-    <motion.section initial={reduced ? false : { y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.5 }} className="bg-[linear-gradient(to_top,rgb(4_6_5/0.95),rgb(4_6_5/0.55)_52%,transparent)] px-4 pb-3 pt-3">
-      {/* THE ASK — in Gloam's voice; hidden once you're writing so it never floats over Gloam */}
+    <motion.section
+      initial={reduced ? false : { y: 30, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ opacity: 0, y: 20 }}
+      transition={{ duration: 0.5 }}
+      // only a whisper of dark at the very bottom so the painted dream shows through — no panel, no box
+      className="bg-[linear-gradient(to_top,rgb(4_6_5/0.72),rgb(4_6_5/0.18)_46%,transparent)] px-4 pb-4 pt-6"
+    >
+      {/* THE WORDS you cast — not in a box; your own words glow in the dark as you speak them into it */}
+      <AnimatePresence>
+        {open && (
+          <motion.div initial={reduced ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div className="relative mx-auto mb-3 max-w-[640px]">
+              <label>
+                <span className="sr-only">how do these ideas break the nightmare?</span>
+                {/* a borderless, transparent field: the caret and words float in the dream, glowing, legible, keyboard-usable */}
+                <textarea
+                  value={reasoning}
+                  onChange={(e) => setReasoning(e.target.value)}
+                  onKeyDown={onKey}
+                  rows={2}
+                  maxLength={700}
+                  disabled={busy}
+                  autoFocus
+                  placeholder={picked.length >= 2 ? "say how they connect to break it…" : "say how this breaks the dark…"}
+                  className="block max-h-[112px] w-full resize-none overflow-y-auto border-0 bg-transparent text-center text-[clamp(1.05rem,1.7vw,1.4rem)] leading-snug text-[var(--color-mist)] caret-[var(--color-lantern)] outline-none [font-family:var(--font-voice)] [text-shadow:0_0_14px_rgb(255_230_170/0.5),0_2px_10px_rgb(0_0_0/0.95)] placeholder:text-[var(--color-lichen)]/55 placeholder:[text-shadow:0_2px_10px_rgb(0_0_0/0.9)]"
+                />
+              </label>
+              {/* the faint commit cue — glowing, appears once there are enough words; no button */}
+              <AnimatePresence>
+                {ready && !busy && (
+                  <motion.p
+                    initial={reduced ? false : { opacity: 0, y: 4 }}
+                    animate={reduced ? { opacity: 0.8 } : { opacity: [0.55, 0.95, 0.55], y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={reduced ? { duration: 0.3 } : { opacity: { duration: 2.4, repeat: Infinity, ease: "easeInOut" }, y: { duration: 0.3 } }}
+                    className="pointer-events-none mt-1 text-center text-[0.8rem] tracking-wide text-[var(--color-lantern)] [text-shadow:0_0_12px_rgb(244_183_64/0.6)]"
+                  >
+                    press enter to speak it into the dark
+                  </motion.p>
+                )}
+              </AnimatePresence>
+              {busy && <p className="mt-1 text-center text-[0.8rem] text-[var(--color-lichen)] [font-family:var(--font-voice)]">the dark hears you…</p>}
+              {err && <p className="mt-1 text-center text-[0.8rem] text-[var(--color-ember)]">{err}</p>}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* THE ASK — in Gloam's voice; a glowing line, no panel. hides the moment you start writing. */}
       {!reasoning && (
-        <p className="mx-auto mb-2 max-w-[58ch] text-center text-[0.98rem] leading-snug text-[var(--color-mist)] [font-family:var(--font-voice)] [text-shadow:0_1px_10px_rgb(0_0_0/0.9)]">
+        <motion.p
+          key={open ? "ask-open" : "ask-pick"}
+          initial={reduced ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="mx-auto mb-3 max-w-[56ch] text-center text-[0.98rem] leading-snug text-[var(--color-mist)] [font-family:var(--font-voice)] [text-shadow:0_0_12px_rgb(0_0_0/0.9),0_1px_4px_rgb(0_0_0/0.95)]"
+        >
           {open
             ? picked.length >= 2
               ? "now — say how these two connect to break it, in your own words"
-              : "say how that breaks the dark… or tap another idea that works with it"
-            : "only the ideas you taught me can break this. tap the ones that fit"}
-        </p>
+              : "say how that breaks the dark… or reach for another light that works with it"
+            : "only the ideas you taught me can break this. reach for the lights that fit"}
+        </motion.p>
       )}
 
-      {/* the hand: your taught ideas. the ones this nightmare is MADE of shimmer with its colour (tap those first). */}
-      <div className="mx-auto flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
-        <div className="mx-auto flex w-fit gap-2 px-2">
+      {/* the lights you taught Gloam, strung across the dark. the ones this nightmare is MADE of pulse with its colour. */}
+      <div className="mx-auto flex max-w-full items-end justify-start gap-1 overflow-x-auto pb-1 sm:justify-center [scrollbar-width:thin]">
+        <div className="mx-auto flex w-fit items-end gap-1 px-3">
           {deck.map((idea) => (
             <IdeaCard key={idea.conceptId} idea={idea} woven={wovenSet.has(idea.concept.toLowerCase())} menaceGlow={menaceGlow} picked={picked.includes(idea.conceptId)} onPick={() => onPick(idea.conceptId)} reduced={reduced} />
           ))}
         </div>
       </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div initial={reduced ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="mx-auto mt-2.5 flex max-w-[680px] items-start gap-2">
-              <label className="flex-1">
-                <span className="sr-only">how do these ideas break the nightmare?</span>
-                <textarea
-                  value={reasoning}
-                  onChange={(e) => setReasoning(e.target.value)}
-                  rows={3}
-                  maxLength={700}
-                  disabled={busy}
-                  autoFocus
-                  placeholder={picked.length >= 2 ? "how do these ideas connect to break it? — your own words" : "how does this idea break the nightmare? — your own words"}
-                  className="max-h-[110px] w-full resize-none overflow-y-auto rounded-[11px] border border-[var(--color-moss)]/70 bg-[rgb(8_12_10/0.5)] px-3.5 py-2.5 text-[0.95rem] leading-snug text-[var(--color-mist)] backdrop-blur-sm placeholder:text-[var(--color-lichen)]/60 focus-visible:border-[var(--color-rosehip)] focus-visible:outline-none"
-                />
-              </label>
-              <InkButton variant="primary" size="lg" onClick={onWield} disabled={!ready || busy} className="self-stretch">
-                {busy ? "wielding…" : "wield"}
-              </InkButton>
-            </div>
-            {err && <p className="mt-1.5 text-center text-[0.8rem] text-[var(--color-ember)]">{err}</p>}
-          </motion.div>
-        )}
-      </AnimatePresence>
     </motion.section>
   );
 }
 
+// an idea rendered as a LIVING LIGHT in the dream (no card): a glowing mote whose brightness is understanding,
+// its name glowing in the dark. Tapping never steals focus from the hidden writing-input (research pattern).
 function IdeaCard({ idea, woven, menaceGlow, picked, onPick, reduced }: { idea: Idea; woven: boolean; menaceGlow: string; picked: boolean; onPick: () => void; reduced: boolean }) {
-  const tier = idea.steadiness ?? "shaky";
-  const flame = TIER_FLAME[tier];
+  const flame = TIER_FLAME[idea.steadiness ?? "shaky"];
   return (
-    <motion.button
+    <button
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onPick}
-      animate={reduced ? undefined : woven && !picked ? { boxShadow: [`0 0 0 1px ${menaceGlow}44`, `0 0 20px 2px ${menaceGlow}bb`, `0 0 0 1px ${menaceGlow}44`] } : {}}
-      transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-      style={{ borderColor: picked ? "var(--color-rosehip)" : woven ? menaceGlow : "rgb(74 92 78 / 0.7)" }}
-      className={`group relative h-[100px] w-[130px] shrink-0 overflow-hidden rounded-[15px] border text-left transition-transform ${picked ? "-translate-y-3 shadow-[0_12px_28px_-6px_var(--color-rosehip-ink)] ring-2 ring-[var(--color-rosehip)]" : "hover:-translate-y-1.5"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]`}
+      aria-pressed={picked}
+      className="group relative flex shrink-0 flex-col items-center gap-1.5 px-1.5 pb-1 pt-2 outline-none focus-visible:[&>span:first-child]:ring-2 focus-visible:[&>span:first-child]:ring-[var(--t-focus)]"
     >
-      {/* a painted lantern-pane: a nebula surface, a lit rim, a candle burning at its foot */}
-      <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(165deg, rgb(38 46 40 / 0.92), rgb(7 10 9 / 0.97))" }} />
-      <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-55" style={{ backgroundImage: "url(/art/senior/longdream/card-face.webp)", mixBlendMode: "soft-light" }} />
-      <span aria-hidden className="absolute inset-x-0 top-0 h-9" style={{ background: "linear-gradient(180deg, rgb(255 246 226 / 0.18), transparent)" }} />
-      {/* the candle of understanding: a flame glowing up from the base (gold ONLY ever means understanding) */}
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-16" style={{ background: `radial-gradient(130% 95% at 50% 128%, ${flame}, transparent 60%)`, opacity: 0.55 }} />
-      <span className="absolute inset-x-0 top-0 px-3 pt-2.5">
-        <span className="line-clamp-3 text-[0.84rem] font-semibold leading-[1.16] text-[var(--color-mist)] [text-shadow:0_1px_5px_rgb(0_0_0/0.7)]">{idea.concept}</span>
-      </span>
-      {/* the flame itself — a bright ember, the lit candle of what you understand */}
-      <span aria-hidden className="absolute bottom-2.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full" style={{ background: flame, boxShadow: `0 0 14px 3px ${flame}, 0 0 5px ${flame}` }} />
-    </motion.button>
+      <motion.span
+        aria-hidden
+        className="relative block rounded-full transition-all duration-300"
+        style={{
+          width: picked ? 54 : 40,
+          height: picked ? 54 : 40,
+          marginBottom: picked ? 8 : 0,
+          background: `radial-gradient(circle, #fffdf4, ${flame} 34%, ${flame}55 56%, transparent 72%)`,
+          boxShadow: picked ? `0 0 30px 9px ${flame}, 0 0 12px 3px rgb(255 255 255 / 0.5)` : woven ? `0 0 20px 5px ${menaceGlow}aa` : `0 0 11px 2px ${flame}88`,
+        }}
+        animate={reduced ? undefined : woven && !picked ? { opacity: [0.78, 1, 0.78] } : { y: [0, -2.5, 0] }}
+        transition={{ duration: woven && !picked ? 2 : 3.6, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <span className={`max-w-[98px] text-center text-[0.74rem] font-medium leading-tight transition-opacity [text-shadow:0_0_10px_rgb(0_0_0/0.95),0_1px_2px_rgb(0_0_0/0.9)] ${picked ? "text-[var(--color-mist)]" : "text-[var(--color-mist)]/75 group-hover:text-[var(--color-mist)]"}`}>{idea.concept}</span>
+    </button>
   );
 }
 
