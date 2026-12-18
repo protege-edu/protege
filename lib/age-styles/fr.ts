@@ -242,6 +242,8 @@ export const frSenior: FrenchStyle = {
     recapTitle: "Ce que tu as appris à Gloam",
     recapIntro: "Les grandes idées, en mots simples :",
     teachAgain: "Enseigner encore",
+    nightfallLine: "quand je m'endors, le noir arrive — et il est fait de tout ce que je comprends juste à moitié. tu restes m'aider à le tenir dehors ce soir?",
+    nightfall: "tenir le noir dehors",
     backToTitle: "Retour au début",
     offlineTitle: "Le cerveau de Gloam ne tourne pas.",
     offlineBody: "Impossible de joindre le cerveau de Gloam (Claude) pour l'instant. Vérifie que tu es en ligne, puis réessaie. Ton message est gardé.",
