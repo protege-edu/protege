@@ -201,6 +201,10 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
     else if (phase === "aftermath") setDrone(0.42);
     else setDrone(0.65);
   }, [phase, result, darkPhase]);
+  // dawn: the drone is already released; the valley wakes to a warm chord
+  useEffect(() => {
+    if (phase === "dawn" && !muted && !reduced) resolve();
+  }, [phase, muted, reduced]);
 
   if (!deck.length) return <EmptyDeck />;
 
@@ -219,6 +223,8 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
       {/* the nightmare is the PAINTED world (FLUX, per form) during the night; a calm valley at rest */}
       {dark && cur ? (
         <VesperWorld key={`${menace}-${cur.form ?? "maze"}`} menace={menace} form={cur.form ?? "maze"} mood={moodOf(phase, result)} light={brightness} typingTick={reasoning.length} eurekaTick={eurekaTick} hitTick={hitTick} />
+      ) : phase === "dawn" ? (
+        <DawnSky reduced={!!reduced} />
       ) : (
         <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/longdream/dream-bg.webp)", opacity: 0.6 }} />
       )}
@@ -515,6 +521,57 @@ function ConjuringPanel() {
     <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="px-6 pb-10 text-center">
       <p className="text-[0.95rem] text-[var(--color-lichen)] [font-family:var(--font-voice)]">the dark is gathering…</p>
     </motion.section>
+  );
+}
+
+// DAWN — the payoff for surviving the night: the valley wakes in warm light. A sun climbs the horizon, god-rays
+// fan out, dawn-motes drift up, and the whole scene warms from night to morning. The reward you earned by teaching.
+function DawnSky({ reduced }: { reduced: boolean }) {
+  const motes = reduced ? [] : Array.from({ length: 18 }, (_, i) => i);
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden">
+      {/* the valley, lifted out of night into full warm colour */}
+      <motion.div
+        className="absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: "url(/art/senior/longdream/dream-bg.webp)" }}
+        initial={reduced ? false : { opacity: 0.4, filter: "brightness(0.6) saturate(0.8)" }}
+        animate={{ opacity: 0.92, filter: "brightness(1.08) saturate(1.15)" }}
+        transition={{ duration: 2.6, ease: "easeOut" }}
+      />
+      {/* the sun, climbing the horizon */}
+      <motion.div
+        className="pointer-events-none absolute left-1/2 h-[46vw] w-[46vw] -translate-x-1/2 rounded-full"
+        style={{ background: "radial-gradient(circle, rgb(255 244 212 / 0.95), rgb(255 206 130 / 0.45) 34%, rgb(255 170 90 / 0.12) 56%, transparent 68%)", mixBlendMode: "screen" }}
+        initial={reduced ? { bottom: "26%", opacity: 0.9 } : { bottom: "4%", opacity: 0.25 }}
+        animate={{ bottom: "26%", opacity: 0.95 }}
+        transition={{ duration: 3.4, ease: "easeOut" }}
+      />
+      {/* a warm dawn wash rising from the ground */}
+      <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to top, rgb(255 176 96 / 0.34), rgb(255 150 96 / 0.12) 38%, transparent 66%)", mixBlendMode: "screen" }} />
+      {/* god-rays fanning down from the sun */}
+      {!reduced &&
+        [-26, -12, 4, 18, 32].map((deg, i) => (
+          <motion.div
+            key={deg}
+            className="pointer-events-none absolute left-1/2 top-[-10%] origin-top"
+            style={{ width: "7vw", height: "90vh", rotate: `${deg}deg`, background: "linear-gradient(to bottom, rgb(255 236 190 / 0.5), transparent 72%)", filter: "blur(14px)", mixBlendMode: "screen" }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 0.6, 0.35, 0.55] }}
+            transition={{ duration: 6 + i, delay: 0.6 + i * 0.2, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }}
+          />
+        ))}
+      {/* dawn-motes drifting up into the light */}
+      {motes.map((i) => (
+        <motion.span
+          key={i}
+          className="pointer-events-none absolute rounded-full"
+          style={{ left: `${(i * 53) % 100}%`, bottom: "-4%", width: 3 + (i % 4), height: 3 + (i % 4), background: "rgb(255 236 180 / 0.9)", boxShadow: "0 0 8px rgb(255 220 150 / 0.8)" }}
+          initial={{ opacity: 0, y: 0 }}
+          animate={{ opacity: [0, 0.9, 0], y: ["0vh", "-85vh"] }}
+          transition={{ duration: 7 + (i % 5), delay: (i % 7) * 0.9, repeat: Infinity, ease: "easeInOut" }}
+        />
+      ))}
+    </div>
   );
 }
 
