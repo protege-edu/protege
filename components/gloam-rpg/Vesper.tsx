@@ -482,15 +482,34 @@ function IdeaCard({ idea, woven, menaceGlow, picked, onPick, reduced }: { idea: 
       aria-pressed={picked}
       className="group relative flex shrink-0 flex-col items-center gap-2 rounded-xl px-2 pb-1 pt-3 outline-none focus-visible:bg-[var(--t-focus)]/10"
     >
-      <span className="relative flex items-end justify-center" style={{ height: TIER_H.rooted * 1.5, width: 54 }}>
-        {/* the pool of light the flame casts on the water — brighter the better the idea is known, and when picked */}
-        <span aria-hidden className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-[50%]" style={{ width: h * 1.7, height: h * 0.44, background: `radial-gradient(ellipse, ${glow}, transparent 70%)`, filter: "blur(4px)", opacity: picked ? 0.95 : woven ? 0.6 : 0.3 * steady }} />
+      <span className="relative flex items-end justify-center" style={{ height: TIER_H.rooted * 1.5, width: 56 }}>
+        {/* the pool of light the flame casts on the water — brighter the better the idea is known; it breathes */}
+        <motion.span
+          aria-hidden
+          className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-[50%]"
+          style={{ width: h * 1.7, height: h * 0.44, background: `radial-gradient(ellipse, ${glow}, transparent 70%)`, filter: "blur(4px)" }}
+          animate={reduced ? { opacity: picked ? 0.95 : woven ? 0.6 : 0.3 * steady } : { opacity: picked ? [0.8, 1, 0.8] : woven ? [0.45, 0.72, 0.45] : [0.22 * steady, 0.38 * steady, 0.22 * steady], scaleX: [1, 1.08, 1] }}
+          transition={{ duration: tier === "shaky" ? 1.5 : 2.4, repeat: Infinity, ease: "easeInOut" }}
+        />
+        {/* embers rising off the flame — each candle actually burns (more + brighter once you've picked it) */}
+        {!reduced &&
+          Array.from({ length: picked ? 5 : 2 }).map((_, k) => (
+            <motion.span
+              key={k}
+              aria-hidden
+              className="absolute left-1/2 rounded-full"
+              style={{ width: 2.5, height: 2.5, bottom: h * 0.55, marginLeft: -1.25, background: "#ffe9b0", boxShadow: `0 0 5px ${glow}` }}
+              initial={{ opacity: 0 }}
+              animate={{ y: [0, -h * (0.9 + (k % 3) * 0.3)], x: [0, (k % 2 ? 1 : -1) * (3 + k * 2.5)], opacity: [0, 0.95, 0], scale: [0.5, 1, 0.2] }}
+              transition={{ duration: 1.5 + (k % 3) * 0.5, delay: k * (picked ? 0.3 : 0.7), repeat: Infinity, ease: "easeOut" }}
+            />
+          ))}
         <motion.span
           aria-hidden
           className="relative"
-          style={{ filter: `drop-shadow(0 0 ${picked ? 13 : 7}px ${glow}) drop-shadow(0 0 ${picked ? 26 : 13}px ${glow}aa)`, opacity: steady }}
-          animate={reduced ? undefined : { scaleY: [1, 1.07, 0.95, 1.05, 1], scaleX: [1, 0.97, 1.03, 0.98, 1], y: [0, -1.5, 0.5, -1, 0] }}
-          transition={{ duration: (tier === "shaky" ? 1.5 : tier === "steady" ? 2 : 2.8) / (woven && !picked ? 1.4 : 1), repeat: Infinity, ease: "easeInOut" }}
+          style={{ filter: `drop-shadow(0 0 ${picked ? 14 : 7}px ${glow}) drop-shadow(0 0 ${picked ? 30 : 14}px ${glow}aa)`, opacity: steady }}
+          animate={reduced ? undefined : { scaleY: [1, 1.1, 0.93, 1.06, 1], scaleX: [1, 0.95, 1.04, 0.97, 1], y: [0, -2, 0.5, -1.2, 0] }}
+          transition={{ duration: (tier === "shaky" ? 1.3 : tier === "steady" ? 1.8 : 2.6) / (woven && !picked ? 1.5 : 1), repeat: Infinity, ease: "easeInOut" }}
         >
           <Flame h={h} />
         </motion.span>

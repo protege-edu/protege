@@ -67,6 +67,29 @@ function warpTexture(PIXI: typeof PixiNS, size: number): PixiNS.Texture {
 // how hard each menace warps the dream (px of displacement): a creeping dread barely ripples; a ravenous one churns
 const WARP: Record<string, number> = { creeping: 7, looming: 13, ravenous: 22 };
 
+// a single volumetric light shaft: bright at the top, feathered at the sides, fading down — so a few of these,
+// bloomed + swaying, read as cold light raining through the painted hall (the Gris/Ori atmosphere).
+function shaftTexture(PIXI: typeof PixiNS, w: number, h: number): PixiNS.Texture {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  const img = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    const vy = Math.pow(1 - y / h, 1.4); // bright at the top, fading to nothing at the floor
+    for (let x = 0; x < w; x++) {
+      const hx = Math.pow(Math.max(0, 1 - Math.abs(x / w - 0.5) * 2), 2.2); // soft feathered edges
+      const i = (y * w + x) * 4;
+      img.data[i] = 255;
+      img.data[i + 1] = 255;
+      img.data[i + 2] = 255;
+      img.data[i + 3] = vy * hx * 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return PIXI.Texture.from(c);
+}
+
 export function VesperWorld({
   menace,
   form = "maze",
@@ -201,6 +224,31 @@ export function VesperWorld({
         glow.addChild(f);
         fogs.push({ f, vx: (Math.random() - 0.5) * 5, ph: Math.random() * 6.28 });
       }
+
+      // ---- volumetric light shafts: cold light raining down through the hall, slow-swaying, bloomed with the glow ----
+      const shaftTex = shaftTexture(PIXI, 64, 256);
+      const shaftN = budget.tier === "low" ? 2 : budget.tier === "mid" ? 3 : 5;
+      const shafts: { s: PixiNS.Sprite; fx: number; baseRot: number; ph: number }[] = [];
+      for (let i = 0; i < shaftN; i++) {
+        const s = new PIXI.Sprite(shaftTex);
+        s.anchor.set(0.5, 0);
+        s.tint = hot;
+        const fx = (i + 0.5) / shaftN; // spread across the top
+        const baseRot = (fx - 0.5) * 0.55; // fan outward from an overhead source
+        s.alpha = 0.12;
+        glow.addChild(s);
+        shafts.push({ s, fx, baseRot, ph: i * 1.3 });
+      }
+      const fitShafts = () => {
+        for (const sh of shafts) {
+          sh.s.x = W() * sh.fx;
+          sh.s.y = -H() * 0.12;
+          sh.s.width = Math.max(140, W() * 0.2);
+          sh.s.height = H() * 1.3;
+          sh.s.rotation = sh.baseRot;
+        }
+      };
+      fitShafts();
       if (budget.bloom) {
         const { AdvancedBloomFilter } = await import("pixi-filters");
         glow.filters = [new AdvancedBloomFilter({ threshold: 0.25, bloomScale: 1.1, blur: 8, quality: 4 }) as unknown as PixiNS.Filter];
@@ -332,6 +380,11 @@ export function VesperWorld({
           if (fg.f.x > W() + fg.f.width / 2) fg.f.x = -fg.f.width / 2;
           fg.f.alpha = 0.07 + 0.07 * Math.abs(Math.sin(t * 0.2 + fg.ph));
         }
+        // the light shafts sway slowly and breathe — cold light shifting through the hall (brighter as it forms)
+        for (const sh of shafts) {
+          sh.s.rotation = sh.baseRot + Math.sin(t * 0.15 + sh.ph) * 0.045;
+          sh.s.alpha = (0.09 + 0.07 * Math.abs(Math.sin(t * 0.33 + sh.ph))) * (1 - birth * 0.5);
+        }
         for (const m of foreDots) {
           m.g.y -= m.vy * (tk.deltaMS / 1000);
           if (m.g.y < -10) {
@@ -349,6 +402,7 @@ export function VesperWorld({
         fitBg();
         drawWash();
         fitVig();
+        fitShafts();
         placeActor();
       });
       ro.observe(el);
