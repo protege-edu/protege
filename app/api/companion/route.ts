@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { mayTeach } from "@/lib/ai/allowance";
+import { liveAIAllowedForStyle } from "@/lib/policy/ai-age";
 import { voice } from "@/lib/ai/companion";
 import { playTurn, transcriptOf } from "@/lib/ai/game-turn";
 import { gameOn } from "@/lib/game/config";
@@ -73,6 +74,17 @@ export async function POST(request: Request) {
     return Response.json({ error: "This lesson isn't available right now. Ask your teacher to check it's approved." }, { status: 404 });
   }
   const encoder = new TextEncoder();
+
+  // 🔒 COMPLIANCE (lib/policy/ai-age.ts): under-13 age styles must NEVER reach a live model — generative AI in
+  // schools is limited to ~13+. Younger ages run on the teacher-pre-generated engine; until that engine ships for
+  // this style, Gloam answers from its hand-written line bank only, and nothing goes to Claude.
+  if (!liveAIAllowedForStyle(lesson.ageStyle)) {
+    const style = getAgeStyle(lesson.ageStyle, lesson.language);
+    const said = session.messages.filter((m) => m.from === "gloam").map((m) => m.text);
+    const reply = voice(pickLine(style.lines.tired, { topic: lesson.topic, question: "" }, said.slice(-6)), style);
+    const event = { type: "reply", reply, source: "pregenerated", emotion: "curious", understanding: session.understanding, improved: [], clicked: [], finished: false, checkpoints: session.checkpoints, gloam: session.gloam, levelUp: false };
+    return new Response(`${JSON.stringify(event)}\n`, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
+  }
 
   // today's use of Gloam's brain is used up (lib/ai/allowance.ts): Gloam falls asleep, in character, and nothing goes to Claude
   if (!(await mayTeach(session.studentId))) {
