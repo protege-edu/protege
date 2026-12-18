@@ -133,6 +133,7 @@ export function VesperWorld({
       };
       if (bg) {
         fitBg();
+        bg.alpha = reduced ? 1 : 0; // non-reduced: the nightmare MATERIALIZES out of darkness (conjure cinematic)
         a.stage.addChild(bg);
       }
 
@@ -264,7 +265,8 @@ export function VesperWorld({
 
       // ---- life ----
       let t = 0;
-      let warpStrength = WARP[menace] ?? WARP.creeping; // eased toward a target each frame (menace + the moment)
+      let born = 0; // seconds since the nightmare formed — drives the conjure materialize
+      let warpStrength = (WARP[menace] ?? WARP.creeping) * 3; // starts chaotic, settles to the menace level (birth)
       let lastHit = live.current.hitTick; // hit-stop bookkeeping
       let freeze = 0; // seconds of freeze left after a strike
       let punch = 0; // 0..1 impact zoom, eased out after the freeze
@@ -290,6 +292,11 @@ export function VesperWorld({
           actor.update(dt, { mood: live.current.mood, typingTick: live.current.typingTick, eurekaTick: live.current.eurekaTick, light: live.current.light, at: { x: 0, y: 0 }, calm: live.current.reduced, talking: false, walk: 0, lookAt: null, waiting: true });
         }
         if (reduced) return;
+        born += dt;
+        // CONJURE CINEMATIC: the nightmare forms out of darkness — the painting fades up while the warp churns hard
+        // then settles and the scene eases in from zoomed-out, all over the first ~1.4s (synced to the drone rising)
+        const birth = Math.max(0, 1 - born / 1.4);
+        if (bg) bg.alpha = Math.min(1, born / 1.1);
         // the living-dream warp: scroll the displacement map (flowing ripple) and breathe its strength — it spikes
         // as you STRIKE (the nightmare recoils) and falls to near-still on a BANISH (the dream calms as it breaks)
         if (warpF && disp) {
@@ -297,15 +304,16 @@ export function VesperWorld({
           disp.y += 7 * dt;
           const base = WARP[menace] ?? WARP.creeping;
           const mood = live.current.mood;
-          const target = mood === "eureka" ? 0.6 : mood === "thinking" ? base * 2.1 : base * (1 + 0.35 * Math.sin(t * 0.85));
+          const settled = mood === "eureka" ? 0.6 : mood === "thinking" ? base * 2.1 : base * (1 + 0.35 * Math.sin(t * 0.85));
+          const target = settled + birth * base * 2.4; // churns hard at birth, then settles to the menace's level
           warpStrength += (target - warpStrength) * Math.min(1, dt * 3);
           const f = warpF as unknown as { scale: { x: number; y: number } };
           f.scale.x = f.scale.y = warpStrength;
         }
         if (bg) {
           // a slow breath into the hall (Ken Burns) so the painting feels alive, not a static image — plus the
-          // strike's zoom-punch (punch eases from 1→0 right after the freeze, so the world lunges then settles)
-          bg.scale.set(baseScale * (1 + 0.035 + Math.sin(t * 0.12) * 0.035 + punch * 0.05));
+          // strike's zoom-punch (punch eases from 1→0 right after the freeze), plus the birth rush (eases in zoomed-out)
+          bg.scale.set(baseScale * (1 + 0.035 + Math.sin(t * 0.12) * 0.035 + punch * 0.05 + birth * 0.09));
           bg.x = W() / 2 + Math.sin(t * 0.08) * 8;
           bg.y = H() / 2 + Math.cos(t * 0.06) * 6;
         }
