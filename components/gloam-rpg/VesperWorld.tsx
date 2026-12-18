@@ -39,6 +39,34 @@ function softTexture(PIXI: typeof PixiNS, size: number, stops: [number, string][
   return PIXI.Texture.from(c);
 }
 
+// a seamless, tiling displacement map (periodic sine field, so it scrolls forever with no visible seam). Its red
+// channel pushes pixels sideways, green up/down — scrolled every frame, it makes the painted nightmare RIPPLE and
+// breathe like a bad dream. Built once; the filter's strength is what the menace + the moment drive.
+function warpTexture(PIXI: typeof PixiNS, size: number): PixiNS.Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d")!;
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x / size) * Math.PI * 2;
+      const v = (y / size) * Math.PI * 2;
+      const r = 0.5 + 0.25 * (Math.sin(u * 2) + Math.cos(v * 3));
+      const g = 0.5 + 0.25 * (Math.cos(u * 3) + Math.sin(v * 2));
+      const i = (y * size + x) * 4;
+      img.data[i] = r * 255;
+      img.data[i + 1] = g * 255;
+      img.data[i + 2] = 128;
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return PIXI.Texture.from(c);
+}
+
+// how hard each menace warps the dream (px of displacement): a creeping dread barely ripples; a ravenous one churns
+const WARP: Record<string, number> = { creeping: 7, looming: 13, ravenous: 22 };
+
 export function VesperWorld({
   menace,
   form = "maze",
@@ -103,6 +131,21 @@ export function VesperWorld({
       if (bg) {
         fitBg();
         a.stage.addChild(bg);
+      }
+
+      // ---- the LIVING-DREAM WARP: a displacement shader that makes the painted nightmare ripple + breathe ----
+      // (skipped on the weakest devices and under reduced motion — the painted world still stands on its own)
+      let warpF: PixiNS.Filter | null = null;
+      let disp: PixiNS.Sprite | null = null;
+      if (bg && budget.tier !== "low" && !reduced) {
+        const wt = warpTexture(PIXI, 256);
+        wt.source.addressMode = "repeat"; // tile the map as it scrolls, so the ripple never shows an edge
+        disp = new PIXI.Sprite(wt);
+        disp.scale.set(Math.max(W(), H()) / 128); // cover the screen generously
+        disp.alpha = 0; // the map drives the filter; it is never itself seen
+        a.stage.addChild(disp);
+        warpF = new PIXI.DisplacementFilter({ sprite: disp, scale: WARP[menace] ?? WARP.creeping }) as unknown as PixiNS.Filter;
+        bg.filters = [warpF];
       }
 
       // a breath of the menace colour over the paint, so each night is tinted by the AI's cue
@@ -218,6 +261,7 @@ export function VesperWorld({
 
       // ---- life ----
       let t = 0;
+      let warpStrength = WARP[menace] ?? WARP.creeping; // eased toward a target each frame (menace + the moment)
       const tick = (tk: PixiNS.Ticker) => {
         const dt = tk.deltaMS / 1000;
         t += dt;
@@ -228,6 +272,18 @@ export function VesperWorld({
           actor.update(dt, { mood: live.current.mood, typingTick: live.current.typingTick, eurekaTick: live.current.eurekaTick, light: live.current.light, at: { x: 0, y: 0 }, calm: live.current.reduced, talking: false, walk: 0, lookAt: null, waiting: true });
         }
         if (reduced) return;
+        // the living-dream warp: scroll the displacement map (flowing ripple) and breathe its strength — it spikes
+        // as you STRIKE (the nightmare recoils) and falls to near-still on a BANISH (the dream calms as it breaks)
+        if (warpF && disp) {
+          disp.x += 13 * dt;
+          disp.y += 7 * dt;
+          const base = WARP[menace] ?? WARP.creeping;
+          const mood = live.current.mood;
+          const target = mood === "eureka" ? 0.6 : mood === "thinking" ? base * 2.1 : base * (1 + 0.35 * Math.sin(t * 0.85));
+          warpStrength += (target - warpStrength) * Math.min(1, dt * 3);
+          const f = warpF as unknown as { scale: { x: number; y: number } };
+          f.scale.x = f.scale.y = warpStrength;
+        }
         if (bg) {
           // a slow breath into the hall (Ken Burns) so the painting feels alive, not a static image
           bg.scale.set(baseScale * (1 + 0.035 + Math.sin(t * 0.12) * 0.035));
