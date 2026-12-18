@@ -1540,8 +1540,82 @@ html:not(.js) .d-screen[data-step="2"] {
   height: min(52vh, 48vw);
   width: auto;
   max-width: none;
+  z-index: 1;
   transform: translateX(-50%);
   filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.35));
+}
+/* the warm pool of light Gloam's lantern throws — breathes, so each world feels lit from within (gold = understanding) */
+.w-lantern {
+  position: absolute;
+  left: 64%;
+  bottom: 26%;
+  width: min(34vh, 32vw);
+  height: min(34vh, 32vw);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(244 183 64 / 0.4), rgb(244 183 64 / 0.12) 40%, transparent 66%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.world.is-on .w-lantern {
+  opacity: 0.85;
+}
+/* drifting fireflies: glowing motes rising through the painting (only the on-screen world runs them) */
+.w-air {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.w-air i {
+  position: absolute;
+  left: var(--x);
+  bottom: -4%;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #ffe9b0;
+  box-shadow: 0 0 8px 2px rgb(244 183 64 / 0.6);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world.is-on .w-lantern {
+    animation: lanternPulse 4.6s ease-in-out infinite;
+  }
+  .world.is-on .w-air i {
+    animation: firefly var(--t) ease-in-out var(--d) infinite;
+  }
+}
+@keyframes lanternPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.08);
+  }
+}
+@keyframes firefly {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  82% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-88vh) translateX(var(--dx));
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .world.is-on .w-gloam {
@@ -1583,7 +1657,7 @@ html:not(.js) .d-screen[data-step="2"] {
 }
 .world figcaption {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   left: var(--gut);
   bottom: min(40px, 5vh);
   max-width: min(36rem, 60%);
