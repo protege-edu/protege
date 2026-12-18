@@ -9,11 +9,16 @@ For students, families and teachers. The full details are in the [data inventory
 - **Protégé is a website, and its information is kept online.** Classes, lessons, nicknames and what students
   taught Gloam are stored in Protégé's database (Turso, in Canada), and the app runs on Vercel, also in Canada.
   Nothing is kept on the school's computers.
-- **Gloam's brain is Claude**, an AI made by Anthropic, which runs in the United States. When Gloam answers,
-  what a student wrote — never their nickname or anything that says who they are — is sent to Claude. Students
-  are told Gloam is an AI, in words for their age.
-- **What a student writes to Gloam** is seen by them and their teacher, and sent to Claude so Gloam can answer.
-  It isn't sold, shared or used for ads.
+- **Gloam's brain is Claude**, an AI made by Anthropic, which runs in the United States. In **grades 7 to 12**,
+  when Gloam answers, what a student wrote — never their nickname or anything that says who they are — is sent to
+  Claude. Students are told Gloam is an AI, in words for their age.
+- **In kindergarten to grade 6, no live AI is ever used with a child.** Those younger classes run on content the
+  teacher — an adult — builds and approves ahead of time: Gloam's questions, its answers and its funny mistakes
+  are all written before the lesson. The youngest students only ever meet material a teacher already checked, and
+  **nothing a child under 13 writes is ever sent to Claude.** (Claude helps the *teacher* draft that lesson,
+  before class — the same as any adult using an AI tool — never the child.)
+- **What a student writes to Gloam** in grades 7 to 12 is seen by them and their teacher, and sent to Claude so
+  Gloam can answer. It isn't sold, shared or used for ads.
 - **Gloam's candles** are an estimate of how well an idea was explained, never a mark. Teachers can correct
   them.
 - **Nothing tracks anyone.** There are no analytics, ads, trackers or third-party scripts.
@@ -23,10 +28,12 @@ For students, families and teachers. The full details are in the [data inventory
 
 ## What goes to Claude
 
-When a student writes to Gloam, Protégé sends Claude the lesson, Gloam's instructions, and what the student
-wrote along with the recent conversation. It **never** sends the student's nickname or anything that says who
-they are. When a teacher adds a lesson, Claude gets the text they chose from their notes, and any diagrams,
-charts or photos in it, so Gloam can read what they show.
+When a student in **grades 7 to 12** writes to Gloam, Protégé sends Claude the lesson, Gloam's instructions, and
+what the student wrote along with the recent conversation. It **never** sends the student's nickname or anything
+that says who they are. **For kindergarten to grade 6, this does not happen at all** — those classes never make
+a live call to Claude, because the teacher built and approved Gloam's whole part ahead of time. When a teacher
+adds a lesson (at any grade), Claude gets the text they chose from their notes, and any diagrams, charts or
+photos in it, so Gloam can read what they show — that is the teacher, an adult, using the tool before class.
 
 Anthropic doesn't use what Protégé sends to train its AI.
 

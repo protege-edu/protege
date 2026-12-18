@@ -27,6 +27,21 @@ It does three jobs:
 3. **Writing Gloam's reply** to what the student actually said, in character. Many turns don't use the AI at
    all: they use hand-written lines from the age style.
 
+## Who the live AI is used with — and who it never is (age)
+
+This is a deliberate, enforced split, set in one place (`lib/policy/ai-age.ts`), to match how boards govern
+generative AI (Halton DSB, for example, approves AI tools for grades 7–12 and none for K–6; Ontario limits
+student-facing generative AI to roughly 13+):
+
+- **Grades 7 to 12 (13+):** jobs 2 and 3 above run live, per student, with the protections in this document.
+- **Kindergarten to grade 6 (under 13): no live AI call is ever made from a child's session.** Those classes
+  run on a pre-generated engine: the teacher — an adult — uses job 1 (drafting) *ahead of time* to build and
+  **approve** Gloam's whole part (its questions, its wrong beliefs, its reactions), and in class the child's
+  turns are judged and answered by **plain code against that approved content** — no request to Claude. So a
+  child under 13 never exchanges anything with a live AI; the only AI use for those grades is the teacher
+  drafting the lesson before class, the same as any adult using an AI tool. Code enforces this: a class below
+  the age floor cannot reach the model, by construction.
+
 ## What is sent to Claude, and what never is
 
 | Job | Sent | Never sent |
