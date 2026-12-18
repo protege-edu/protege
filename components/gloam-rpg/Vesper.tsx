@@ -84,6 +84,9 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
   const [result, setResult] = useState<Wielded | null>(null);
   const [banished, setBanished] = useState(0);
   const [spent, setSpent] = useState<string[]>([]);
+  // the shapes + palettes already dreamt this run, so each night is its OWN nightmare (not the same flood thrice)
+  const [spentForms, setSpentForms] = useState<string[]>([]);
+  const [spentMenace, setSpentMenace] = useState<Menace[]>([]);
   const [eurekaTick, setEurekaTick] = useState(0);
   const [err, setErr] = useState("");
 
@@ -105,9 +108,11 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
       setPicked([]);
       setReasoning("");
       try {
-        const data = (await turn({ mode: "conjure", ideas: deck.map((d) => d.concept), spent: nextSpent })) as unknown as Conjured;
+        const data = (await turn({ mode: "conjure", ideas: deck.map((d) => d.concept), spent: nextSpent, spentForms, spentMenace })) as unknown as Conjured;
         setCur(data);
         setSpent([...nextSpent, ...data.woven]);
+        if (data.form) setSpentForms((f) => [...f, data.form!]);
+        setSpentMenace((m) => [...m, data.menace]);
         setPhase("threat");
         if (!reduced) flare();
       } catch {
@@ -115,7 +120,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
         setPhase("intro");
       }
     },
-    [deck, reduced],
+    [deck, reduced, spentForms, spentMenace],
   );
 
   const pick = useCallback(
@@ -299,7 +304,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
           )}
           {phase === "conjuring" && <ConjuringPanel key="conj" />}
           {phase === "aftermath" && result && <AftermathPanel key="after" result={result} onBanish={afterBanish} onRetry={retry} reduced={!!reduced} />}
-          {phase === "dawn" && <DawnPanel key="dawn" reduced={!!reduced} onAgain={() => { setBanished(0); setSpent([]); void conjure([]); }} />}
+          {phase === "dawn" && <DawnPanel key="dawn" reduced={!!reduced} onAgain={() => { setBanished(0); setSpent([]); setSpentForms([]); setSpentMenace([]); void conjure([]); }} />}
         </AnimatePresence>
       </div>
 

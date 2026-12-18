@@ -21,6 +21,9 @@ const Body = z.discriminatedUnion("mode", [
     ideas: z.array(z.string().trim().min(1).max(120)).min(1).max(12),
     // idea-names already used in earlier threats this run, so the dark varies itself
     spent: z.array(z.string().trim().max(120)).max(12).optional(),
+    // the shapes/palettes already dreamt tonight, so each night looks like its OWN nightmare (not the same flood)
+    spentForms: z.array(z.enum(["flood", "swarm", "spire", "maw", "maze", "veil"])).max(6).optional(),
+    spentMenace: z.array(z.enum(["creeping", "looming", "ravenous"])).max(3).optional(),
   }),
   z.object({
     mode: z.literal("wield"),
@@ -102,7 +105,14 @@ export async function POST(request: Request) {
   if (!(await mayTeach(me.id))) return asleep(parsed.data.mode);
 
   if (parsed.data.mode === "conjure") {
-    const { ideas, spent = [] } = parsed.data;
+    const { ideas, spent = [], spentForms = [], spentMenace = [] } = parsed.data;
+    const FORMS = ["flood", "swarm", "spire", "maw", "maze", "veil"] as const;
+    const MENACES = ["creeping", "looming", "ravenous"] as const;
+    const freeForms = FORMS.filter((f) => !spentForms.includes(f));
+    const freeMenace = MENACES.filter((m) => !spentMenace.includes(m));
+    // what each shape/palette MEANS, so the dark picks the one that fits tonight's idea instead of defaulting to a flood
+    const FORM_HINT =
+      'flood = something that rises/drowns; swarm = countless small things closing in; spire = a vast height/tower; maw = a pull toward a void/centre; maze = a shifting path/corridor with no way out; veil = a fog/shroud that hides the truth';
     const res = await chatJSON({
       name: "vesper-conjure",
       schema: Conjure,
@@ -116,19 +126,24 @@ export async function POST(request: Request) {
             `Your job: conjure ONE short, surreal, vivid nightmare that menaces Gloam — and WEAVE it out of the very ideas Gloam's teacher taught it, ` +
             `so that those same ideas, wielded well, are the only thing that can break it. Pick ONE or TWO ideas from the deck and build the nightmare's imagery and logic AROUND them ` +
             `(e.g. an idea about "the water cycle" becomes a tide that keeps rising no matter what; "cause and effect" becomes a hall of mirrors that only shows effects, never their causes). ` +
-            `Put the chosen idea-names in "woven" EXACTLY as they appear in the deck. In "rule", give Gloam's scared, cryptic hint at what KIND of understanding would break it — a nudge toward the idea, NEVER the idea itself. ` +
-            `Make each night DIFFERENT from the last. ${SAFE}`,
+            `Put the chosen idea-names in "woven" EXACTLY as they appear in the deck. In "rule", give Gloam's scared, cryptic hint at what KIND of understanding breaks it — a nudge toward the idea, NEVER the idea itself. ` +
+            `\n\nThe "form" is the SHAPE the nightmare takes and the "menace" is its palette — they must FIT the chosen ideas and SET THE SCENE, not default to the same thing. Shapes: ${FORM_HINT}. ` +
+            `Every night must look like its OWN nightmare: a NEW shape and a NEW palette each time. ${SAFE}`,
         },
         {
           role: "user",
           content:
             `The ideas Gloam was taught (the deck): ${ideas.map((i) => `"${i}"`).join(", ")}.\n` +
-            (spent.length ? `Already used in earlier nightmares tonight (don't repeat these): ${spent.map((i) => `"${i}"`).join(", ")}.\n` : "") +
-            `Conjure tonight's nightmare, woven from one or two of these ideas.`,
+            (spent.length ? `Ideas already used in earlier nightmares tonight (don't build on these again): ${spent.map((i) => `"${i}"`).join(", ")}.\n` : "") +
+            (spentForms.length ? `Shapes already dreamt tonight (DO NOT reuse): ${spentForms.join(", ")}. Choose "form" from: ${freeForms.join(", ")}.\n` : "") +
+            (spentMenace.length ? `Palettes already used tonight: ${spentMenace.join(", ")}. Prefer a "menace" from: ${freeMenace.join(", ")}.\n` : "") +
+            `Conjure tonight's nightmare — a fresh shape and palette — woven from one or two of these ideas.`,
         },
       ],
     });
     if (!res.ok) return asleep("conjure");
+    // belt-and-braces: if the model still repeats a spent shape, nudge it to an unused one so the painted world varies
+    if (freeForms.length && spentForms.includes(res.data.form)) res.data.form = freeForms[(ideas.length + spent.length) % freeForms.length];
     return Response.json(res.data);
   }
 
