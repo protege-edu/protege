@@ -4,9 +4,9 @@ import { voice } from "@/lib/ai/companion";
 import { checkSafety, sharesName } from "@/lib/ai/safety";
 import { quickIntent, looksCopied } from "@/lib/companion/intent";
 import { candidateConcepts, gradeCheck } from "@/lib/companion/grade";
-import { applyProgress, type ImpactKind, type Understanding } from "@/lib/companion/progress";
+import { applyProgress, type ImpactKind } from "@/lib/companion/progress";
 import { directBeat, nextQuestion } from "@/lib/companion/director";
-import type { Concept, LessonBlueprint } from "@/lib/lesson/types";
+import type { LessonBlueprint } from "@/lib/lesson/types";
 import type { JudgedEvent, TurnInput, TurnOutput } from "@/lib/ai/companion";
 
 /**

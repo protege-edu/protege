@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { mayTeach } from "@/lib/ai/allowance";
 import { liveAIAllowedForStyle } from "@/lib/policy/ai-age";
+import { localTurn } from "@/lib/companion/local-turn";
+import { seedFrom } from "@/lib/companion/read";
 import { voice } from "@/lib/ai/companion";
 import { playTurn, transcriptOf } from "@/lib/ai/game-turn";
 import { gameOn } from "@/lib/game/config";
@@ -76,13 +78,45 @@ export async function POST(request: Request) {
   const encoder = new TextEncoder();
 
   // 🔒 COMPLIANCE (lib/policy/ai-age.ts): under-13 age styles must NEVER reach a live model — generative AI in
-  // schools is limited to ~13+. Younger ages run on the teacher-pre-generated engine; until that engine ships for
-  // this style, Gloam answers from its hand-written line bank only, and nothing goes to Claude.
+  // schools is limited to ~13+. These classes run the PRE-GENERATED engine (lib/companion/local-turn.ts): the
+  // teacher generated + approved every concept, belief and line offline; the turn is judged + spoken by plain code,
+  // so NOTHING goes to Claude. No AI allowance is spent (there's no AI cost), so a young kid can keep playing.
   if (!liveAIAllowedForStyle(lesson.ageStyle)) {
-    const style = getAgeStyle(lesson.ageStyle, lesson.language);
-    const said = session.messages.filter((m) => m.from === "gloam").map((m) => m.text);
-    const reply = voice(pickLine(style.lines.tired, { topic: lesson.topic, question: "" }, said.slice(-6)), style);
-    const event = { type: "reply", reply, source: "pregenerated", emotion: "curious", understanding: session.understanding, improved: [], clicked: [], finished: false, checkpoints: session.checkpoints, gloam: session.gloam, levelUp: false };
+    const history = session.messages.flatMap((m) => (m.from === "student" || m.from === "gloam" ? [{ from: m.from, text: m.text, about: m.about }] : []));
+    const out = localTurn({ lesson, understanding: session.understanding, history, message: parsed.data.message, pasted: parsed.data.pasted, seed: seedFrom(session.id, session.messages.length) });
+    const saved = await recordTurn({
+      sessionId: session.id,
+      studentText: parsed.data.message,
+      reply: out.reply,
+      emotion: out.emotion,
+      about: out.about,
+      ...(out.followUp ? { followUp: out.followUp } : {}),
+      before: session.understanding,
+      after: out.understanding,
+      judged: out.judged,
+      finished: out.finished,
+    });
+    // the pre-generated safety code can still flag danger / unkindness — tell the teacher, same as the AI path
+    if (out.concern && session.classId) await recordConcern(session.classId, session.studentId, session.id, parsed.data.message);
+    else if (out.unkind && session.classId) await recordFlag(session.classId, session.studentId, session.id, parsed.data.message);
+    const event = {
+      type: "reply",
+      reply: out.reply,
+      source: out.source,
+      ...(out.concern ? { concern: true } : {}),
+      emotion: out.emotion,
+      understanding: out.understanding,
+      improved: out.improved,
+      clicked: out.clicked,
+      finished: out.finished,
+      ...(out.miss ? { miss: true } : {}),
+      ...(out.impactKind ? { impactKind: out.impactKind } : {}),
+      ...(out.followUp ? { followUp: out.followUp.text } : {}),
+      checkpoints: saved.checkpoints,
+      gloam: saved.after,
+      levelUp: saved.after.level > saved.before.level,
+      ...(out.finished ? { recap: lessonRecap(lesson), feats: await featsOf(session.id) } : {}),
+    };
     return new Response(`${JSON.stringify(event)}\n`, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
   }
 
