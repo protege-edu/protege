@@ -57,6 +57,13 @@ const WORLDS = [
   { age: "little", from: 0.12, to: 0.3 },
 ] as const;
 
+// drifting fireflies for each grade world (pure CSS, no images): each gets its own column, size, drift and timing,
+// so a world full of them shimmers like a living painting. Only the on-screen world animates them.
+const FIREFLIES = Array.from(
+  { length: 16 },
+  (_, k) => `<i style="--x:${(k * 61) % 100}%;--s:${2 + (k % 3)}px;--dx:${(k % 2 ? 1 : -1) * (12 + (k % 4) * 8)}px;--t:${9 + (k % 6)}s;--d:${(k * 0.7).toFixed(1)}s"></i>`,
+).join("");
+
 /** Words as separate pieces (so they can ink in one by one); screen readers still read one sentence */
 const inked = (text: string) =>
   text
@@ -188,7 +195,9 @@ ${bar}
     ${WORLDS.map(
       (w, i) => `<figure class="world${i === 0 ? " is-on" : ""}" data-world="${i}" data-from="${w.from}" data-to="${w.to}">
       <div class="w-layers">${worldLayers(w.age)}</div>
+      <span class="w-lantern" aria-hidden="true"></span>
       <img class="w-gloam" src="${up}img/gloam-${w.age}.webp" alt="" loading="lazy">
+      <div class="w-air" aria-hidden="true">${FIREFLIES}</div>
       <figcaption><b class="voice">${t.worlds.list[w.age].grade}</b> <span>${t.worlds.list[w.age].line}</span></figcaption>
     </figure>`,
     ).join("")}
