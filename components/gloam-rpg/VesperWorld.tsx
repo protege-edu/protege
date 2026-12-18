@@ -74,6 +74,7 @@ export function VesperWorld({
   light = 0.2,
   typingTick = 0,
   eurekaTick = 0,
+  hitTick = 0,
   className = "",
 }: {
   menace: string;
@@ -82,14 +83,16 @@ export function VesperWorld({
   light?: number;
   typingTick?: number;
   eurekaTick?: number;
+  /** increments the instant you STRIKE — the world hit-stops (freezes a beat, then snaps back) for impact */
+  hitTick?: number;
   className?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   // the ticker reads the LATEST props each frame (the effect below captures them once); updated every render
-  const live = useRef({ mood, light, typingTick, eurekaTick, reduced: !!reduced });
+  const live = useRef({ mood, light, typingTick, eurekaTick, hitTick, reduced: !!reduced });
   useEffect(() => {
-    live.current = { mood, light, typingTick, eurekaTick, reduced: !!reduced };
+    live.current = { mood, light, typingTick, eurekaTick, hitTick, reduced: !!reduced };
   });
 
   useEffect(() => {
@@ -262,8 +265,23 @@ export function VesperWorld({
       // ---- life ----
       let t = 0;
       let warpStrength = WARP[menace] ?? WARP.creeping; // eased toward a target each frame (menace + the moment)
+      let lastHit = live.current.hitTick; // hit-stop bookkeeping
+      let freeze = 0; // seconds of freeze left after a strike
+      let punch = 0; // 0..1 impact zoom, eased out after the freeze
       const tick = (tk: PixiNS.Ticker) => {
         const dt = tk.deltaMS / 1000;
+        // HIT-STOP: the instant you strike, the whole nightmare FREEZES for a beat — Gloam, water, embers, all of it —
+        // then snaps back with a zoom-punch. A few held frames read as real impact (the #1 juice lever).
+        if (live.current.hitTick !== lastHit) {
+          lastHit = live.current.hitTick;
+          freeze = 0.085;
+          punch = 1;
+        }
+        if (freeze > 0) {
+          freeze -= dt;
+          return; // every update skipped: the world holds, dead still, for the length of the freeze
+        }
+        punch *= Math.max(0, 1 - dt * 6);
         t += dt;
         // the real Gloam animates every frame (breathing, blinking, reacting) — even under reduced motion (it goes calm)
         if (actor) {
@@ -285,8 +303,9 @@ export function VesperWorld({
           f.scale.x = f.scale.y = warpStrength;
         }
         if (bg) {
-          // a slow breath into the hall (Ken Burns) so the painting feels alive, not a static image
-          bg.scale.set(baseScale * (1 + 0.035 + Math.sin(t * 0.12) * 0.035));
+          // a slow breath into the hall (Ken Burns) so the painting feels alive, not a static image — plus the
+          // strike's zoom-punch (punch eases from 1→0 right after the freeze, so the world lunges then settles)
+          bg.scale.set(baseScale * (1 + 0.035 + Math.sin(t * 0.12) * 0.035 + punch * 0.05));
           bg.x = W() / 2 + Math.sin(t * 0.08) * 8;
           bg.y = H() / 2 + Math.cos(t * 0.06) * 6;
         }

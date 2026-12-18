@@ -88,6 +88,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
   const [spentForms, setSpentForms] = useState<string[]>([]);
   const [spentMenace, setSpentMenace] = useState<Menace[]>([]);
   const [eurekaTick, setEurekaTick] = useState(0);
+  const [hitTick, setHitTick] = useState(0); // the strike's hit-stop pulse to the painted world
   const [err, setErr] = useState("");
 
   const toggleMute = useCallback(() => {
@@ -140,7 +141,10 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
     if (!cur || !picked.length || !reasoning.trim()) return;
     setPhase("striking");
     setErr("");
-    if (!reduced) strike();
+    if (!reduced) {
+      strike();
+      setHitTick((t) => t + 1); // freeze the nightmare for a beat — the cast LANDS
+    }
     try {
       const deployed = picked.map((id) => byId.get(id)?.concept ?? "").filter(Boolean);
       const data = (await turn({ mode: "wield", threat: cur.threat, rule: cur.rule, deployed, reasoning: reasoning.trim() })) as unknown as Wielded;
@@ -198,7 +202,7 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
       {/* the painted dreamscape, drowned in night; the menace tints the whole dream */}
       {/* the nightmare is the PAINTED world (FLUX, per form) during the night; a calm valley at rest */}
       {dark && cur ? (
-        <VesperWorld key={`${menace}-${cur.form ?? "maze"}`} menace={menace} form={cur.form ?? "maze"} mood={moodOf(phase, result)} light={brightness} typingTick={reasoning.length} eurekaTick={eurekaTick} />
+        <VesperWorld key={`${menace}-${cur.form ?? "maze"}`} menace={menace} form={cur.form ?? "maze"} mood={moodOf(phase, result)} light={brightness} typingTick={reasoning.length} eurekaTick={eurekaTick} hitTick={hitTick} />
       ) : (
         <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/longdream/dream-bg.webp)", opacity: 0.6 }} />
       )}
