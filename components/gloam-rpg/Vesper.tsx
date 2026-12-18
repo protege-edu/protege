@@ -3,13 +3,13 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { GloamSprite, type GloamEmotion } from "@/components/world/GloamSprite";
 import type { GloamMood } from "@/components/gloam/poses";
 import { InkButton } from "@/components/ui/InkButton";
 import { FilmGrain } from "@/components/ui/FilmGrain";
 import { VesperWorld } from "./VesperWorld";
-import { connect as sfxConnect, flare, miss, resolve, setMuted, strike } from "@/components/codex/sound";
+import { banishDrone, connect as sfxConnect, flare, miss, resolve, setDrone, setMuted, startDrone, stopDrone, strike } from "@/components/codex/sound";
 
 /**
  * VESPER — the dark comes for Gloam in its sleep, and the only things that can break a nightmare are the ideas
@@ -185,6 +185,22 @@ export function Vesper({ deck: initialDeck }: { deck: Idea[] }) {
     setReasoning("");
     setPhase("threat");
   }, []);
+
+  // VESPER's reactive ambient DRONE (all synth, no files): a low dread that rises with the nightmare, is coloured by
+  // the menace, SPIKES as you strike and RELEASES as the dream breaks — then goes silent at dawn.
+  const darkPhase = phase !== "intro" && phase !== "dawn";
+  useEffect(() => {
+    if (!darkPhase || !cur || muted) return;
+    startDrone(cur.menace);
+    return () => stopDrone();
+  }, [darkPhase, cur, muted]);
+  useEffect(() => {
+    if (!darkPhase) return;
+    if (phase === "striking") setDrone(1.3);
+    else if (phase === "aftermath" && result?.outcome === "banished") banishDrone();
+    else if (phase === "aftermath") setDrone(0.42);
+    else setDrone(0.65);
+  }, [phase, result, darkPhase]);
 
   if (!deck.length) return <EmptyDeck />;
 
