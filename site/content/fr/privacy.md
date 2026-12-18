@@ -10,11 +10,17 @@ l'[inventaire des données](board/data-inventory.html) (en anglais).
 - **Protégé est un site Web, et ses renseignements sont gardés en ligne.** Les classes, les leçons, les surnoms
   et ce que les élèves ont appris à Gloam sont stockés dans la base de données de Protégé (Turso, au Canada), et
   l'application fonctionne sur Vercel, aussi au Canada. Rien n'est gardé sur les ordinateurs de l'école.
-- **Le cerveau de Gloam, c'est Claude**, une IA créée par Anthropic, qui fonctionne aux États-Unis. Quand Gloam
-  répond, ce qu'un élève a écrit — jamais son surnom ni rien qui dise qui il est — est envoyé à Claude. On dit
-  aux élèves que Gloam est une IA, avec des mots de leur âge.
-- **Ce qu'un élève écrit à Gloam** est vu par lui et par son enseignant, et envoyé à Claude pour que Gloam
-  puisse répondre. Ce n'est jamais vendu, partagé ni utilisé pour de la publicité.
+- **Le cerveau de Gloam, c'est Claude**, une IA créée par Anthropic, qui fonctionne aux États-Unis. De la **7e à
+  la 12e année**, quand Gloam répond, ce qu'un élève a écrit — jamais son surnom ni rien qui dise qui il est — est
+  envoyé à Claude. On dit aux élèves que Gloam est une IA, avec des mots de leur âge.
+- **De la maternelle à la 6e année, aucune IA en direct n'est jamais utilisée avec un enfant.** Ces classes plus
+  jeunes fonctionnent avec du contenu que l'enseignant — un adulte — prépare et approuve à l'avance : les
+  questions de Gloam, ses réponses et ses drôles d'erreurs sont toutes écrites avant la leçon. Les plus jeunes ne
+  voient que du matériel déjà vérifié par un enseignant, et **rien de ce qu'écrit un enfant de moins de 13 ans
+  n'est jamais envoyé à Claude.** (Claude aide l'*enseignant* à rédiger cette leçon, avant la classe — comme tout
+  adulte qui utilise un outil d'IA — jamais l'enfant.)
+- **Ce qu'un élève écrit à Gloam** de la 7e à la 12e année est vu par lui et par son enseignant, et envoyé à
+  Claude pour que Gloam puisse répondre. Ce n'est jamais vendu, partagé ni utilisé pour de la publicité.
 - **Les bougies de Gloam** sont une estimation de la qualité d'une explication, jamais une note. Le personnel
   enseignant peut les corriger.
 - **Rien ne suit personne.** Il n'y a aucun outil d'analyse, publicité, traceur ni script tiers.
@@ -25,9 +31,12 @@ l'[inventaire des données](board/data-inventory.html) (en anglais).
 
 ## Ce qui va à Claude
 
-Quand un élève écrit à Gloam, Protégé envoie à Claude la leçon, les consignes de Gloam, et ce que l'élève a
-écrit, avec les derniers échanges de la conversation. Il n'envoie **jamais** le surnom de l'élève ni rien qui dise qui il
-est. Quand un enseignant ajoute une leçon, Claude reçoit le texte choisi dans ses notes.
+Quand un élève de la **7e à la 12e année** écrit à Gloam, Protégé envoie à Claude la leçon, les consignes de
+Gloam, et ce que l'élève a écrit, avec les derniers échanges de la conversation. Il n'envoie **jamais** le surnom
+de l'élève ni rien qui dise qui il est. **De la maternelle à la 6e année, cela n'arrive pas du tout** — ces
+classes ne font jamais d'appel en direct à Claude, car l'enseignant a préparé et approuvé toute la part de Gloam
+à l'avance. Quand un enseignant ajoute une leçon (à n'importe quelle année), Claude reçoit le texte choisi dans
+ses notes — c'est l'enseignant, un adulte, qui utilise l'outil avant la classe.
 
 Anthropic n'utilise pas ce que Protégé lui envoie pour entraîner son IA.
 
