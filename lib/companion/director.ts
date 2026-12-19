@@ -54,6 +54,20 @@ export interface Asked {
 /** How far back a question counts as "just asked" */
 const RECENT = 6;
 
+// The WAYS Gloam probes an idea — rotated per turn (by the deterministic seed) so teaching never feels like
+// "explain this" six times. Each is an instruction the AI follows IN CHARACTER (any age style); all keep Gloam the
+// confused LEARNER — it never teaches, never states the answer, just pokes at the idea from a fresh angle.
+const PROBES = [
+  "ask them straight WHY it works",
+  "toss out a quick, concrete everyday scenario and ask what would happen in it",
+  "push back a little — say you're still not convinced, and half-dare them to convince you",
+  "float your OWN confident-but-wrong guess at the reason, and ask them to fix it",
+  "ask them to predict what would happen in one specific case",
+  "ask for a real, everyday example of it",
+  "ask what would BREAK, or stop making sense, if it weren't true",
+];
+const probe = (seed: number) => PROBES[Math.floor(seed * PROBES.length) % PROBES.length];
+
 /**
  * The director decides WHAT happens this turn. Plain code, so it's predictable and fair.
  * Most beats use hand-written lines from the age style. The AI only writes the reply when
@@ -146,7 +160,7 @@ export function directBeat(opts: DirectInput): Beat {
     if (level === 1) {
       return perform(
         "sheepish",
-        `The student just cracked your old idea about "${c.name}" (you were sure "${c.beliefs[0]}", now you're wondering "${c.beliefs[1]}"). Show it genuinely landed — you're a bit thrown, a bit impressed, in your style — then, curious, ask them WHY it works. Don't hint at the answer.${sparPush(c)}`,
+        `The student just cracked your old idea about "${c.name}" (you were sure "${c.beliefs[0]}", now you're wondering "${c.beliefs[1]}"). Show it genuinely landed — you're a bit thrown, a bit impressed, in your style — then, still confused, ${probe(seed)}. Don't hint at the answer.${sparPush(c)}`,
         `${c.beliefs[1]} ${style.lines.followUps.why}`,
         c.id,
       );
@@ -186,7 +200,7 @@ export function directBeat(opts: DirectInput): Beat {
   const c = byId(judged[0].id);
   return perform(
     "curious",
-    `The student mentioned "${c.name}" but was vague — they didn't actually explain HOW or WHY. Say back ONLY the little they gave you, in your own confused words, admit you still don't get the rest, and ask THEM to explain how it actually works. Do NOT explain it yourself, list it, or fill in any part of the answer — you don't know it, they have to teach you.`,
+    `The student mentioned "${c.name}" but was vague — they didn't actually explain HOW or WHY. Say back ONLY the little they gave you, in your own confused words, admit you still don't get the rest, and ${probe(seed)}. Do NOT explain it yourself, list it, or fill in any part of the answer — you don't know it, they have to teach you.`,
     style.lines.followUps.how,
     c.id,
   );
