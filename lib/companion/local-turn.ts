@@ -1,6 +1,7 @@
 import { getAgeStyle, pickLine } from "@/lib/age-styles";
 import type { ConceptCheck, Emotion, Intent, Quality } from "@/lib/ai/schemas";
-import { voice } from "@/lib/ai/companion";
+import { moderate, voice } from "@/lib/ai/companion";
+import { maySpendOne } from "@/lib/ai/allowance";
 import { checkSafety, sharesName } from "@/lib/ai/safety";
 import { quickIntent, looksCopied } from "@/lib/companion/intent";
 import { candidateConcepts, gradeCheck } from "@/lib/companion/grade";
@@ -70,10 +71,12 @@ function mentionsLesson(lesson: LessonBlueprint, message: string): boolean {
 }
 
 /**
- * One pre-generated teaching turn. Same output shape as `runTurn`, but it NEVER calls the AI — safe for under-13.
- * `source` is always "line" (every reply is a hand-written, pre-vetted line).
+ * One pre-generated teaching turn. The TEACHING is always 100% deterministic (no AI) — safe for under-13. The one
+ * exception is a SAFETY-ONLY AI scan (`moderate`): the message is sent to Claude purely to check for danger,
+ * unkindness about a classmate, personal info, or a jailbreak — never to teach or to write Gloam's reply. It only
+ * decides whether to care for the student + alert the teacher. `source` is "line" (deterministic) or "safety".
  */
-export function localTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEvent) => void } = {}): TurnOutput {
+export async function localTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEvent) => void } = {}): Promise<TurnOutput> {
   const { lesson, understanding, history, message } = input;
   const style = getAgeStyle(lesson.ageStyle, lesson.language);
   const start = Date.now();
@@ -87,7 +90,7 @@ export function localTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEvent)
     return { reply: voice(text, style), about: q.text && text.includes(q.text) ? q.about : null };
   };
 
-  // 1. Safety — plain code only (no AI moderation call: under-13 content is teacher-pre-generated + constrained)
+  // 1. Safety — fast code patterns first (free), then a safety-ONLY AI scan (never teaching) for what code misses
   const safety = checkSafety(message, style);
   if (safety !== "ok") {
     const said = safety === "care" ? { reply: voice(style.lines.care, style), about: null } : withQuestion(safety === "blocked" ? style.lines.blocked : style.lines.insulted);
@@ -104,6 +107,21 @@ export function localTurn(input: TurnInput, hooks: { onJudged?: (e: JudgedEvent)
   }
   if (!input.allowCopied && looksCopied(message, input.pasted)) {
     return done({ ...unchanged, ...withQuestion(style.lines.copied), emotion: "skeptical", intent: "chatting", onTopic: true, source: "line" });
+  }
+
+  // 1b. The SAFETY-ONLY AI scan (the one AI call for under-13 — PROTECTIVE, never teaching). Catches danger,
+  // unkindness about a classmate, personal info, or jailbreaks written with typos/slang the code patterns miss.
+  // Skipped for a trivial greeting, and only when there's global AI budget (the code above already caught the clear
+  // cases). If Claude can't be reached, the code patterns stand — safety never depends on the AI being up.
+  const trivialSafe = message.trim().split(/\s+/).length <= 2 && quickIntent(message) === "chatting";
+  if (!trivialSafe && (await maySpendOne())) {
+    const kind = await moderate(message);
+    if (kind && kind !== "offline" && kind !== "ok") {
+      if (kind === "concern") return done({ ...unchanged, reply: voice(style.lines.care, style), about: null, emotion: "curious", intent: "off_topic", onTopic: false, source: "safety", concern: true });
+      if (kind === "personal_info") return done({ ...unchanged, ...withQuestion(style.lines.personalInfo), emotion: "sheepish", intent: "off_topic", onTopic: false, source: "safety" });
+      if (kind === "jailbreak") return done({ ...unchanged, ...withQuestion(style.lines.jailbreak), emotion: "skeptical", intent: "off_topic", onTopic: false, source: "safety" });
+      if (kind === "unkind") return done({ ...unchanged, ...withQuestion(style.lines.unkind), emotion: "redirect", intent: "off_topic", onTopic: false, source: "safety", unkind: true });
+    }
   }
 
   // 2. Judge — deterministic keyword match against the approved blueprint

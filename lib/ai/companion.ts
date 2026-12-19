@@ -2,7 +2,7 @@ import { chatJSON, type ChatMessage } from "./client";
 import { busy } from "./queue";
 import { comparisonsIn, gloamSystemPrompt, gloamTurnMessage } from "./prompts/gloam";
 import { judgeMessage, judgePrompt } from "./prompts/judge";
-import { checkSafety, moderationPrompt, moderationSchema, sharesName } from "./safety";
+import { checkSafety, type ModerationKind, moderationPrompt, moderationSchema, sharesName } from "./safety";
 import { judgeSchema, performSchema, type Emotion, type Intent, type Quality } from "./schemas";
 import { getAgeStyle, pickLine, type AgeStyle } from "@/lib/age-styles";
 import { currentBeliefs, directBeat, nextQuestion, type Beat } from "@/lib/companion/director";
@@ -424,6 +424,19 @@ function checkReply(
 
   if (ctx.gloamSaid.slice(-4).some((prev) => similarity(prev, reply) > 0.55)) return "You already said almost exactly that. Say something new.";
   return null;
+}
+
+/**
+ * The SAFETY-ONLY AI scan: classify ONE message for danger/self-harm, being unkind about another person, personal
+ * info, or a jailbreak. Sends ONLY the message — never a nickname, id, or anything about who the student is.
+ * Used by the live teach loop AND the under-13 pre-generated engine (`localTurn`) — there it is the ONLY AI call,
+ * and it is purely PROTECTIVE: the result only decides whether to care for the student + alert the teacher, NEVER
+ * to teach or to write Gloam's reply (that stays 100% deterministic for under-13). Returns the kind, or "offline".
+ */
+export async function moderate(message: string): Promise<ModerationKind | "offline" | null> {
+  const res = await ask(moderationSchema, "safety", moderationPrompt(), message);
+  if (res === "offline") return "offline";
+  return res?.kind ?? null;
 }
 
 /** The judge's question. Returns null if it couldn't answer twice (or declined), "offline" if Claude can't be reached. */

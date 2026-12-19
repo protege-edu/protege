@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   // so NOTHING goes to Claude. No AI allowance is spent (there's no AI cost), so a young kid can keep playing.
   if (!liveAIAllowedForStyle(lesson.ageStyle)) {
     const history = session.messages.flatMap((m) => (m.from === "student" || m.from === "gloam" ? [{ from: m.from, text: m.text, about: m.about }] : []));
-    const out = localTurn({ lesson, understanding: session.understanding, history, message: parsed.data.message, pasted: parsed.data.pasted, seed: seedFrom(session.id, session.messages.length) });
+    const out = await localTurn({ lesson, understanding: session.understanding, history, message: parsed.data.message, pasted: parsed.data.pasted, seed: seedFrom(session.id, session.messages.length) });
     const saved = await recordTurn({
       sessionId: session.id,
       studentText: parsed.data.message,
