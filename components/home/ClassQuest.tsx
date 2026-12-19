@@ -13,7 +13,7 @@ import { levelUp as fanfare } from "@/lib/sound";
  * wait in the dark. One-time, per-device: when the class crosses into a new chapter since this student last
  * looked, Gloam says so (a celebration, never a nag). Everything here is counts only — never a nickname.
  */
-export function ClassQuest({ style, ideas, lit, classmates, calm }: { style: AgeStyle; ideas: number; lit: number; classmates: number; calm: boolean }) {
+export function ClassQuest({ style, ideas, lit, classmates, mostTaught, calm }: { style: AgeStyle; ideas: number; lit: number; classmates: number; mostTaught: { name: string; classmates: number } | null; calm: boolean }) {
   const t = style.copy.home;
   const quest = classQuest(ideas);
   const names = t.classChapters;
@@ -86,6 +86,14 @@ export function ClassQuest({ style, ideas, lit, classmates, calm }: { style: Age
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-dim">
           <ClassLanterns lit={lit} total={classmates} />
           <span>{t.classValley(lit)}</span>
+        </p>
+      )}
+
+      {/* the idea the class has taught Gloam the most — a shared bright spot, celebratory, never a ranking (names + counts only) */}
+      {mostTaught && (
+        <p className="mt-2 text-sm text-ink [font-family:var(--font-voice)]">
+          <span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: "var(--color-lantern)", boxShadow: "0 0 7px var(--color-lantern)" }} />
+          {t.brightestIdea(mostTaught.name, mostTaught.classmates)}
         </p>
       )}
 

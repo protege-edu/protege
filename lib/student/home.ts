@@ -35,8 +35,9 @@ export interface StudentHome {
    *  home screen (a hand-written line only — never sent to the AI). null until they've lit their first idea. */
   lastConcept: string | null;
   /** the shared class valley: how much light the WHOLE class has brought to this world together. Counts only —
-   *  never a nickname — so it stays privacy-safe. `lit` = how many classmates have taught Gloam at least one idea. */
-  classLight: { ideas: number; classmates: number; lit: number };
+   *  never a nickname — so it stays privacy-safe. `lit` = how many classmates have taught Gloam at least one idea.
+   *  `mostTaught` = the idea the most classmates have lit (name + count; null until 2+ classmates share one). */
+  classLight: { ideas: number; classmates: number; lit: number; mostTaught: { name: string; classmates: number } | null };
 }
 
 /** Everything on a student's home page ("your Gloam") */
@@ -70,13 +71,28 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
     .all();
   const litBy = new Set<string>();
   let classIdeas = 0;
+  // which idea the class has taught Gloam the most — concept NAMES + a count of classmates, never who (privacy-safe,
+  // and only surfaced once 2+ classmates have lit it so it's genuinely "the class", not one student)
+  const conceptName = new Map<string, string>();
+  for (const a of assigned) {
+    const l = found.get(a.id);
+    if (l) for (const cc of l.concepts) conceptName.set(cc.id, cc.name);
+  }
+  const litCount = new Map<string, number>();
   for (const cs of classSessions) {
-    const n = Object.values(cs.understanding ?? {}).filter((v) => v === 3).length;
+    let n = 0;
+    for (const [cid, v] of Object.entries(cs.understanding ?? {})) {
+      if (v !== 3) continue;
+      n++;
+      if (conceptName.has(cid)) litCount.set(cid, (litCount.get(cid) ?? 0) + 1);
+    }
     classIdeas += n;
     if (n > 0) litBy.add(cs.studentId);
   }
+  let mostTaught: { name: string; classmates: number } | null = null;
+  for (const [cid, n] of litCount) if (n >= 2 && (!mostTaught || n > mostTaught.classmates)) mostTaught = { name: conceptName.get(cid)!, classmates: n };
   const roster = await db.select({ id: students.id }).from(students).where(eq(students.classId, c.id)).all();
-  const classLight = { ideas: classIdeas, classmates: roster.length, lit: litBy.size };
+  const classLight = { ideas: classIdeas, classmates: roster.length, lit: litBy.size, mostTaught };
 
   const journal = sessions.flatMap((x) => {
     const lesson = found.get(x.lessonId);

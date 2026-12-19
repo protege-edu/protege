@@ -394,6 +394,7 @@ export const senior: AgeStyle = {
         lit <= 1
           ? "this whole valley is dark. you're the first one out here. someone has to start lighting it."
           : `${lit} of you have been lighting this valley. it's less dark than it was. ...i noticed. that's all.`,
+      brightestIdea: (name, n) => `${n} of you have taught me ${name.toLowerCase()} now. it's the one i actually get. ...don't let it go to my head.`,
       classQuestTitle: "Your class's valley",
       classChapters: ["The first spark", "Embers in the dark", "The path remembers", "The valley stirs", "Dawn on the ridge", "The long night breaks"],
       classChapterUnlocked: (name) => `your class just lit a new part of the valley together — ${name.toLowerCase()}. huh. you did that. all of you.`,

@@ -364,6 +364,7 @@ export const frSenior: FrenchStyle = {
         lit <= 1
           ? "toute cette vallée est sombre. tu es le premier ici. quelqu'un doit commencer à l'allumer."
           : `vous êtes ${lit} à allumer cette vallée. elle est moins sombre qu'avant. ...j'ai remarqué. c'est tout.`,
+      brightestIdea: (name, n) => `vous êtes ${n} à m'avoir appris ${name.toLowerCase()}. c'est celle que je comprends le mieux. ...me monte pas à la tête.`,
       classQuestTitle: "La vallée de ta classe",
       classChapters: ["La première étincelle", "Des braises dans le noir", "Le sentier se souvient", "La vallée s'éveille", "L'aube sur la crête", "La longue nuit se lève"],
       classChapterUnlocked: (name) => `ta classe vient d'allumer une nouvelle partie de la vallée, ensemble — ${name.toLowerCase()}. hein. c'est vous qui avez fait ça. vous tous.`,
@@ -661,6 +662,9 @@ export function frStorybook(big: boolean): FrenchStyle {
         classValley: big
           ? (lit) => (lit <= 1 ? "Cette vallée est à toi! Apprends-moi et elle s'illumine!" : `Vous êtes ${lit} amis à illuminer cette vallée ensemble! Regarde comme c'est brillant!`)
           : (lit) => (lit <= 1 ? "illumine cette vallée! apprends-moi et regarde!" : `vous êtes ${lit} à illuminer cette vallée ensemble!`),
+        brightestIdea: big
+          ? (name, n) => `${n} amis m'ont appris ${name}! C'est ce que je connais le mieux!`
+          : (name, n) => `vous êtes ${n} à m'avoir appris ${name}. c'est ce que je connais le mieux.`,
         classQuestTitle: big ? "La vallée de ta classe" : "la vallée de ta classe",
         classChapters: ["Première étincelle", "Petits feux", "Le sentier qui brille", "La vallée se réveille", "Le lever du soleil!", "Toute la vallée brille"],
         classChapterUnlocked: big

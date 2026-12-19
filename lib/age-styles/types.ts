@@ -222,6 +222,9 @@ export interface HomeCopy {
   /** the shared class valley: a quiet line that the whole class is lighting this one world together. `lit` =
    *  how many classmates (incl. them) have taught Gloam at least one idea. Counts only — never a nickname. */
   classValley: (lit: number) => string;
+  /** the idea the class has taught Gloam the MOST: its name + how many classmates have lit it. Concept name + counts
+   *  only — never who. Celebratory, never a ranking that could shame a slower student. */
+  brightestIdea: (name: string, classmates: number) => string;
   /** the shared class valley is a story the class writes together: a heading for its chapter track */
   classQuestTitle: string;
   /** the names of the valley's chapters, in order (one per CLASS_CHAPTER_THRESHOLDS entry); the class lights
