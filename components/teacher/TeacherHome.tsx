@@ -84,6 +84,8 @@ export function TeacherHome() {
         </p>
       )}
 
+      {teacher && !teacher.schoolId && !teacher.owner && <TrialBanner onConnected={load} />}
+
       {teacher && !teacher.onboardedAt && !setupDone && classes && (
         <GettingStarted classes={classes} onAddClass={() => setAdding(true)} onDone={() => setSetupDone(true)} />
       )}
@@ -241,5 +243,57 @@ export function TeacherHome() {
 
       {teacher && <YourSchool myId={teacher.id} />}
     </Shell>
+  );
+}
+
+/** For a solo-trial teacher (no school yet): everything works, and they can connect their school with its staff code. */
+function TrialBanner({ onConnected }: { onConnected: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const connect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    const res = await api("/api/teacher/school", json("POST", { action: "connect", code }));
+    setBusy(false);
+    if (!res.ok) return setErr(res.error);
+    onConnected();
+    window.location.reload(); // now part of a school — refresh the whole page so the banner clears
+  };
+  return (
+    <section className="mt-6 rounded-lg border border-[#e7cf93] bg-[#fdf4dd] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-[52ch] text-sm leading-relaxed text-[#5a4a1e]">
+          <b>You’re on a free trial.</b> Your classes and lessons work fully — try Gloam with a class whenever you like. When your school is set up on Protégé, connect it with its staff code to join your colleagues.
+        </p>
+        <Button variant="quiet" onClick={() => setOpen((o) => !o)}>
+          {open ? "Not now" : "Connect my school"}
+        </Button>
+      </div>
+      {open && (
+        <form onSubmit={connect} className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-sm text-[#5a4a1e]">
+            <span className="font-bold">School staff code</span>
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="ABCD-EFGH-JKLM"
+              autoComplete="off"
+              className="min-h-11 rounded-md border border-[#d9c48a] bg-white px-3 text-sm text-[#3a2f12] outline-none focus-visible:border-[#b58a2e] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#b58a2e]"
+            />
+          </label>
+          <Button type="submit" disabled={busy || code.trim().length < 3}>
+            {busy ? "Connecting…" : "Connect"}
+          </Button>
+          {err && (
+            <p role="alert" className="w-full text-sm font-bold text-[#7a2330]">
+              {err}
+            </p>
+          )}
+        </form>
+      )}
+    </section>
   );
 }
