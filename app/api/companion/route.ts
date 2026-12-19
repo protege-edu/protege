@@ -77,7 +77,8 @@ export async function POST(request: Request) {
   }
   const encoder = new TextEncoder();
 
-  // COMPLIANCE (lib/policy/ai-age.ts): under-13 age styles must NEVER reach a live model — generative AI in
+  // COMPLIANCE (lib/policy/ai-age.ts): under-13 age styles are never TAUGHT by a live model (the teaching is
+  // deterministic in localTurn; the one AI call it makes is a protective safety-only scan) — generative AI in
   // schools is limited to ~13+. These classes run the PRE-GENERATED engine (lib/companion/local-turn.ts): the
   // teacher generated + approved every concept, belief and line offline; the turn is judged + spoken by plain code,
   // so NOTHING goes to Claude. No AI allowance is spent (there's no AI cost), so a young kid can keep playing.

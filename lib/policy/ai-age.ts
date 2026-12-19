@@ -8,10 +8,11 @@ import { AGE_STYLES, type AgeStyleId } from "@/lib/age-styles";
  *  - Ontario generally: K–6 AI must be teacher-led; student-facing generative AI is limited to 13+.
  *  - Anthropic's own policy lets a product serve minors only with COPPA-grade safeguards + AI disclosure.
  *
- * So: under-13 students must NEVER hit a live model. Younger age styles run on the TEACHER-PRE-GENERATED engine
- * instead (the teacher — an adult — generates + approves Gloam's content offline; nothing live touches the child).
- * Senior (grades 9–12) is the only style whose whole range clears the floor today, so it's the only one that may
- * call the model. Middle (6–8) straddles the line (grade 6 is under-13); it stays blocked until we gate by EXACT
+ * So: under-13 students must never be TAUGHT by a live model. Younger age styles run on the TEACHER-PRE-GENERATED
+ * engine (lib/companion/local-turn.ts) — the teacher generates + approves Gloam's content offline, and in class the
+ * teaching (judging + replying) is plain code. The ONE live call for an under-13 message is a PROTECTIVE safety-only
+ * scan (moderate() in lib/ai/companion.ts), never teaching. `liveAIAllowedForStyle` below gates the TEACHING model;
+ * the safety scan runs regardless. Senior (grades 9–12) is the only style whose whole range clears the floor today. Middle (6–8) straddles the line (grade 6 is under-13); it stays blocked until we gate by EXACT
  * grade AND the pre-generated engine ships for its under-13 grades. See memory: protege-age-compliance.
  */
 

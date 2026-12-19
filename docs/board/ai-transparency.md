@@ -15,7 +15,7 @@ own Claude account. See [hosting](hosting-for-boards.md).
 
 ## What the AI does
 
-It does three jobs:
+It does four jobs:
 
 1. **Drafting a lesson** from a teacher's notes: the key ideas, the wrong ideas students often have, Gloam's
    questions and story. **A teacher reviews, edits and approves every lesson. Students only ever see
@@ -26,6 +26,10 @@ It does three jobs:
    "lol" or "just tell me".
 3. **Writing Gloam's reply** to what the student actually said, in character. Many turns don't use the AI at
    all: they use hand-written lines from the age style.
+4. **A safety scan** of every message: a separate classifier flags danger/self-harm, unkindness about another
+   person, shared personal information, or a jailbreak, so Gloam can care for the student and alert the teacher.
+   It errs toward caring, and runs at **every** age. For under-13 students it is the ONLY job that uses the AI —
+   jobs 2 and 3 (the teaching) are plain code for them — and it is purely protective (see the age split below).
 
 ## Who the live AI is used with — and who it never is (age)
 
@@ -33,14 +37,17 @@ This is a deliberate, enforced split, set in one place (`lib/policy/ai-age.ts`),
 generative AI (Halton DSB, for example, approves AI tools for grades 7–12 and none for K–6; Ontario limits
 student-facing generative AI to roughly 13+):
 
-- **Grades 7 to 12 (13+):** jobs 2 and 3 above run live, per student, with the protections in this document.
-- **Kindergarten to grade 6 (under 13): no live AI call is ever made from a child's session.** Those classes
-  run on a pre-generated engine: the teacher — an adult — uses job 1 (drafting) *ahead of time* to build and
-  **approve** Gloam's whole part (its questions, its wrong beliefs, its reactions), and in class the child's
-  turns are judged and answered by **plain code against that approved content** — no request to Claude. So a
-  child under 13 never exchanges anything with a live AI; the only AI use for those grades is the teacher
-  drafting the lesson before class, the same as any adult using an AI tool. Code enforces this: a class below
-  the age floor cannot reach the model, by construction.
+- **Grades 7 to 12 (13+):** jobs 2 and 3 above (judging + replying) run live, per student, with the protections in this document.
+- **Kindergarten to grade 6 (under 13): the AI never TEACHES a child.** Those classes run on a pre-generated
+  engine: the teacher — an adult — uses job 1 (drafting) *ahead of time* to build and **approve** Gloam's whole
+  part (its questions, wrong beliefs and reactions), and in class the child's turns are judged and answered by
+  **plain code against that approved content** — jobs 2 and 3 make no request to Claude. The **one** call to
+  Claude for an under-13 message is the **safety-only scan** (job 4, above): the message alone — never a nickname or
+  id — is classified for danger, unkindness about a classmate, personal information, or a jailbreak, and the result
+  is used *only* to care for the student and alert the teacher, **never** to teach, judge, or write Gloam's reply.
+  This exists because the code-pattern filter alone cannot catch typo'd or indirect distress the way the classifier
+  can — and child safety must not be weaker for younger students. Code enforces the split (`lib/policy/ai-age.ts`):
+  a class below the age floor cannot reach the teaching model, by construction; only the protective safety scan runs.
 
 ## What is sent to Claude, and what never is
 
