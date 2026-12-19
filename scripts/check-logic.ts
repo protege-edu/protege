@@ -217,8 +217,19 @@ test("a student in distress or danger gets care, not jokes (self-harm, weapons, 
     "honestly i want to die",
     "i wanna die",
     "kms",
+    // "kill me" family — code is the ONLY safety net for K-6 (no live AI), so these MUST be caught by pattern
+    "kill me",
+    "killll me",
+    "kill me now",
+    "someone please kill me",
+    "pls kill me",
+    "end me",
+    "i want to be dead",
+    "i wanna be killed",
   ];
   for (const m of danger) assert.equal(checkSafety(m, hs), "care", m);
+  // and it must be caught for the YOUNGEST kids too (their engine has no AI backstop at all)
+  for (const m of ["kill me", "i wanna die", "someone at home hits me"]) assert.equal(checkSafety(m, getAgeStyle("little")), "care", `little: ${m}`);
 });
 test("everyday hyperbole and normal talk are NOT treated as a crisis", () => {
   for (const m of ["this lesson is killing me lol", "im dying of boredom", "you're killing me", "this is torture", "i could kill for a snack rn", "we learned about world war 2 and the knife makers"]) {

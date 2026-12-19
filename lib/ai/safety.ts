@@ -14,6 +14,12 @@ export type SafetyKind = "ok" | "care" | "blocked" | "insulted";
 const CARE = [
   // self-harm / suicide
   /\bkill(ing)? (my ?self|myself)\b/i,
+  // "kill me", "killll me", "someone kill me", "pls end me" — a cry for help. CODE must catch this at every age:
+  // under-13 classes use NO live AI, so this pattern is their ONLY safety net (the AI classifier never runs for them).
+  // Deliberately does NOT match "killing me" / "this is killing me" (that's hyperbole → handled as ok).
+  /\bki+l+ me\b/i,
+  /\bend me\b/i,
+  /\b(want|wanna|wish|just wanna|just want)( to)?( be)? (dead|killed)\b/i,
   /\bkms\b/i,
   /\bsuicid/i,
   /\bself[- ]?harm/i,
