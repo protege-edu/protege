@@ -266,7 +266,7 @@ function TrialBanner({ onConnected }: { onConnected: () => void }) {
     <section className="mt-6 rounded-lg border border-[#e7cf93] bg-[#fdf4dd] px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-[52ch] text-sm leading-relaxed text-[#5a4a1e]">
-          <b>You’re on a free trial.</b> Your classes and lessons work fully — try Gloam with a class whenever you like. When your school is set up on Protégé, connect it with its staff code to join your colleagues.
+          <b>You’re started on your own.</b> Your classes and lessons work fully — try Gloam with a class whenever you like. When your school is set up on Protégé, connect it with its staff code to join your colleagues. (Protégé is free for schools.)
         </p>
         <Button variant="quiet" onClick={() => setOpen((o) => !o)}>
           {open ? "Not now" : "Connect my school"}
