@@ -117,7 +117,7 @@ export function SignIn({ status, onSignedIn }: { status: AuthStatus; onSignedIn:
                 <Field
                   id="invite"
                   label="Staff code — or leave blank to start on your own"
-                  hint="Your school's code looks like ABCD-EFGH-JKLM (ask your principal, or a teacher who already uses Protégé). No code yet? Leave it blank to start on your own — you'll still get your own classes and lessons, and you can connect your school any time. Protégé is free for schools."
+                  hint="Your school's code looks like ABCD-EFGH-JKLM (ask your principal, or a teacher who already uses Protégé). No code yet? Leave it blank to start on your own — you'll still get your own classes and lessons, and you can connect your school any time. It's free for you as a teacher."
                   value={invite}
                   onChange={setInvite}
                   autoComplete="off"

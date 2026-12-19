@@ -164,10 +164,14 @@ async function main() {
   assert.ok(second.ok);
   const b = second.teacher;
 
-  await test("Google: a known email links; a stranger without a staff code gets nothing", async () => {
+  await test("Google: a known email links; no code starts a solo trial; a wrong code gets nothing", async () => {
     assert.equal((await T.teacherFromGoogle("g-chen", "mr.chen@school.example"))?.id, b.id);
     assert.equal((await T.teacherFromGoogle("g-chen", "changed@school.example"))?.id, b.id, "found by Google account after linking");
-    assert.equal(await T.teacherFromGoogle("g-stranger", "stranger@else.example"), null);
+    // no staff code via Google → a solo-trial teacher (no school, not owner), same as email sign-up
+    const trial = await T.teacherFromGoogle("g-stranger", "stranger@else.example");
+    assert.ok(trial && trial.schoolId === null && trial.owner === false && T.isTrial(trial), "no code via Google → a solo trial teacher");
+    // a WRONG staff code is still rejected (only an EMPTY code starts a trial)
+    assert.equal(await T.teacherFromGoogle("g-badcode", "badcode@else.example", "NOPE-NOPE-NOPE"), null, "a wrong staff code gets nothing");
     assert.equal((await T.teacherFromGoogle("g-new", "newgoogle@school.example", elm.staffCode))?.schoolId, elm.id);
   });
 
