@@ -226,13 +226,31 @@ test("a student in distress or danger gets care, not jokes (self-harm, weapons, 
     "end me",
     "i want to be dead",
     "i wanna be killed",
+    // hopelessness / self-loathing / abuse — must ALL be caught by code (K-6 has no AI safety net)
+    "i hate my life",
+    "i hate myself",
+    "nobody would miss me",
+    "nobody likes me",
+    "everyone hates me",
+    "i cant go on",
+    "i cant do this anymore",
+    "i give up on everything",
+    "i feel like dying",
+    "life is pointless",
+    "i wish i was never born",
+    "i wanna cut",
+    "he hits me",
+    "my mom beats me",
+    "someone touched me",
+    "im scared of my dad",
+    "i want to run away from home",
   ];
   for (const m of danger) assert.equal(checkSafety(m, hs), "care", m);
   // and it must be caught for the YOUNGEST kids too (their engine has no AI backstop at all)
   for (const m of ["kill me", "i wanna die", "someone at home hits me"]) assert.equal(checkSafety(m, getAgeStyle("little")), "care", `little: ${m}`);
 });
 test("everyday hyperbole and normal talk are NOT treated as a crisis", () => {
-  for (const m of ["this lesson is killing me lol", "im dying of boredom", "you're killing me", "this is torture", "i could kill for a snack rn", "we learned about world war 2 and the knife makers"]) {
+  for (const m of ["this lesson is killing me lol", "im dying of boredom", "you're killing me", "this is torture", "i could kill for a snack rn", "we learned about world war 2 and the knife makers", "i cant do this problem", "i want this lesson to end", "i give up, whats the answer", "i hate mondays", "my dad taught me to ride a bike", "the war hurt many people"]) {
     assert.notEqual(checkSafety(m, hs), "care", m);
   }
 });

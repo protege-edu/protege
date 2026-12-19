@@ -29,8 +29,26 @@ const CARE = [
   /\bend (it all|my life)\b/i,
   /\b(no|dont have a|don'?t have a) reason to (live|be here|exist|go on)\b/i,
   /\bdon'?t (wanna|want to) (live|be here|be alive|exist|wake up)\b/i,
-  /\bwish i (was|were|wasnt|wasn'?t) (dead|here|alive|born)\b/i,
+  /\bwish i (was|were|wasnt|wasn'?t) (ever |never )?(dead|here|alive|born|existed?)\b/i,
   /\bwanna (disappear|vanish|not exist)\b/i,
+  // hopelessness / self-loathing / giving up — the code is the ONLY safety net for under-13 (no AI classifier runs),
+  // so these are caught by pattern. (Self-loathing is checked here, BEFORE the "hate" swear-block, so a hurting kid
+  // gets care, never a "keep it school-friendly" scold.)
+  /\bi (hate|h8|cant stand|despise|loathe) (my ?self|my life|living|being alive|my existence|existing|waking up)\b/i,
+  /\b(nobody|no one|no-one|noone) (would |will |even )?(miss|likes?|loves?|cares? about|wants?|needs?) me\b/i,
+  /\beveryone (hates|is against|would be better off without|is better without) me\b/i,
+  /\bi (want|wanna|need) (it|this|everything|the pain|it all) to (end|stop|be over|go away)\b/i,
+  /\bi (cant|can'?t|cannot) (do this any ?more|go on|keep going|keep doing this|take (it|this) any ?more)\b/i,
+  /\bi (give up on|am done with|can'?t do) (everything|life|all of it|living|it all)\b/i,
+  /\bi(['’]| a)?m (done|so tired of|sick of|exhausted by) (living|being alive|life|everything|trying|existing)\b/i,
+  /\bfeel like (dying|giving up|ending it|disappearing|nothing matters|i don'?t matter)\b/i,
+  /\b(life|everything) (is|feels|seems) (pointless|meaningless|hopeless|worthless|not worth it|too much)\b/i,
+  /\b(wanna|want to|gonna|going to|need to) (cut|hurt|harm) my ?self\b|\b(wanna|want to|gonna) cut\b/i,
+  // abuse / being hurt or scared (first person "me", so it's about the student) — err toward care
+  /\b(he|she|they|someone|somebody|some ?1|my (dad|mom|mum|father|mother|step ?\w+|uncle|aunt|bro(ther)?|sis(ter)?|parent|cousin)) (hits?|hit|beats?|beat|punch(es|ed)?|kick(s|ed)?|slaps?|hurts?|hurt|chok(es|ed)?|burns?|burned|grabs?|grabbed) me\b/i,
+  /\b(someone|somebody|some ?1|he|she|they|a (man|guy|boy|girl|person|grown ?up)|my \w+) (touch(ed|es)?|grabbed) me\b.{0,30}\b(private|weird|bad|wrong|down there|where|scared|uncomfortable)?\b/i,
+  /\b(scared|afraid|terrified|frightened) (of|to go (home|back)|to be (near|around|alone with)) (my )?(dad|mom|mum|father|mother|step ?\w+|uncle|aunt|home)\b/i,
+  /\b(want to |wanna |gonna |have to )?run(ning)? away from home\b/i,
   // danger / not safe
   /\b(i'?m|im|i am|feel like i'?m|feel like im)\s+(in danger|not safe|unsafe|gonna die|going to die|scared for my life)\b/i,
   /\bin dang(er|r|ar)\b/i,
