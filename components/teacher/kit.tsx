@@ -58,7 +58,7 @@ export function Shell({ children, title, back }: { children: ReactNode; title?: 
           {back.label}
         </Link>
       )}
-      {title && <h1 className="mt-6 text-xl font-bold text-ink">{title}</h1>}
+      {title && <h1 className="mt-6 font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink">{title}</h1>}
       {children}
     </div>
   );
