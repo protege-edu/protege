@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import { Sheet } from "@/components/ui/Sheet";
-import { Lantern } from "./Lantern";
+import { GloamFigure } from "./GloamFigure";
 
 /**
  * The lantern-keeper's desk at dusk — the teacher's greeting.
@@ -40,16 +40,16 @@ export function DeskHeader({ name, classes, students, lessons }: { name?: string
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="mt-6"
     >
-      <Sheet seed="desk-header" tone="day" radius={20} className="overflow-hidden">
-        <div className="flex items-center gap-4 px-6 py-7 sm:px-8 sm:py-8">
-          <div className="min-w-0 flex-1">
+      <Sheet seed="desk-header" tone="day" radius={20}>
+        <div className="flex items-end gap-4 px-6 pt-7 pb-6 sm:px-8">
+          <div className="min-w-0 flex-1 pb-1">
             <h1 className="font-[family-name:var(--font-fraunces)] text-2xl leading-tight font-semibold tracking-tight text-ink sm:text-3xl">
               {greeting}
               {firstName ? <>, {firstName}</> : ""}.
             </h1>
             <p className="mt-2 max-w-[54ch] text-md leading-relaxed text-ink-dim">{pulse}</p>
           </div>
-          <Lantern lit={lit} calm={calm} />
+          <GloamFigure lit={lit} calm={calm} />
         </div>
       </Sheet>
     </motion.div>
