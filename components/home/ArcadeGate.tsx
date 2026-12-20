@@ -8,114 +8,62 @@ import { InkButton } from "@/components/ui/InkButton";
 import { Sheet } from "@/components/ui/Sheet";
 
 /**
- * The secret knock. The arcade doesn't open from a plain button — Gloam makes up a lantern knock that's
- * DIFFERENT every single time, flashes it once, and you knock it back. A ritual, not a password. Procedural
- * (never an AI call — arcade entry must stay free), and FORGIVING: if you can't do it, after two tries Gloam
- * opens it anyway, so it's never a lock-out (accessibility). Keyboard + reduced-motion safe.
+ * The arcade doesn't open from a plain button — Gloam makes you do a little RITUAL, and the ritual is a
+ * DIFFERENT KIND every single time (a lantern knock, a conjured magic word, catching a firefly), each one
+ * randomized within itself too. A ritual, not a password. All procedural (NEVER an AI call — arcade entry must
+ * stay free), and FORGIVING (every one lets you in rather than locking a kid out). Keyboard + reduced-motion safe.
  */
-const PADS = 3;
-const INTRO = [
-  "the arcade door's got a secret knock today. do it with me.",
-  "ah ah ah — no knock, no games. watch close.",
-  "the door only opens for the knock. here it is, once.",
-  "new knock today. i just made it up. watch.",
-  "psst. the password's a knock now. follow along.",
-];
-const NOPE = ["almost — from the top.", "close! watch again.", "nope nope. once more.", "hah. no. again."];
-const WIN = ["that's the one. get in there.", "knock knock — you're in.", "perfect. go, go.", "the door remembers you. in you go."];
-const MERCY = ["ok ok — you clearly know it. go on.", "fine. the door likes you. in you go.", "close enough, you've got the spirit. go."];
+const WIN = ["the door remembers you. in you go.", "that's it — get in there.", "the way opens. go, go.", "knew you had it. in you go."];
 
-// module-scope so the randomness never counts as impurity during render (it's only ever called from event handlers)
-const rand = (n: number) => Math.floor(Math.random() * n);
-const pick = (a: string[]) => a[rand(a.length)];
+const rand = (n: number) => Math.floor(Math.random() * n); // module scope so it's never "impure during render" (only called in handlers)
+const pick = <T,>(a: T[]): T => a[rand(a.length)];
+
+type RitualKind = "knock" | "word" | "firefly";
+const KINDS: RitualKind[] = ["knock", "word", "firefly"];
+const TITLE: Record<RitualKind, string> = { knock: "the secret knock", word: "the magic word", firefly: "catch the firefly" };
+
+// a made-up magic word, conjured fresh each time
+const HEAD = ["GL", "ZIB", "VEX", "LUN", "BRA", "FIZ", "NOK", "WIM", "DAX", "POR", "QUI", "SNA", "MO", "GRU", "PLI"];
+const TAIL = ["BY", "AR", "ON", "IX", "UM", "EL", "OO", "ORA", "IK", "UNK", "EEP", "AZ"];
+function conjureWord() {
+  return pick(HEAD) + pick(TAIL).toLowerCase();
+}
 
 export function ArcadeGate({ label, jar }: { label: string; jar: number }) {
   const router = useRouter();
   const calm = useCalmMotion();
   const [open, setOpen] = useState(false);
-  const [seq, setSeq] = useState<number[]>([]);
-  const [glow, setGlow] = useState<number | null>(null);
-  const [step, setStep] = useState(0);
-  const [phase, setPhase] = useState<"watch" | "go" | "win">("watch");
-  const [line, setLine] = useState("");
-  const [say, setSay] = useState(""); // a screen-reader announce of the lit lantern during the watch
-  const fails = useRef(0);
+  const [kind, setKind] = useState<RitualKind>("knock");
+  const [seed, setSeed] = useState<{ seq: number[]; word: string; tiles: Tile[] }>({ seq: [], word: "", tiles: [] });
+  const [won, setWon] = useState(false);
+  const [winLine, setWinLine] = useState("");
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-
-  const clear = () => {
+  const clearAll = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
   };
-  useEffect(() => clear, []);
-
-  const playback = (s: number[], intro: string) => {
-    clear();
-    setPhase("watch");
-    setStep(0);
-    setLine(intro);
-    setGlow(null);
-    const beat = calm ? 760 : 500;
-    s.forEach((pad, k) => {
-      timers.current.push(
-        setTimeout(() => {
-          setGlow(pad);
-          setSay(`Lantern ${pad + 1}`);
-        }, 700 + k * beat),
-      );
-      timers.current.push(setTimeout(() => setGlow(null), 700 + k * beat + beat * 0.58));
-    });
-    timers.current.push(
-      setTimeout(() => {
-        setPhase("go");
-        setLine("now you — knock it back.");
-        setSay("");
-      }, 700 + s.length * beat + 200),
-    );
-  };
+  useEffect(() => clearAll, []);
 
   const start = () => {
-    fails.current = 0;
-    const len = rand(3) === 0 ? 4 : 3; // mostly 3, sometimes 4
-    const s = Array.from({ length: len }, () => rand(PADS));
-    setSeq(s);
+    const k = pick(KINDS);
+    const len = rand(3) === 0 ? 4 : 3;
+    const word = conjureWord();
+    setKind(k);
+    setSeed({ seq: Array.from({ length: len }, () => rand(3)), word, tiles: shuffleWithIndex(word.toUpperCase().split("")) });
+    setWon(false);
     setOpen(true);
-    playback(s, pick(INTRO));
   };
-
-  const enter = (merciful: boolean) => {
-    setPhase("win");
-    setLine(pick(merciful ? MERCY : WIN));
-    setGlow(null);
-    clear();
+  const pass = () => {
+    if (won) return;
+    setWon(true);
+    setWinLine(pick(WIN));
     timers.current.push(setTimeout(() => router.push("/arcade"), 1250));
   };
-
-  const flash = (pad: number) => {
-    setGlow(pad);
-    timers.current.push(setTimeout(() => setGlow((g) => (g === pad ? null : g)), 220));
-  };
-
-  const tap = (i: number) => {
-    if (phase !== "go") return;
-    if (i === seq[step]) {
-      flash(i);
-      if (step + 1 === seq.length) return enter(false);
-      setStep(step + 1);
-    } else {
-      fails.current += 1;
-      if (fails.current >= 2) return enter(true); // never lock a kid out
-      setStep(0);
-      setLine(pick(NOPE));
-      timers.current.push(setTimeout(() => playback(seq, pick(NOPE)), 650));
-    }
-  };
-
   const close = () => {
-    clear();
+    clearAll();
     setOpen(false);
   };
 
-  const won = phase === "win";
   return (
     <>
       <InkButton variant="quiet" onClick={start}>
@@ -135,22 +83,22 @@ export function ArcadeGate({ label, jar }: { label: string; jar: number }) {
               className="relative w-full max-w-[26rem]"
             >
               <Sheet seed="arcade-gate" tone="night" radius={24} className="px-7 py-7">
-                <h2 className="voice text-center text-xl font-bold text-[var(--color-lantern)]">the secret knock</h2>
-                <p className="voice mt-2 min-h-[3.25rem] text-center text-md text-ink" aria-live="polite">
-                  {line}
-                </p>
-                <div className="mt-4 flex items-end justify-center gap-4">
-                  {Array.from({ length: PADS }, (_, i) => (
-                    <Pad key={i} i={i} on={glow === i || won} dim={phase === "watch"} calm={calm} onTap={() => tap(i)} />
-                  ))}
-                </div>
-                {won && !calm && <WinBurst />}
+                <h2 className="voice text-center text-xl font-bold text-[var(--color-lantern)]">{won ? "the way opens" : TITLE[kind]}</h2>
+                {won ? (
+                  <div className="relative">
+                    <p className="voice mt-2 min-h-[3.25rem] text-center text-md text-ink">{winLine}</p>
+                    {!calm && <WinBurst />}
+                  </div>
+                ) : kind === "knock" ? (
+                  <KnockRitual seq={seed.seq} calm={calm} onPass={pass} />
+                ) : kind === "word" ? (
+                  <WordRitual word={seed.word} tiles={seed.tiles} calm={calm} onPass={pass} />
+                ) : (
+                  <FireflyRitual calm={calm} onPass={pass} />
+                )}
                 <button type="button" onClick={close} className="mt-6 block w-full text-center text-sm font-bold text-ink-dim hover:text-ink">
                   never mind
                 </button>
-                <span className="sr-only" aria-live="assertive">
-                  {say}
-                </span>
               </Sheet>
             </motion.div>
           </motion.div>
@@ -160,40 +108,181 @@ export function ArcadeGate({ label, jar }: { label: string; jar: number }) {
   );
 }
 
-/** One lantern pad — the painted lantern, dark until it's lit (in the knock, or when you tap it). */
-function Pad({ i, on, dim, calm, onTap }: { i: number; on: boolean; dim: boolean; calm: boolean; onTap: () => void }) {
+/* ---------- ritual 1: the lantern knock (Simon) ---------- */
+function KnockRitual({ seq, calm, onPass }: { seq: number[]; calm: boolean; onPass: () => void }) {
+  const [glow, setGlow] = useState<number | null>(null);
+  const [step, setStep] = useState(0);
+  const [phase, setPhase] = useState<"watch" | "go">("watch");
+  const [line, setLine] = useState("watch the lanterns, then knock it back.");
+  const fails = useRef(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearT = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
+  // schedule the flash sequence — ONLY setTimeout calls (async), so the mount effect never sets state synchronously
+  const schedule = () => {
+    const beat = calm ? 760 : 500;
+    seq.forEach((pad, k) => {
+      timers.current.push(setTimeout(() => setGlow(pad), 700 + k * beat));
+      timers.current.push(setTimeout(() => setGlow(null), 700 + k * beat + beat * 0.58));
+    });
+    timers.current.push(
+      setTimeout(() => {
+        setPhase("go");
+        setLine("now you.");
+      }, 700 + seq.length * beat + 200),
+    );
+  };
+  useEffect(() => {
+    schedule();
+    return clearT;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const tap = (i: number) => {
+    if (phase !== "go") return;
+    setGlow(i);
+    timers.current.push(setTimeout(() => setGlow((g) => (g === i ? null : g)), 200));
+    if (i === seq[step]) {
+      if (step + 1 === seq.length) return onPass();
+      setStep(step + 1);
+    } else {
+      fails.current += 1;
+      if (fails.current >= 2) return onPass(); // never a lock-out
+      clearT();
+      setStep(0);
+      setPhase("watch");
+      setGlow(null);
+      setLine("almost — from the top.");
+      timers.current.push(setTimeout(schedule, 650));
+    }
+  };
   return (
-    <button
-      type="button"
-      onClick={onTap}
-      aria-label={`Lantern ${i + 1}`}
-      className="group relative h-28 w-[4.5rem] shrink-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-lantern)]"
-    >
+    <>
+      <p className="voice mt-2 min-h-[3.25rem] text-center text-md text-ink" aria-live="polite">
+        {line}
+      </p>
+      <div className="mt-4 flex items-end justify-center gap-4">
+        {[0, 1, 2].map((i) => (
+          <LanternPad key={i} i={i} on={glow === i} calm={calm} onTap={() => tap(i)} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+/* ---------- ritual 2: the conjured magic word (spell it from scrambled tiles) ---------- */
+type Tile = { ch: string; id: number };
+function WordRitual({ word, tiles, calm, onPass }: { word: string; tiles: Tile[]; calm: boolean; onPass: () => void }) {
+  const letters = word.toUpperCase().split("");
+  const [typed, setTyped] = useState(0);
+  const [used, setUsed] = useState<number[]>([]); // tile ids already tapped (tracked by id, so duplicate letters are fine)
+  const [wrong, setWrong] = useState<number | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const tap = (id: number, ch: string) => {
+    if (used.includes(id)) return;
+    if (ch === letters[typed]) {
+      setUsed([...used, id]);
+      if (typed + 1 === letters.length) return onPass();
+      setTyped(typed + 1);
+    } else {
+      setWrong(id);
+      timers.current.push(setTimeout(() => setWrong(null), 350));
+    }
+  };
+  return (
+    <>
+      <p className="voice mt-2 text-center text-md text-ink" aria-live="polite">
+        i conjured a word. spell it back.
+      </p>
+      {/* the target, lighting up letter by letter as you spell it */}
+      <p className="mt-3 text-center font-mono text-2xl font-bold tracking-[0.3em]">
+        {letters.map((ch, i) => (
+          <span key={i} style={{ color: i < typed ? "var(--color-lantern)" : "var(--t-line)", textShadow: i < typed ? "0 0 10px color-mix(in srgb, var(--color-lantern) 60%, transparent)" : "none" }}>
+            {ch}
+          </span>
+        ))}
+      </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {tiles.map((t) => (
+          <motion.button
+            key={t.id}
+            type="button"
+            onClick={() => tap(t.id, t.ch)}
+            aria-label={`Letter ${t.ch}`}
+            className="min-h-11 min-w-11 cursor-pointer rounded-lg border border-[var(--t-line)] bg-[var(--color-lantern)]/5 font-mono text-lg font-bold text-ink disabled:opacity-25"
+            disabled={used.includes(t.id)}
+            animate={wrong === t.id && !calm ? { x: [0, -6, 6, -4, 0] } : { x: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            {t.ch}
+          </motion.button>
+        ))}
+      </div>
+    </>
+  );
+}
+function shuffleWithIndex(letters: string[]): Tile[] {
+  const arr: Tile[] = letters.map((ch, id) => ({ ch, id }));
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = rand(i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ---------- ritual 3: catch the firefly ---------- */
+function FireflyRitual({ calm, onPass }: { calm: boolean; onPass: () => void }) {
+  const NEED = 3;
+  const [caught, setCaught] = useState(0);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const catchIt = () => {
+    const next = caught + 1;
+    if (next >= NEED) return onPass();
+    setCaught(next);
+    // dart to a new spot (random in the handler is fine — not render)
+    setPos({ x: rand(200) - 100, y: rand(90) - 45 });
+  };
+  return (
+    <>
+      <p className="voice mt-2 text-center text-md text-ink" aria-live="polite">
+        catch the firefly {NEED} times to light your way in. {caught > 0 ? `(${caught}/${NEED})` : ""}
+      </p>
+      <div className="relative mx-auto mt-3 h-40 w-full max-w-[22rem] overflow-hidden rounded-xl border border-[var(--t-line)]/30 bg-[#060b09]/40">
+        <motion.button
+          type="button"
+          onClick={catchIt}
+          aria-label="Catch the firefly"
+          className="absolute left-1/2 top-1/2 h-8 w-8 cursor-pointer rounded-full"
+          style={{ background: "radial-gradient(circle, #fff3c2 0%, var(--color-lantern) 45%, transparent 72%)", marginLeft: -16, marginTop: -16 }}
+          animate={calm ? { x: pos.x, y: pos.y } : { x: [pos.x, pos.x + 22, pos.x - 18, pos.x + 10, pos.x], y: [pos.y, pos.y - 14, pos.y + 12, pos.y - 6, pos.y], opacity: [0.9, 1, 0.85, 1, 0.9] }}
+          transition={calm ? { type: "spring", stiffness: 300, damping: 24 } : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </div>
+    </>
+  );
+}
+
+/* ---------- shared bits ---------- */
+function LanternPad({ i, on, calm, onTap }: { i: number; on: boolean; calm: boolean; onTap: () => void }) {
+  return (
+    <button type="button" onClick={onTap} aria-label={`Lantern ${i + 1}`} className="group relative h-28 w-[4.5rem] shrink-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-lantern)]">
       {on && (
-        <motion.div
+        <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2"
           style={{ width: "150%", height: "70%", borderRadius: "9999px", background: "radial-gradient(circle, rgba(255,206,94,0.6) 0%, rgba(244,183,64,0.3) 42%, transparent 72%)", filter: "blur(5px)" }}
-          initial={calm ? false : { scale: 0.7, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
         />
       )}
       <div
         className="relative h-full w-full bg-contain bg-center bg-no-repeat transition-[filter,opacity,transform] duration-150"
-        style={{
-          backgroundImage: "url(/art/teacher/lantern.webp)",
-          opacity: on ? 1 : 0.5,
-          filter: on ? "none" : "grayscale(0.5) brightness(0.55)",
-          transform: on && !calm ? "scale(1.08)" : "scale(1)",
-        }}
+        style={{ backgroundImage: "url(/art/teacher/lantern.webp)", opacity: on ? 1 : 0.5, filter: on ? "none" : "grayscale(0.5) brightness(0.55)", transform: on && !calm ? "scale(1.08)" : "scale(1)" }}
       />
-      {/* a hint while Gloam shows the knock, so it's always followable (never a true barrier) */}
-      {dim && <span className="pointer-events-none absolute inset-x-0 -bottom-5 text-center text-xs text-ink-dim">{i + 1}</span>}
     </button>
   );
 }
 
-/** A quick burst of light when the door opens. */
 function WinBurst() {
   const sparks = Array.from({ length: 14 }, (_, i) => i);
   return (
