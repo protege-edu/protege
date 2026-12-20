@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { styleForGrade } from "@/lib/age-styles";
+import { Sheet } from "@/components/ui/Sheet";
 import { Button, Shell, StatusPill, api, gradeLabel, json, useTeacher } from "./kit";
+import { DeskHeader } from "./DeskHeader";
 import { GettingStarted } from "./GettingStarted";
 import { YourSchool } from "./YourSchool";
 
@@ -84,6 +86,10 @@ export function TeacherHome() {
         </p>
       )}
 
+      {classes && (
+        <DeskHeader name={teacher?.name} classes={classes.length} students={classes.reduce((n, c) => n + c.students, 0)} lessons={lessons?.length ?? 0} />
+      )}
+
       {teacher && !teacher.schoolId && !teacher.owner && <TrialBanner onConnected={load} />}
 
       {teacher && !teacher.onboardedAt && !setupDone && classes && (
@@ -92,7 +98,7 @@ export function TeacherHome() {
 
       <section className="mt-8" aria-labelledby="classes-title">
         <div className="flex items-end justify-between gap-4">
-          <h2 id="classes-title" className="text-lg font-bold text-ink">
+          <h2 id="classes-title" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
             Your classes
           </h2>
           {!adding && (
@@ -137,47 +143,20 @@ export function TeacherHome() {
           </form>
         )}
 
-        <ul className="mt-4 divide-y divide-line border-y border-line">
-          {classes?.length === 0 && <li className="py-6 text-sm text-ink-dim">No classes yet. Add one to see your students&apos; progress here.</li>}
-          {classes?.map((c) => {
-            const firstLesson = (c.lessons.find((l) => l.latest) ?? c.lessons[0])?.id;
-            return (
-              <li key={c.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
-                <div className="min-w-56 flex-1">
-                  <p className="text-md font-bold text-ink">{c.name}</p>
-                  <p className="text-sm text-ink-dim">
-                    {gradeLabel(c.grade)}, {c.students} {c.students === 1 ? "student" : "students"}
-                  </p>
-                  <p className="mt-1 text-sm text-ink">
-                    {c.lessons.length ? (
-                      <>
-                        <span className="text-ink-dim">{c.lessons.length === 1 ? "Lesson: " : `${c.lessons.length} lessons: `}</span>
-                        {c.lessons
-                          .slice(0, 3)
-                          .map((l) => l.title)
-                          .join(", ")}
-                        {c.lessons.length > 3 ? `, and ${c.lessons.length - 3} more` : ""}
-                      </>
-                    ) : (
-                      <span className="text-ink-dim">No lessons yet. Open the class to give it one.</span>
-                    )}
-                  </p>
-                </div>
-                <Link
-                  href={`/teacher/classes/${c.id}${firstLesson ? `?lesson=${encodeURIComponent(firstLesson)}` : ""}`}
-                  className="min-h-11 content-center rounded-md bg-accent px-4 text-sm font-bold text-accent-ink hover:bg-accent-hover"
-                >
-                  Open class
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        {classes?.length === 0 ? (
+          <p className="mt-4 rounded-md border border-line border-dashed bg-panel/50 px-5 py-8 text-sm text-ink-dim">No classes yet. Add one to see your students&apos; progress here.</p>
+        ) : (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {classes?.map((c) => (
+              <ClassCard key={c.id} c={c} />
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="mt-12" aria-labelledby="lessons-title">
         <div className="flex items-end justify-between gap-4">
-          <h2 id="lessons-title" className="text-lg font-bold text-ink">
+          <h2 id="lessons-title" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
             Lessons
           </h2>
           <Link href="/teacher/lessons/new" className="min-h-11 content-center rounded-md bg-accent px-4 text-sm font-bold text-accent-ink hover:bg-accent-hover">
@@ -243,6 +222,48 @@ export function TeacherHome() {
 
       {teacher && <YourSchool myId={teacher.id} />}
     </Shell>
+  );
+}
+
+/** A class on the teacher's home: a piece of cut-paper, the same painted panel as the game, holding a class at a glance. */
+function ClassCard({ c }: { c: ClassItem }) {
+  const firstLesson = (c.lessons.find((l) => l.latest) ?? c.lessons[0])?.id;
+  const active = c.students > 0;
+  return (
+    <Sheet seed={`class-${c.id}`} tone="day" radius={16} className="transition-transform duration-200 ease-out hover:-translate-y-0.5">
+      <div className="flex h-full flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-[family-name:var(--font-fraunces)] text-lg leading-snug font-semibold text-ink">{c.name}</h3>
+          <span className="shrink-0 rounded-full bg-chip px-2.5 py-0.5 text-xs font-bold text-ink-dim">{gradeLabel(c.grade)}</span>
+        </div>
+        <p className="text-sm text-ink-dim">
+          {c.students} {c.students === 1 ? "student" : "students"}
+          {active ? " teaching" : " — none joined yet"}
+        </p>
+        <p className="flex-1 text-sm text-ink">
+          {c.lessons.length ? (
+            <>
+              <span className="text-ink-dim">{c.lessons.length === 1 ? "Lesson: " : `${c.lessons.length} lessons: `}</span>
+              {c.lessons
+                .slice(0, 3)
+                .map((l) => l.title)
+                .join(", ")}
+              {c.lessons.length > 3 ? `, and ${c.lessons.length - 3} more` : ""}
+            </>
+          ) : (
+            <span className="text-ink-dim">No lessons yet. Open the class to give it one.</span>
+          )}
+        </p>
+        <div className="mt-1 flex items-center justify-end">
+          <Link
+            href={`/teacher/classes/${c.id}${firstLesson ? `?lesson=${encodeURIComponent(firstLesson)}` : ""}`}
+            className="min-h-10 content-center rounded-md bg-accent px-4 text-sm font-bold text-accent-ink hover:bg-accent-hover"
+          >
+            Open class
+          </Link>
+        </div>
+      </div>
+    </Sheet>
   );
 }
 
