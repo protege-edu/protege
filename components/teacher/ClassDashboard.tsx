@@ -11,6 +11,7 @@ import type { ConceptTimeline, ClassMisconception } from "@/lib/teacher/classes"
 import { styleForGrade } from "@/lib/age-styles";
 import { keySize } from "@/lib/student/pictures";
 import { Sheet } from "@/components/ui/Sheet";
+import { ClassPulse } from "./ClassPulse";
 import { ClassTrail } from "./ClassTrail";
 import { Button, CandleMark, Shell, api, gradeLabel, json } from "./kit";
 import { ClassData } from "./ClassData";
@@ -284,33 +285,18 @@ export function ClassDashboard() {
       )}
       {data && (
         <>
-          <p className="mt-6 text-sm text-ink-dim" aria-live="polite">
-            <span className="font-bold text-ink">{data.students.filter((s) => s.online).length} here now</span>, {started} of {data.students.length} have started.{" "}
-            {data.line.live > 0
-              ? `Gloam is answering ${data.line.active} and ${data.line.live} ${data.line.live === 1 ? "is" : "are"} waiting a moment.`
-              : data.line.active > 0
-                ? `Gloam is answering ${data.line.active}.`
-                : ""}{" "}
-            Updated {updated ? updated.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) : ""}
-          </p>
-          <p className="mt-1 text-xs text-ink-dim">Candles are Gloam&apos;s AI estimate of each explanation, not marks. Open a student to read their conversation and correct any candle.</p>
-          {(!!data.fireflies || info?.class.game) && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">
-              <span>
-                {data.classBoss?.on ? (
-                  <span className="font-bold">A class boss fight is on.</span>
-                ) : (
-                  <>
-                    Your class has caught <span className="font-bold">{(data.fireflies ?? 0).toLocaleString()} fireflies</span> by teaching Gloam.
-                  </>
-                )}{" "}
-                (Students only see their own jar and this total, never anyone else&apos;s.)
-              </span>
-              <Button variant="quiet" onClick={() => setShowJar(true)}>
-                Show the class jar
-              </Button>
-            </p>
-          )}
+          <ClassPulse
+            online={data.students.filter((s) => s.online).length}
+            started={started}
+            total={data.students.length}
+            active={data.line.active}
+            waiting={data.line.live}
+            fireflies={data.fireflies ?? 0}
+            bossOn={!!data.classBoss?.on}
+            showJar={!!data.fireflies || !!info?.class.game}
+            updatedLabel={updated ? updated.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) : ""}
+            onShowJar={() => setShowJar(true)}
+          />
 
           {/* The named-misconception roll-up: the whole teacher pitch on one screen — which specific wrong idea
               each student held, how many of them, in their own words. Zero grading. */}
@@ -318,7 +304,7 @@ export function ClassDashboard() {
             <Sheet seed="stuck" tone="day" className="mt-8 p-5">
               <section aria-labelledby="stuck-title">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 id="stuck-title" className="text-md font-bold text-ink">
+                  <h2 id="stuck-title" className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">
                     What the class gets stuck on
                   </h2>
                   <button type="button" onClick={() => setShowClassRead((v) => !v)} aria-expanded={showClassRead} className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-ink-dim transition hover:bg-[rgb(var(--t-line)/0.4)] hover:text-ink">
@@ -401,7 +387,7 @@ export function ClassDashboard() {
             <Sheet seed="thinks" tone="day" className="mt-8 p-5">
             <section aria-labelledby="thinks">
               <div className="flex items-center justify-between gap-3">
-                <h2 id="thinks" className="text-md font-bold text-ink">
+                <h2 id="thinks" className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">
                   What the class thinks
                 </h2>
                 <button type="button" onClick={() => setShowClassRead((v) => !v)} aria-expanded={showClassRead} className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-ink-dim transition hover:bg-[rgb(var(--t-line)/0.4)] hover:text-ink">
@@ -616,7 +602,7 @@ function Transcript({
     <div className="fixed inset-0 z-40 flex justify-end bg-[rgb(29_52_39/0.35)]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <section role="dialog" aria-modal="true" aria-labelledby="t-title" className="flex h-full w-full max-w-[480px] flex-col border-l border-line bg-panel">
         <header className="flex items-center justify-between border-b border-line px-5 py-3">
-          <h2 id="t-title" className="text-md font-bold text-ink">
+          <h2 id="t-title" className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">
             {student.nickname} and Gloam
           </h2>
           <button ref={close} type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-md px-3 text-sm font-bold text-ink-dim hover:text-ink">
@@ -797,7 +783,7 @@ function ClassHeader({
     <div className="mt-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-ink">{info.class.name}</h1>
+          <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink">{info.class.name}</h1>
           <p className="mt-1 text-md text-ink-dim">
             {gradeLabel(info.class.grade)}, class code <span className="font-bold tracking-wider text-ink">{info.class.code}</span>
           </p>
@@ -930,7 +916,7 @@ function ClassLessons({ info, lessonId, onShow, onChange }: { info: Info; lesson
   return (
     <section aria-labelledby="class-lessons" className="mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id="class-lessons" className="text-lg font-bold text-ink">
+        <h2 id="class-lessons" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
           Lessons
         </h2>
         <p className="text-sm text-ink-dim">Students see these in this order and can play any of them.</p>
