@@ -17,7 +17,10 @@ interface Student {
 export function ClassTrail({ concepts, students }: { concepts: { id: string; name: string }[]; students: Student[] }) {
   const n = concepts.length;
   const W = 1000;
-  const H = 170;
+  const H = 205;
+  // each label is confined to its own column so it can NEVER overlap a neighbour, however long the idea's name
+  const spacing = (W - 140) / n;
+  const labelW = Math.min(spacing * 0.96, 200);
   const xAt = (i: number) => 70 + (i * (W - 140)) / n; // shrines at 0..n-1, the overlook (finished) at n
   const yAt = (x: number) => 100 + Math.sin(x / 140) * 10;
   const path = Array.from({ length: 81 }, (_, k) => {
@@ -52,13 +55,17 @@ export function ClassTrail({ concepts, students }: { concepts: { id: string; nam
               <path d={`M${x - 15} ${y + 8} Q ${x - 16} ${y - 10} ${x - 9} ${y - 14} L ${x + 9} ${y - 14} Q ${x + 16} ${y - 10} ${x + 15} ${y + 8} Z`} fill="#6f8279" />
               <rect x={x - 3.5} y={y - 30} width={7} height={16} rx={2} fill={count ? "#f3e5c7" : "#cfd6cf"} stroke="#8d9a93" strokeWidth={0.8} />
               {count > 0 && <path d={`M${x} ${y - 44} C ${x + 5} ${y - 37}, ${x + 4.5} ${y - 32}, ${x} ${y - 31} C ${x - 4.5} ${y - 32}, ${x - 5} ${y - 37}, ${x} ${y - 44} Z`} fill="var(--color-lantern)" />}
-              {/* (the first idea's name starts at its shrine instead of centring on it, so it isn't cut at the edge) */}
-              <text x={i === 0 ? x - 18 : x} y={y + 34} textAnchor={i === 0 ? "start" : "middle"} className="fill-[var(--t-ink)] text-[15px] font-bold">
-                {c.name}
-              </text>
-              <text x={i === 0 ? x - 18 : x} y={y + 52} textAnchor={i === 0 ? "start" : "middle"} className="fill-[var(--t-ink-dim)] text-[13px]">
-                {count} lit
-              </text>
+              {/* the idea's name, confined to its own column (HTML wraps) so it never collides with a neighbour */}
+              <foreignObject x={Math.max(2, Math.min(W - labelW - 2, x - labelW / 2))} y={y + 14} width={labelW} height={H - (y + 14) - 2} style={{ overflow: "visible" }}>
+                <div xmlns="http://www.w3.org/1999/xhtml" className="text-center leading-[1.15]">
+                  <div className="text-[14px] font-bold" style={{ color: "var(--t-ink)", overflowWrap: "anywhere", hyphens: "auto" }}>
+                    {c.name}
+                  </div>
+                  <div className="mt-0.5 text-[12px]" style={{ color: "var(--t-ink-dim)" }}>
+                    {count} lit
+                  </div>
+                </div>
+              </foreignObject>
             </g>
           );
         })}
