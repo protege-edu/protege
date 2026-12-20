@@ -6,6 +6,7 @@ import type { AgeStyle } from "@/lib/age-styles";
 import { classQuest } from "@/lib/class/chapters";
 import { useAccess } from "@/lib/access/store";
 import { levelUp as fanfare } from "@/lib/sound";
+import { ClassmatesValley } from "./ClassmatesValley";
 
 /**
  * The shared class valley as a story the class writes together: a trail of lantern-chapters the class lights
@@ -13,7 +14,7 @@ import { levelUp as fanfare } from "@/lib/sound";
  * wait in the dark. One-time, per-device: when the class crosses into a new chapter since this student last
  * looked, Gloam says so (a celebration, never a nag). Everything here is counts only — never a nickname.
  */
-export function ClassQuest({ style, ideas, lit, classmates, mostTaught, calm }: { style: AgeStyle; ideas: number; lit: number; classmates: number; mostTaught: { name: string; classmates: number } | null; calm: boolean }) {
+export function ClassQuest({ style, ideas, lit, classmates, classmateLights, mostTaught, calm }: { style: AgeStyle; ideas: number; lit: number; classmates: number; classmateLights: number[]; mostTaught: { name: string; classmates: number } | null; calm: boolean }) {
   const t = style.copy.home;
   const quest = classQuest(ideas);
   const names = t.classChapters;
@@ -82,12 +83,7 @@ export function ClassQuest({ style, ideas, lit, classmates, mostTaught, calm }: 
         })}
       </ol>
 
-      {classmates >= 2 && (
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-dim">
-          <ClassLanterns lit={lit} total={classmates} />
-          <span>{t.classValley(lit)}</span>
-        </p>
-      )}
+      {classmates >= 2 && <ClassmatesValley lights={classmateLights} label={t.classValley(lit)} calm={calm} />}
 
       {/* the idea the class has taught Gloam the most — a shared bright spot, celebratory, never a ranking (names + counts only) */}
       {mostTaught && (
@@ -131,20 +127,4 @@ function ChapterNode({ lit, current, calm }: { lit: boolean; current: boolean; c
     );
   }
   return <span style={lit ? { filter: "drop-shadow(0 0 6px var(--color-lantern))" } : undefined}>{node}</span>;
-}
-
-/** One small lantern per classmate, lit for those who've taught Gloam at least one idea. Counts only — no names. */
-function ClassLanterns({ lit, total }: { lit: number; total: number }) {
-  const n = Math.min(total, 24);
-  const litShown = Math.min(lit, n);
-  return (
-    <span className="inline-flex items-end gap-[3px]" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <svg key={i} viewBox="0 0 7 11" width="6" height="10">
-          {i < litShown && <path d="M3.5 0.6 C 5.2 2.8 5.3 4 4.8 5 C 4.3 5.7 2.7 5.7 2.2 5 C 1.7 4 1.8 2.8 3.5 0.6 Z" fill="var(--color-lantern)" />}
-          <rect x="2.1" y="5.4" width="2.8" height="5" rx="0.9" fill={i < litShown ? "#efe4c8" : "var(--t-line)"} />
-        </svg>
-      ))}
-    </span>
-  );
 }

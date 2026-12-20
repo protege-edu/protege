@@ -184,7 +184,7 @@ export function StudentHome({ home }: { home: Home }) {
           <motion.div {...riseAt(0.16)}>
             <MarkOnGloam style={style} taught={taught} calm={calm} onOpen={() => setMarkOpen(true)} />
             {home.classLight.classmates >= 2 && (
-              <ClassQuest style={style} ideas={home.classLight.ideas} lit={home.classLight.lit} classmates={home.classLight.classmates} mostTaught={home.classLight.mostTaught} calm={calm} />
+              <ClassQuest style={style} ideas={home.classLight.ideas} lit={home.classLight.lit} classmates={home.classLight.classmates} classmateLights={home.classLight.classmateLights} mostTaught={home.classLight.mostTaught} calm={calm} />
             )}
           </motion.div>
 

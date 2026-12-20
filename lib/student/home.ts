@@ -37,7 +37,7 @@ export interface StudentHome {
   /** the shared class valley: how much light the WHOLE class has brought to this world together. Counts only —
    *  never a nickname — so it stays privacy-safe. `lit` = how many classmates have taught Gloam at least one idea.
    *  `mostTaught` = the idea the most classmates have lit (name + count; null until 2+ classmates share one). */
-  classLight: { ideas: number; classmates: number; lit: number; mostTaught: { name: string; classmates: number } | null };
+  classLight: { ideas: number; classmates: number; lit: number; mostTaught: { name: string; classmates: number } | null; classmateLights: number[] };
 }
 
 /** Everything on a student's home page ("your Gloam") */
@@ -70,6 +70,7 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
     .where(eq(teachSessions.classId, c.id))
     .all();
   const litBy = new Set<string>();
+  const litPerStudent = new Map<string, number>(); // how many ideas each classmate lit (id only to tally; never leaves as an id)
   let classIdeas = 0;
   // which idea the class has taught Gloam the most — concept NAMES + a count of classmates, never who (privacy-safe,
   // and only surfaced once 2+ classmates have lit it so it's genuinely "the class", not one student)
@@ -88,11 +89,19 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
     }
     classIdeas += n;
     if (n > 0) litBy.add(cs.studentId);
+    litPerStudent.set(cs.studentId, (litPerStudent.get(cs.studentId) ?? 0) + n);
   }
   let mostTaught: { name: string; classmates: number } | null = null;
   for (const [cid, n] of litCount) if (n >= 2 && (!mostTaught || n > mostTaught.classmates)) mostTaught = { name: conceptName.get(cid)!, classmates: n };
   const roster = await db.select({ id: students.id }).from(students).where(eq(students.classId, c.id)).all();
-  const classLight = { ideas: classIdeas, classmates: roster.length, lit: litBy.size, mostTaught };
+  // the class as an ANONYMOUS multiset of brightnesses: one number per classmate (this student excluded) = how many
+  // ideas they've lit. No id, no nickname, sorted so a position can't map back to anyone. Lets the valley show the
+  // class's Gloams gathered, each lit by its own teaching, without naming a soul.
+  const classmateLights = roster
+    .filter((r) => r.id !== s.id)
+    .map((r) => litPerStudent.get(r.id) ?? 0)
+    .sort((a, b) => b - a);
+  const classLight = { ideas: classIdeas, classmates: roster.length, lit: litBy.size, mostTaught, classmateLights };
 
   const journal = sessions.flatMap((x) => {
     const lesson = found.get(x.lessonId);
