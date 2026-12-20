@@ -160,6 +160,16 @@ async function main() {
     assert.equal(await T.resetByOwner("nobody@school.example"), null);
   });
 
+  await test("a signed-in teacher can mint a fresh recovery code any time (never locked out)", async () => {
+    const code = await T.newRecoveryCode(a.id);
+    assert.ok(code);
+    const newer = await T.newRecoveryCode(a.id); // minting again replaces it
+    assert.ok(newer);
+    assert.ok(!(await T.recover(a.email, code!, "x-password-1")).ok, "the replaced code no longer works");
+    assert.ok((await T.recover(a.email, newer!, "x-password-2")).ok, "the latest code works");
+    assert.equal(await T.newRecoveryCode("no-such-id"), null);
+  });
+
   const second = await T.signUp({ email: "mr.chen@school.example", password: "photosynthesis", name: "Mr Chen", code: elm.staffCode });
   assert.ok(second.ok);
   const b = second.teacher;

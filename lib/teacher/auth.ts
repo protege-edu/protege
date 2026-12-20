@@ -128,6 +128,19 @@ export async function resetByOwner(emailRaw: string): Promise<string | null> {
 }
 
 /**
+ * A SIGNED-IN teacher re-saving their way back in: mint a fresh recovery code any time (the old one stops
+ * working). Protégé sends no email, so this is how a teacher who never saved — or lost — their code can get a
+ * new one WITHOUT being locked out, as long as they can still sign in. The caller must already be this teacher.
+ */
+export async function newRecoveryCode(teacherId: string): Promise<string | null> {
+  const t = await db.select().from(teachers).where(eq(teachers.id, teacherId)).get();
+  if (!t) return null;
+  const recoveryCode = randomCode(3, 4);
+  await db.update(teachers).set({ recoveryHash: hash(recoveryCode) }).where(eq(teachers.id, teacherId)).run();
+  return recoveryCode;
+}
+
+/**
  * Continue with Google: find the teacher by their Google account, or by email, or make a new account.
  * A NEW account needs the setup code or a staff code, like signing up with email.
  */

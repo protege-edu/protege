@@ -2,7 +2,7 @@ import { z } from "zod";
 import { googleEnabled } from "@/lib/auth/google";
 import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
 import { bad } from "@/lib/teacher/api";
-import { anyTeachers, currentTeacher, markOnboarded, recover, signIn, signInAs, signOut, signUp, signUpGate } from "@/lib/teacher/auth";
+import { anyTeachers, currentTeacher, markOnboarded, newRecoveryCode, recover, signIn, signInAs, signOut, signUp, signUpGate } from "@/lib/teacher/auth";
 
 /** Who's signed in, and what sign-in options exist */
 export async function GET() {
@@ -23,6 +23,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("signin"), email, password: z.string().min(1, "Type your password.").max(200) }),
   z.object({ action: z.literal("recover"), email, code: z.string().trim().min(6, "Type your recovery code.").max(40), password }),
   z.object({ action: z.literal("onboarded") }),
+  z.object({ action: z.literal("new-recovery") }),
 ]);
 
 export async function POST(request: Request) {
@@ -39,6 +40,13 @@ export async function POST(request: Request) {
     if (!me) return bad("Sign in first.", 401);
     await markOnboarded(me.id);
     return Response.json({ ok: true });
+  }
+  if (b.action === "new-recovery") {
+    const me = await currentTeacher();
+    if (!me) return bad("Sign in first.", 401);
+    const code = await newRecoveryCode(me.id);
+    if (!code) return bad("Something went wrong. Try again.");
+    return Response.json({ recoveryCode: code });
   }
   if (b.action === "signup") {
     const r = await signUp(b);

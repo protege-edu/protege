@@ -168,6 +168,13 @@ export function SignIn({ status, onSignedIn }: { status: AuthStatus; onSignedIn:
             {mode !== "signup" && <Swap onClick={() => setMode("signup")}>Make an account</Swap>}
             {mode === "signin" && <Swap onClick={() => setMode("recover")}>Forgot your password?</Swap>}
           </div>
+
+          {mode === "recover" && (
+            <p className="mt-4 text-xs leading-relaxed text-ink-dim">
+              {status.google && <>Made your account with Google? Go back and use &ldquo;Continue with Google&rdquo; — no password needed. </>}
+              Lost your recovery code too? If your school set you up on Protégé, ask whoever runs it at your school — they can make you a new one from their owner page.
+            </p>
+          )}
         </Sheet>
 
         <motion.p

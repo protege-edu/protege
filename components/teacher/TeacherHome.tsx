@@ -8,6 +8,7 @@ import { Button, Shell, StatusPill, api, gradeLabel, json, useTeacher } from "./
 import { DeskHeader } from "./DeskHeader";
 import { GettingStarted } from "./GettingStarted";
 import { YourSchool } from "./YourSchool";
+import { AccountRecovery } from "./AccountRecovery";
 
 interface ClassItem {
   id: string;
@@ -221,6 +222,7 @@ export function TeacherHome() {
       </section>
 
       {teacher && <YourSchool myId={teacher.id} />}
+      <AccountRecovery />
     </Shell>
   );
 }
