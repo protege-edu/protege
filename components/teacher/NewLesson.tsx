@@ -7,6 +7,7 @@ import { MAX_SOURCE_CHARS } from "@/lib/teacher/limits";
 import { lessonSource, planBreaks, splitLong, type Part } from "@/lib/teacher/plan";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import { Button, Shell, api, gradeLabel, json } from "./kit";
+import { Lantern } from "./Lantern";
 
 /** Too little to teach: a lesson needs a few sentences at least (the server says the same) */
 const TOO_LITTLE = 80;
@@ -198,6 +199,7 @@ export function NewLesson() {
             }}
             className={`mt-3 flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-8 text-center ${dragging ? "border-accent bg-chip" : "border-line bg-panel"}`}
           >
+            {reading && <Lantern lit calm={calm} size={72} />}
             <p className="text-md text-ink">{reading ? (readStage ?? "Reading…") : sourceName && parts ? `Using: ${sourceName}` : "Drop a PDF, PowerPoint, Word file, or pictures here, as long as you like"}</p>
             <input ref={fileInput} type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md,image/*" className="sr-only" id="file" aria-label="Choose a lesson file (PDF, PowerPoint, Word, text, or images)" onChange={(e) => e.target.files && chooseFiles(e.target.files)} />
             <input ref={photoInput} type="file" accept="image/*" capture="environment" multiple className="sr-only" aria-label="Take a photo of your lesson" onChange={(e) => e.target.files && chooseFiles(e.target.files)} />
