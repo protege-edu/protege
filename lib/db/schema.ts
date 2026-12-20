@@ -226,10 +226,11 @@ export const gloams = sqliteTable("gloams", {
   /** the NAME of the last concept this student fully taught Gloam (a lesson idea, never anything personal): Gloam
    * greets them remembering it. Only ever filled into a hand-written line, never sent to the AI. */
   lastLitConcept: text("last_lit_concept"),
-  /** JSON: the arcade games this student has WOKEN (unlocked) by spending teaching-light. A few starters are free
-   *  from day one; the rest are dark corners of Gloam's valley that the student's teaching lights up. Permanent,
-   *  never re-locked, never decays. Spends from the same one firefly jar as the stash (teaching is the only source). */
-  games: text("games", { mode: "json" }).$type<string[]>().notNull().default([]),
+  /** JSON: the arcade games this student has WOKEN, as plays-remaining per slug ({ "dart": 2 }). Waking a game
+   *  with teaching-light grants a small PACK of plays; when they run out the game goes dark again and must be
+   *  re-woken by teaching more — so ongoing play stays tied to ongoing teaching. (Legacy rows hold a string[] of
+   *  woken slugs; lib/student/arcade.ts shims those to a fresh pack.) Spends from the same one firefly jar. */
+  games: text("games", { mode: "json" }).$type<Record<string, number> | string[]>().notNull().default([]),
   /** JSON: arcade charms (power-ups) bought with teaching-light; each is tied to a concept the student taught, so
    *  equipping one quietly recalls a real idea they explained. Anti-frustration aids only, never pay-to-win. */
   charms: text("charms", { mode: "json" }).$type<string[]>().notNull().default([]),

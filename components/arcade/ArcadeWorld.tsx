@@ -14,6 +14,8 @@ interface ArcadeWallet {
   signedIn: boolean;
   jar: number;
   games: string[];
+  /** plays remaining per woken game ({ "dart": 2 }); a game at 0 re-locks until re-woken by teaching */
+  plays: Record<string, number>;
   charms: string[];
   lastConcept: string | null;
 }
@@ -91,7 +93,7 @@ export function ArcadeWorld() {
       .then((r) => r.json())
       .then((d: Partial<ArcadeWallet> & { signedIn?: boolean }) => {
         if (!ok) return;
-        const w: ArcadeWallet = { signedIn: !!d.signedIn, jar: d.jar ?? 0, games: d.games ?? [], charms: d.charms ?? [], lastConcept: d.lastConcept ?? null };
+        const w: ArcadeWallet = { signedIn: !!d.signedIn, jar: d.jar ?? 0, games: d.games ?? [], plays: d.plays ?? {}, charms: d.charms ?? [], lastConcept: d.lastConcept ?? null };
         walletRef.current = w;
         setWallet(w);
         applyLocksRef.current();
@@ -115,7 +117,7 @@ export function ArcadeWorld() {
         setBusy(false);
         return;
       }
-      const w: ArcadeWallet = { signedIn: true, jar: d.arcade.jar, games: d.arcade.games, charms: d.arcade.charms, lastConcept: d.arcade.lastConcept };
+      const w: ArcadeWallet = { signedIn: true, jar: d.arcade.jar, games: d.arcade.games, plays: d.arcade.plays, charms: d.arcade.charms, lastConcept: d.arcade.lastConcept };
       walletRef.current = w;
       setWallet(w);
       applyLocksRef.current();
@@ -142,7 +144,7 @@ export function ArcadeWorld() {
         setBusy(false);
         return;
       }
-      const w: ArcadeWallet = { signedIn: true, jar: d.arcade.jar, games: d.arcade.games, charms: d.arcade.charms, lastConcept: d.arcade.lastConcept };
+      const w: ArcadeWallet = { signedIn: true, jar: d.arcade.jar, games: d.arcade.games, plays: d.arcade.plays, charms: d.arcade.charms, lastConcept: d.arcade.lastConcept };
       walletRef.current = w;
       setWallet(w);
       setBusy(false);
@@ -354,11 +356,14 @@ export function ArcadeWorld() {
         return { g, s, x: p.x, y: p.y, color, shadow, shrine, lantern, label, genre, focus: 0, locked: false };
       });
 
-      // reflect the wallet onto the shrines: a game not yet woken shows its light price and sleeps dimmer
+      // reflect the wallet onto the shrines: a dark game shows its light price; a woken one shows plays left in its pack
       function applyLocks() {
+        const w = walletRef.current;
         for (const st of stations) {
           st.locked = lockedRef.current(st.g.slug);
-          st.genre.text = st.g.status !== "live" ? "still being built" : st.locked ? `✦ ${st.g.price} to wake` : st.g.genre;
+          const left = w?.signedIn ? w.plays[st.g.slug] : undefined;
+          st.genre.text =
+            st.g.status !== "live" ? "still being built" : st.locked ? `✦ ${st.g.price} to wake` : left != null ? `${left} play${left === 1 ? "" : "s"} left` : st.g.genre;
         }
       }
       applyLocksRef.current = applyLocks;
@@ -761,10 +766,12 @@ export function ArcadeWorld() {
           <div className="w-full max-w-[420px] rounded-[22px] border border-white/10 bg-[#0c0e18] p-7 text-center" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ fontFamily: "var(--font-fraunces)" }} className="text-[26px] font-semibold text-[#f4ead2]">{wakeFor.title}</h2>
             <p className="mt-2 text-[14px] text-[#b9b0d0]">{wakeFor.blurb}</p>
-            <p className="mt-4 text-[14px] leading-relaxed text-[#cfc7e6]">This corner of Gloam&rsquo;s valley is still dark. The light you made by teaching can wake it.</p>
+            <p className="mt-4 text-[14px] leading-relaxed text-[#cfc7e6]">
+              This corner of Gloam&rsquo;s valley is still dark. The light you made by teaching wakes it for <span className="font-semibold text-[#f6d79a]">3 plays</span>. When they run out it sleeps again — teach a little more and wake it any time.
+            </p>
             <p className="mt-3 text-[15px]">
               <span className="font-semibold text-[#f6d79a]">✦ {wakeFor.price}</span>
-              <span className="text-[#8a82a8]"> to wake · you have </span>
+              <span className="text-[#8a82a8]"> for 3 plays · you have </span>
               <span className="font-semibold text-[#f6d79a]">✦ {wallet?.jar ?? 0}</span>
             </p>
             {err && <p className="mt-3 text-[13px] text-[#ff8a7a]">{err}</p>}
