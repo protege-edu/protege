@@ -3,38 +3,77 @@
 import { motion } from "motion/react";
 
 /**
- * Gloam's lantern — hand-PAINTED (FLUX/ComfyUI, public/art/teacher/lantern.webp), not SVG. The teacher side's
- * one piece of the character: it glows warm and breathes when the class is alive, and dozes dim + grey when the
- * class is quiet (gold only ever means understanding, so it brightens as the class brings Gloam to life).
- * Shared by the home greeting, the class pulse and the lesson flow. Reduced-motion safe (pass `calm`).
+ * Gloam's lantern — hand-PAINTED (FLUX/ComfyUI, public/art/teacher/lantern.webp), brought to LIFE in code:
+ * the flame flickers and flares, warm embers drift up out of it, a halo of light breathes behind it, and the
+ * whole lantern sways gently as if it hangs. Lit when the class is alive; dim + grey and still when it's quiet
+ * (gold only ever means understanding). The painted base + code-animated light = the same trick as Gloam's rig.
+ * Reduced-motion safe (pass `calm`).
  */
 const ASPECT = 382 / 295; // the painted webp's height / width
+
+// embers that drift up out of the flame — deterministic per index (no Math.random, which breaks SSR/resume)
+const EMBERS = [
+  { x: 0, delay: 0, drift: -5, dur: 2.3 },
+  { x: 6, delay: 0.7, drift: 4, dur: 2.8 },
+  { x: -5, delay: 1.3, drift: -2, dur: 2.1 },
+  { x: 3, delay: 1.9, drift: 6, dur: 2.6 },
+];
 
 export function Lantern({ lit, calm, size = 138 }: { lit: boolean; calm: boolean; size?: number }) {
   const w = size;
   const h = Math.round(size * ASPECT);
+  // where the flame sits in the painted lantern (percent of the box)
+  const flameLeft = "57%";
+  const flameTop = "68%";
+
   return (
     <div className="relative hidden shrink-0 sm:block" style={{ width: w, height: h }} aria-hidden="true">
-      {/* the warm pool of light the lantern casts — the one honest gold, breathing when lit */}
-      {lit && (
-        <motion.div
-          className="pointer-events-none absolute"
-          style={{ left: "6%", top: "28%", width: "88%", height: "72%", borderRadius: "9999px", background: "radial-gradient(circle, rgba(255,206,94,0.5) 0%, rgba(244,183,64,0.28) 38%, transparent 70%)", filter: "blur(6px)" }}
-          animate={calm ? { opacity: 0.7 } : { opacity: [0.55, 0.85, 0.55], scale: [1, 1.07, 1] }}
-          transition={calm ? undefined : { duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
-        />
-      )}
-      {/* the painted lantern itself; dozing (dim + desaturated) until the class starts teaching */}
+      {/* the whole lantern SWAYS as if it hangs (pivot up at the stalk), carrying its light with it */}
       <motion.div
-        className="relative h-full w-full bg-contain bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url(/art/teacher/lantern.webp)",
-          opacity: lit ? 1 : 0.5,
-          filter: lit ? "none" : "grayscale(0.55) brightness(0.72)",
-        }}
-        animate={calm || !lit ? undefined : { y: [0, -4, 0] }}
-        transition={calm || !lit ? undefined : { duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
-      />
+        className="absolute inset-0"
+        style={{ transformOrigin: "60% 10%" }}
+        animate={calm || !lit ? undefined : { rotate: [-1.6, 1.6, -1.6] }}
+        transition={calm || !lit ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
+      >
+        {/* the breathing halo of light behind the lantern body */}
+        {lit && (
+          <motion.div
+            className="pointer-events-none absolute"
+            style={{ left: "26%", top: "48%", width: "70%", height: "60%", borderRadius: "9999px", background: "radial-gradient(circle, rgba(255,206,94,0.5) 0%, rgba(244,183,64,0.26) 42%, transparent 72%)", filter: "blur(7px)" }}
+            animate={calm ? { opacity: 0.7 } : { opacity: [0.5, 0.85, 0.5], scale: [1, 1.08, 1] }}
+            transition={calm ? undefined : { duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+          />
+        )}
+
+        {/* the painted lantern itself; dozing (dim + grey) until the class starts teaching */}
+        <div
+          className="absolute inset-0 bg-contain bg-center bg-no-repeat"
+          style={{ backgroundImage: "url(/art/teacher/lantern.webp)", opacity: lit ? 1 : 0.5, filter: lit ? "none" : "grayscale(0.55) brightness(0.72)" }}
+        />
+
+        {/* the FLAME, flaring over the painted flame — fast flicker = fire */}
+        {lit && (
+          <motion.div
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 mix-blend-screen"
+            style={{ left: flameLeft, top: flameTop, width: "26%", height: "30%", borderRadius: "50% 50% 46% 46%", background: "radial-gradient(circle at 50% 62%, #fff3c2 0%, #ffce5e 34%, rgba(244,160,40,0.55) 62%, transparent 78%)" }}
+            animate={calm ? { opacity: 0.9 } : { opacity: [0.78, 1, 0.7, 0.95, 0.8], scaleY: [1, 1.18, 0.92, 1.12, 1], scaleX: [1, 0.94, 1.05, 0.97, 1] }}
+            transition={calm ? undefined : { duration: 0.5, repeat: Infinity, ease: "easeInOut" }}
+          />
+        )}
+
+        {/* embers drifting up out of the flame */}
+        {lit &&
+          !calm &&
+          EMBERS.map((e, i) => (
+            <motion.span
+              key={i}
+              className="pointer-events-none absolute h-[3px] w-[3px] rounded-full bg-[#ffd27a]"
+              style={{ left: `calc(${flameLeft} + ${e.x}px)`, top: flameTop }}
+              animate={{ y: [0, -h * 0.32], x: [0, e.drift], opacity: [0, 1, 0], scale: [0.6, 1, 0.4] }}
+              transition={{ duration: e.dur, delay: e.delay, repeat: Infinity, ease: "easeOut" }}
+            />
+          ))}
+      </motion.div>
     </div>
   );
 }
