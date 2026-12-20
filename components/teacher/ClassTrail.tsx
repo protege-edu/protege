@@ -57,7 +57,7 @@ export function ClassTrail({ concepts, students }: { concepts: { id: string; nam
               {count > 0 && <path d={`M${x} ${y - 44} C ${x + 5} ${y - 37}, ${x + 4.5} ${y - 32}, ${x} ${y - 31} C ${x - 4.5} ${y - 32}, ${x - 5} ${y - 37}, ${x} ${y - 44} Z`} fill="var(--color-lantern)" />}
               {/* the idea's name, confined to its own column (HTML wraps) so it never collides with a neighbour */}
               <foreignObject x={Math.max(2, Math.min(W - labelW - 2, x - labelW / 2))} y={y + 14} width={labelW} height={H - (y + 14) - 2} style={{ overflow: "visible" }}>
-                <div xmlns="http://www.w3.org/1999/xhtml" className="text-center leading-[1.15]">
+                <div className="text-center leading-[1.15]">
                   <div className="text-[14px] font-bold" style={{ color: "var(--t-ink)", overflowWrap: "anywhere", hyphens: "auto" }}>
                     {c.name}
                   </div>
