@@ -5,6 +5,7 @@ import { Props, StashDrawer } from "./Stash";
 import { MothBoard } from "./MothBoard";
 import { KeepsakeCord } from "./KeepsakeCord";
 import { ClassQuest } from "./ClassQuest";
+import { ArcadeGate } from "./ArcadeGate";
 import { MarkOnGloam } from "./MarkOnGloam";
 import { MarkDetail } from "./MarkDetail";
 import { GloamCard } from "./GloamCard";
@@ -265,11 +266,8 @@ export function StudentHome({ home }: { home: Home }) {
           <KeepsakeCord keepsakes={home.keepsakes} lowercase={style.voice.lowercase} />
 
           <div className="mt-8 flex flex-wrap gap-2.5">
-            <InkButton variant="quiet" onClick={() => router.push("/arcade")}>
-              {t.arcade}
-              {/* the light the student has to spend in the arcade — gold, because it's teaching-light (understanding) */}
-              <span className="ml-1.5 text-[var(--color-lantern)]" aria-label={`${stash.jar} light`}>{`✦ ${stash.jar}`}</span>
-            </InkButton>
+            {/* the arcade doesn't open from a plain button: Gloam makes you do a secret lantern knock (randomized every time) */}
+            <ArcadeGate label={t.arcade} jar={stash.jar} />
             <InkButton variant="quiet" onClick={() => setJournal(true)}>
               {t.journalTitle}
             </InkButton>
