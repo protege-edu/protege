@@ -166,7 +166,7 @@ export function NewLesson() {
 
       {/* 1. bring it in */}
       <section aria-labelledby="step1" className="mt-8">
-        <h2 id="step1" className="text-lg font-bold text-ink">
+        <h2 id="step1" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
           1. Bring your notes
         </h2>
         <div className="mt-3 flex gap-1" role="tablist" aria-label="How to add your notes">
@@ -234,7 +234,7 @@ export function NewLesson() {
       {/* 2. the lessons Gloam made of it */}
       {parts && (
         <section aria-labelledby="step2" className="mt-12">
-          <h2 id="step2" className="text-lg font-bold text-ink">
+          <h2 id="step2" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
             2. {many ? `Gloam split it into ${lessons.length} lessons` : lessons.length ? "One lesson" : "Pick what to teach"}
           </h2>
           <p className="mt-1 max-w-[66ch] text-sm text-ink-dim">
@@ -309,7 +309,7 @@ export function NewLesson() {
       {/* 3. who it's for, and go */}
       {parts && (
         <section aria-labelledby="step3" className="mt-12">
-          <h2 id="step3" className="text-lg font-bold text-ink">
+          <h2 id="step3" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
             3. Who it&apos;s for
           </h2>
           <div className="mt-3 flex flex-wrap items-end gap-4">
