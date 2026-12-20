@@ -6,7 +6,9 @@ import { TEST_MODE_POSSIBLE } from "@/lib/testMode";
 import { useCallback, useEffect, useState } from "react";
 import { styleForGrade } from "@/lib/age-styles";
 import type { LessonBlueprint } from "@/lib/lesson/types";
+import { useCalmMotion } from "@/lib/useCalmMotion";
 import { Button, Shell, StatusPill, api, gradeLabel, json } from "./kit";
+import { Lantern } from "./Lantern";
 
 interface Row {
   id: string;
@@ -42,6 +44,7 @@ const BELIEF_STAGES =["Starts out believing (wrong)", "Starting to doubt", "Almo
  */
 export function LessonReview({ id }: { id: string }) {
   const router = useRouter();
+  const calm = useCalmMotion();
   const [row, setRow] = useState<Row | null>(null);
   const [bp, setBp] = useState<LessonBlueprint | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -160,7 +163,7 @@ export function LessonReview({ id }: { id: string }) {
 
       {row?.status === "queued" && (
         <section className="mt-10 max-w-[56ch]" aria-live="polite">
-          <h1 className="text-xl font-bold text-ink">{row.title}</h1>
+          <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink">{row.title}</h1>
           <p className="mt-3 text-md text-ink">This lesson is waiting its turn. Gloam drafts a unit&apos;s lessons one at a time, in order.</p>
           <div className="mt-5 flex gap-3">
             <Button onClick={() => void sooner()}>Draft this one next</Button>
@@ -169,16 +172,19 @@ export function LessonReview({ id }: { id: string }) {
       )}
 
       {row?.status === "drafting" && (
-        <section className="mt-10 max-w-[56ch]" aria-live="polite">
-          <h1 className="text-xl font-bold text-ink">Gloam is reading your notes</h1>
-          <p className="mt-3 text-md text-ink">{row.progress ?? "Working on it"}…</p>
-          <p className="mt-2 text-sm text-ink-dim">This usually takes about a minute. You can leave this page; it keeps going, and the lesson shows up under &ldquo;Needs your review&rdquo;.</p>
+        <section className="mt-10 flex max-w-[64ch] items-start gap-5" aria-live="polite">
+          <Lantern lit calm={calm} size={96} />
+          <div className="min-w-0">
+            <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink">Gloam is reading your notes</h1>
+            <p className="mt-3 text-md text-ink">{row.progress ?? "Working on it"}…</p>
+            <p className="mt-2 text-sm text-ink-dim">This usually takes about a minute. You can leave this page; it keeps going, and the lesson shows up under &ldquo;Needs your review&rdquo;.</p>
+          </div>
         </section>
       )}
 
       {row?.status === "failed" && (
         <section className="mt-10 max-w-[56ch]">
-          <h1 className="text-xl font-bold text-ink">Drafting didn&apos;t work</h1>
+          <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink">Drafting didn&apos;t work</h1>
           <p className="mt-3 text-md text-ink">{row.problem}</p>
           <div className="mt-5 flex gap-3">
             {row.hasSource && <Button onClick={retry}>Try again</Button>}
@@ -204,7 +210,7 @@ export function LessonReview({ id }: { id: string }) {
                 readOnly={readOnly}
                 onKeyDown={noNewLines}
                 onChange={(e) => edit((b) => void (b.title = e.target.value))}
-                className="block min-h-11 w-full resize-none rounded-md bg-transparent text-xl font-bold text-ink [field-sizing:content] supports-[field-sizing:content]:overflow-hidden focus:bg-panel focus:outline-none"
+                className="block min-h-11 w-full resize-none rounded-md bg-transparent font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink [field-sizing:content] supports-[field-sizing:content]:overflow-hidden focus:bg-panel focus:outline-none"
               />
               <p className="mt-1 text-sm text-ink-dim">
                 Gloam talks like it&apos;s in {bp.ageStyle === "senior" ? "high school" : bp.ageStyle === "middle" ? "middle school" : "elementary school"}.
@@ -313,7 +319,7 @@ export function LessonReview({ id }: { id: string }) {
           {bp.concepts.map((c, ci) => (
             <section key={c.id} aria-labelledby={`idea-${c.id}`} className="mt-10 border-t border-line pt-6">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 id={`idea-${c.id}`} className="text-lg font-bold text-ink">
+                <h2 id={`idea-${c.id}`} className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
                   Idea {ci + 1}:{" "}
                   <textarea
                     aria-label={`Name of idea ${ci + 1}`}
@@ -501,7 +507,7 @@ export function LessonReview({ id }: { id: string }) {
 
           {bp.sequence && (
             <section className="mt-10 border-t border-line pt-6">
-              <h2 className="text-lg font-bold text-ink">Put it in order</h2>
+              <h2 className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">Put it in order</h2>
               <p className="mt-1 max-w-[70ch] text-sm text-ink-dim">
                 For &ldquo;{bp.concepts.find((c) => c.id === bp.sequence!.conceptId)?.name ?? "one idea"}&rdquo;, Gloam drops these cards and students put them back in order, then explain why one leads to the next. Write them here in the right order: students get them shuffled.
               </p>
@@ -517,7 +523,7 @@ export function LessonReview({ id }: { id: string }) {
           )}
 
           <section className="mt-10 border-t border-line pt-6">
-            <h2 className="text-lg font-bold text-ink">The ending</h2>
+            <h2 className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">The ending</h2>
             <Field label="Gloam's last line when it gets everything" value={bp.finale} onChange={(v) => edit((b) => void (b.finale = v))} readOnly={readOnly} rows={3} voice />
           </section>
 
@@ -624,7 +630,7 @@ function GiveToClass({ classes, onGive }: { classes: Row["classes"]; onGive: (cl
   const many = classes.length > 6;
   return (
     <section aria-labelledby="give-title" className="mt-6 rounded-md border border-line bg-panel px-5 py-4">
-      <h2 id="give-title" className="text-md font-bold text-ink">
+      <h2 id="give-title" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
         Give it to a class
       </h2>
       {classes.length === 0 ? (
