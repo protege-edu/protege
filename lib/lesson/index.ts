@@ -1,8 +1,10 @@
 import { seasons } from "./seasons";
+import { loops } from "./loops";
 import type { ClientLesson, LessonBlueprint, RecapItem } from "./types";
 
-/** Lessons that ship with Protégé (always approved). Teachers' own lessons live in the database. */
-export const BUILT_IN: Record<string, LessonBlueprint> = { [seasons.id]: seasons };
+/** Lessons that ship with Protégé (always approved). Teachers' own lessons live in the database.
+ *  `loops` is the first built-in CODING lesson (coding-centre version — see CLAUDE.md "CODING-CENTRE PROTÉGÉ"). */
+export const BUILT_IN: Record<string, LessonBlueprint> = { [seasons.id]: seasons, [loops.id]: loops };
 
 export const DEFAULT_LESSON_ID = seasons.id;
 

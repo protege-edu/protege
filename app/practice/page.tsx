@@ -5,9 +5,11 @@ import { BUILT_IN, DEFAULT_LESSON_ID, toClientLesson } from "@/lib/lesson";
 import { studentAccessParts } from "@/lib/student/access";
 import { currentStudent } from "@/lib/student/auth";
 
-/** The practice lesson (anyone can try Gloam here; students in a class join at /j) */
-export default function Practice() {
-  const lesson = toClientLesson(BUILT_IN[DEFAULT_LESSON_ID]);
+/** The practice lesson (anyone can try Gloam here; students in a class join at /j).
+ *  `?lesson=<built-in id>` picks a specific built-in lesson (e.g. ?lesson=loops for the coding lesson). */
+export default async function Practice({ searchParams }: { searchParams: Promise<{ lesson?: string }> }) {
+  const { lesson: id } = await searchParams;
+  const lesson = toClientLesson(id && BUILT_IN[id] ? BUILT_IN[id] : BUILT_IN[DEFAULT_LESSON_ID]);
   return (
     // The age style is on the page from the very first paint, so there's no flash of the wrong theme
     <div data-age-style={lesson.ageStyle} lang={lesson.language ?? "en"}>
