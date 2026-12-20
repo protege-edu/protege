@@ -22,9 +22,9 @@ const EMBERS = [
 export function Lantern({ lit, calm, size = 138 }: { lit: boolean; calm: boolean; size?: number }) {
   const w = size;
   const h = Math.round(size * ASPECT);
-  // where the flame sits in the painted lantern (percent of the box)
-  const flameLeft = "57%";
-  const flameTop = "68%";
+  // where the flame sits in the painted lantern (percent of the box) — right on the painted candle flame
+  const flameLeft = "60%";
+  const flameTop = "73%";
 
   return (
     <div className="relative hidden shrink-0 sm:block" style={{ width: w, height: h }} aria-hidden="true">
@@ -55,8 +55,8 @@ export function Lantern({ lit, calm, size = 138 }: { lit: boolean; calm: boolean
         {lit && (
           <motion.div
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 mix-blend-screen"
-            style={{ left: flameLeft, top: flameTop, width: "26%", height: "30%", borderRadius: "50% 50% 46% 46%", background: "radial-gradient(circle at 50% 62%, #fff3c2 0%, #ffce5e 34%, rgba(244,160,40,0.55) 62%, transparent 78%)" }}
-            animate={calm ? { opacity: 0.9 } : { opacity: [0.78, 1, 0.7, 0.95, 0.8], scaleY: [1, 1.18, 0.92, 1.12, 1], scaleX: [1, 0.94, 1.05, 0.97, 1] }}
+            style={{ left: flameLeft, top: flameTop, width: "15%", height: "20%", borderRadius: "50% 50% 46% 46%", background: "radial-gradient(circle at 50% 60%, #fff6d8 0%, #ffce5e 40%, rgba(244,160,40,0.5) 66%, transparent 80%)" }}
+            animate={calm ? { opacity: 0.9 } : { opacity: [0.8, 1, 0.72, 0.96, 0.82], scaleY: [1, 1.22, 0.9, 1.14, 1], scaleX: [1, 0.92, 1.06, 0.96, 1] }}
             transition={calm ? undefined : { duration: 0.5, repeat: Infinity, ease: "easeInOut" }}
           />
         )}

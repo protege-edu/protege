@@ -246,13 +246,13 @@
 */
 [data-theme="teacher"] {
   color-scheme: light;
-  --t-bg: #e7ece5;
-  --t-panel: #f3f6f1;
-  --t-panel-2: #f8faf6;
-  --t-line: #bfccc4;
-  --t-ink: #16302a;
-  --t-ink-dim: #4a6058;
-  --t-accent: #24524b;
+  --t-bg: #d9e1d6;
+  --t-panel: #f6f9f2;
+  --t-panel-2: #fbfcf8;
+  --t-line: #b2c1b7;
+  --t-ink: #142b25;
+  --t-ink-dim: #46605a;
+  --t-accent: #22564d;
   --t-accent-ink: #f1f6f2;
   --t-accent-hover: #2e665d;
   --t-accent-deep: #12332e;
