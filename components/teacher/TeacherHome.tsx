@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { styleForGrade } from "@/lib/age-styles";
 import { Sheet } from "@/components/ui/Sheet";
+import { useCalmMotion } from "@/lib/useCalmMotion";
 import { Button, Shell, StatusPill, api, gradeLabel, json, useTeacher } from "./kit";
+import { Lantern } from "./Lantern";
 import { DeskHeader } from "./DeskHeader";
 import { GettingStarted } from "./GettingStarted";
 import { YourSchool } from "./YourSchool";
@@ -229,16 +231,19 @@ export function TeacherHome() {
 
 /** A class on the teacher's home: a piece of cut-paper, the same painted panel as the game, holding a class at a glance. */
 function ClassCard({ c }: { c: ClassItem }) {
+  const calm = useCalmMotion();
   const firstLesson = (c.lessons.find((l) => l.latest) ?? c.lessons[0])?.id;
   const active = c.students > 0;
   return (
-    <Sheet seed={`class-${c.id}`} tone="day" radius={16} className="transition-transform duration-200 ease-out hover:-translate-y-0.5">
+    <Sheet seed={`class-${c.id}`} tone="day" radius={16} className="relative transition-transform duration-200 ease-out hover:-translate-y-0.5">
+      {/* the class's own little lantern — lit while students are teaching, dozing when nobody's joined */}
+      <div className="pointer-events-none absolute top-3 right-3">
+        <Lantern lit={active} calm={calm} size={38} minimal />
+      </div>
       <div className="flex h-full flex-col gap-3 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="font-[family-name:var(--font-fraunces)] text-lg leading-snug font-semibold text-ink">{c.name}</h3>
-          <span className="shrink-0 rounded-full bg-chip px-2.5 py-0.5 text-xs font-bold text-ink-dim">{gradeLabel(c.grade)}</span>
-        </div>
-        <p className="text-sm text-ink-dim">
+        <h3 className="max-w-[78%] font-[family-name:var(--font-fraunces)] text-lg leading-snug font-semibold text-ink">{c.name}</h3>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-dim">
+          <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-bold text-ink-dim">{gradeLabel(c.grade)}</span>
           {c.students} {c.students === 1 ? "student" : "students"}
           {active ? " teaching" : " — none joined yet"}
         </p>

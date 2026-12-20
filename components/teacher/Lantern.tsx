@@ -19,9 +19,10 @@ const EMBERS = [
   { x: 3, delay: 1.9, drift: 6, dur: 2.6 },
 ];
 
-export function Lantern({ lit, calm, size = 138 }: { lit: boolean; calm: boolean; size?: number }) {
+export function Lantern({ lit, calm, size = 138, minimal = false }: { lit: boolean; calm: boolean; size?: number; minimal?: boolean }) {
   const w = size;
   const h = Math.round(size * ASPECT);
+  const still = calm || minimal; // minimal = a small card accent: painted lantern + breathing glow only (no flame/embers/sway)
   // where the flame sits in the painted lantern (percent of the box) — right on the painted candle flame
   const flameLeft = "60%";
   const flameTop = "73%";
@@ -32,8 +33,8 @@ export function Lantern({ lit, calm, size = 138 }: { lit: boolean; calm: boolean
       <motion.div
         className="absolute inset-0"
         style={{ transformOrigin: "60% 10%" }}
-        animate={calm || !lit ? undefined : { rotate: [-1.6, 1.6, -1.6] }}
-        transition={calm || !lit ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
+        animate={still || !lit ? undefined : { rotate: [-1.6, 1.6, -1.6] }}
+        transition={still || !lit ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
       >
         {/* the breathing halo of light behind the lantern body */}
         {lit && (
@@ -52,7 +53,7 @@ export function Lantern({ lit, calm, size = 138 }: { lit: boolean; calm: boolean
         />
 
         {/* the FLAME, flaring over the painted flame — fast flicker = fire */}
-        {lit && (
+        {lit && !minimal && (
           <motion.div
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 mix-blend-screen"
             style={{ left: flameLeft, top: flameTop, width: "15%", height: "20%", borderRadius: "50% 50% 46% 46%", background: "radial-gradient(circle at 50% 60%, #fff6d8 0%, #ffce5e 40%, rgba(244,160,40,0.5) 66%, transparent 80%)" }}
@@ -63,7 +64,7 @@ export function Lantern({ lit, calm, size = 138 }: { lit: boolean; calm: boolean
 
         {/* embers drifting up out of the flame */}
         {lit &&
-          !calm &&
+          !still &&
           EMBERS.map((e, i) => (
             <motion.span
               key={i}
