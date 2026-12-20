@@ -8,7 +8,9 @@ import { motion } from "motion/react";
  * ones who haven't started doze dim in the dark. Anonymous — a shuffled multiset of brightnesses, never a name
  * or id — so you feel your class around you, never singled out, never ranked. Belonging, not a leaderboard.
  */
-const ASPECT = 705 / 367;
+const ASPECT = 1.85;
+// painted Gloam colour variants (FLUX), so the crowd is many creatures, not one repeated — picked per classmate
+const VARIANTS = ["/art/teacher/gloam.webp", "/art/teacher/gloam-ink.webp", "/art/teacher/gloam-moth.webp", "/art/teacher/gloam-owl.webp"];
 
 export function ClassmatesValley({ lights, label, calm }: { lights: number[]; label: string; calm: boolean }) {
   if (!lights.length) return null;
@@ -68,7 +70,7 @@ function GloamDot({ light, i, calm }: { light: number; i: number; calm: boolean 
       <div
         className="relative h-full w-full bg-contain bg-bottom bg-no-repeat"
         style={{
-          backgroundImage: "url(/art/teacher/gloam.webp)",
+          backgroundImage: `url(${VARIANTS[i % VARIANTS.length]})`,
           transform: `scaleX(${flip})`,
           opacity: lit ? 0.85 + b * 0.15 : 0.4,
           filter: lit ? "none" : "grayscale(0.7) brightness(0.6)",
