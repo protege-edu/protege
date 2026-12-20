@@ -414,68 +414,81 @@ export function ClassDashboard() {
 
           <ClassTrail concepts={data.lesson.concepts} students={data.students} />
 
-          <div tabIndex={0} role="region" aria-label="Every student's candles" className="mt-8 overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left">
-              <caption className="sr-only">Each student&apos;s progress, one candle per idea</caption>
-              <thead>
-                <tr className="border-b border-line">
-                  <th scope="col" className="py-3 pr-4 text-sm font-bold text-ink-dim">
-                    Student
-                  </th>
-                  {data.lesson.concepts.map((c) => (
-                    <th key={c.id} scope="col" className="px-2 py-3 text-center text-sm font-bold text-ink">
-                      <span className="block">{c.name}</span>
-                      <span className="block text-xs font-normal text-ink-dim">
-                        {data.litCount[c.id]} lit
-                      </span>
-                    </th>
-                  ))}
-                  <th scope="col" className="py-3 pl-4 text-sm font-bold text-ink-dim">
-                    Right now
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.students.map((s) => (
-                  <tr key={s.id} className="border-b border-line hover:bg-chip/60">
-                    <th scope="row" className="py-2 pr-4">
-                      <button type="button" onClick={() => setOpen(s)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm text-left text-md font-bold text-ink underline-offset-4 hover:underline">
-                        {s.nickname}
-                        {s.online && (
-                          <span className="inline-block h-2 w-2 rounded-full bg-[#3f8f5a]" role="img" aria-label="here now" title="Here now" />
-                        )}
-                      </button>
-                    </th>
-                    {data.lesson.concepts.map((c) => (
-                      <td key={c.id} className="px-2 py-2 text-center">
-                        <span className="inline-flex justify-center">
-                          <CandleMark level={s.understanding[c.id] ?? 0} stuck={s.stuck.includes(c.id)} size={40} />
-                        </span>
-                      </td>
+          <Sheet seed="roster" tone="day" className="mt-8 p-5">
+            <section aria-labelledby="roster-title">
+              <h2 id="roster-title" className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">
+                Every student
+              </h2>
+              <div tabIndex={0} role="region" aria-label="Every student's candles" className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-left">
+                  <caption className="sr-only">Each student&apos;s progress, one candle per idea</caption>
+                  <thead>
+                    <tr className="border-b-2 border-line">
+                      <th scope="col" className="py-3 pr-4 text-sm font-bold text-ink-dim">
+                        Student
+                      </th>
+                      {data.lesson.concepts.map((c) => (
+                        <th key={c.id} scope="col" className="px-2 py-3 text-center text-sm font-bold text-ink">
+                          <span className="block">{c.name}</span>
+                          <span className="block text-xs font-normal text-ink-dim">
+                            {data.litCount[c.id]} lit
+                          </span>
+                        </th>
+                      ))}
+                      <th scope="col" className="py-3 pl-4 text-sm font-bold text-ink-dim">
+                        Right now
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.students.map((s) => (
+                      <tr key={s.id} className="border-b border-line/70 transition-colors hover:bg-chip/50">
+                        <th scope="row" className="py-2 pr-4">
+                          <button type="button" onClick={() => setOpen(s)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm text-left text-md font-bold text-ink underline-offset-4 hover:underline">
+                            {s.nickname}
+                            {s.online && <span className="inline-block h-2 w-2 rounded-full bg-[#3f8f5a]" role="img" aria-label="here now" title="Here now" />}
+                          </button>
+                        </th>
+                        {data.lesson.concepts.map((c) => (
+                          <td key={c.id} className="px-2 py-2 text-center">
+                            <span className="inline-flex justify-center">
+                              <CandleMark level={s.understanding[c.id] ?? 0} stuck={s.stuck.includes(c.id)} size={40} />
+                            </span>
+                          </td>
+                        ))}
+                        <td className="py-2 pl-4 text-sm">
+                          {s.finished ? (
+                            <span className="font-bold text-[#2c4a24]">Taught Gloam everything</span>
+                          ) : s.stuck.length ? (
+                            <span className="font-bold text-[#8a4313]">Stuck on: {s.stuck.map(name).join(", ")}</span>
+                          ) : s.messages === 0 ? (
+                            <span className="text-ink-dim">Hasn&apos;t started</span>
+                          ) : (
+                            <span className="text-ink-dim">Teaching</span>
+                          )}
+                          {challengeLine(s) && <span className="block text-xs text-ink-dim">{challengeLine(s)}</span>}
+                        </td>
+                      </tr>
                     ))}
-                    <td className="py-2 pl-4 text-sm">
-                      {s.finished ? (
-                        <span className="font-bold text-[#2c4a24]">Taught Gloam everything</span>
-                      ) : s.stuck.length ? (
-                        <span className="font-bold text-[#8a4313]">Stuck on: {s.stuck.map(name).join(", ")}</span>
-                      ) : s.messages === 0 ? (
-                        <span className="text-ink-dim">Hasn&apos;t started</span>
-                      ) : (
-                        <span className="text-ink-dim">Teaching</span>
-                      )}
-                      {challengeLine(s) && <span className="block text-xs text-ink-dim">{challengeLine(s)}</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-dim">
-            <span className="inline-flex items-center gap-1.5"><CandleMark level={0} size={20} /> not yet</span>
-            <span className="inline-flex items-center gap-1.5"><CandleMark level={2} size={20} /> almost</span>
-            <span className="inline-flex items-center gap-1.5"><CandleMark level={3} size={20} /> taught it</span>
-            <span className="inline-flex items-center gap-1.5"><CandleMark level={0} stuck size={20} /> stuck (tried twice, no progress)</span>
-          </p>
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-dim">
+                <span className="inline-flex items-center gap-1.5">
+                  <CandleMark level={0} size={20} /> not yet
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CandleMark level={2} size={20} /> almost
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CandleMark level={3} size={20} /> taught it
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CandleMark level={0} stuck size={20} /> stuck (tried twice, no progress)
+                </span>
+              </p>
+            </section>
+          </Sheet>
         </>
       )}
 
