@@ -14,6 +14,7 @@ import { Wordmark } from "@/components/ui/Logo";
 import type { AgeStyle } from "@/lib/age-styles";
 import type { GloamLevel } from "@/lib/companion/level";
 import type { ClientLesson, Level, RecapItem } from "@/lib/lesson/types";
+import { ParentNote } from "./ParentNote";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import type { GloamBox } from "./Stage";
 import type { Entry } from "./useTeachSession";
@@ -314,9 +315,12 @@ export function EndingPanel({
   onNightfall,
   titleLabel,
   wordsRef,
+  lessonTitle,
 }: {
   style: AgeStyle;
   recap: RecapItem[];
+  /** the lesson's title, for the printable parent note (coding-centre). Absent elsewhere. */
+  lessonTitle?: string;
   /** the game layer: the feats earned in this lesson */
   feats?: Feat[];
   gloam: GloamLevel;
@@ -331,6 +335,7 @@ export function EndingPanel({
 }) {
   const calm = useCalmMotion();
   const first = useRef<HTMLButtonElement>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
   useEffect(() => first.current?.focus({ preventScroll: true }), []);
   const toGo = gloam.next === null ? null : gloam.next - gloam.light;
   return (
@@ -403,12 +408,19 @@ export function EndingPanel({
             <InkButton variant="quiet" onClick={onTeachAgain}>
               {style.copy.teachAgain}
             </InkButton>
+            {/* coding-centre: a printable note the centre hands the family (no emails collected) */}
+            {lessonTitle && (
+              <InkButton variant="quiet" onClick={() => setNoteOpen(true)}>
+                Parent note
+              </InkButton>
+            )}
             <InkButton variant="ghost" onClick={onTitle}>
               {titleLabel ?? style.copy.backToTitle}
             </InkButton>
           </div>
         </div>
       </Sheet>
+      {noteOpen && lessonTitle && <ParentNote lessonTitle={lessonTitle} recap={recap} onClose={() => setNoteOpen(false)} />}
     </motion.section>
   );
 }

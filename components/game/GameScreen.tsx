@@ -295,6 +295,8 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
               recap={s.recap}
               feats={s.feats}
               gloam={s.gloam}
+              // coding-centre: offer the printable parent note only on coding lessons (school lessons unchanged)
+              lessonTitle={lesson.subject?.startsWith("Coding") ? lesson.title : undefined}
               onKeepTalking={() => s.setPhase("teach")}
               onTeachAgain={s.startOver}
               onNightfall={account === "student" ? () => router.push("/dream") : undefined}
