@@ -1,7 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { BELTS } from "@/lib/coding/belts";
+import { CodingSky } from "./CodingSky";
+import { Wordmark } from "@/components/ui/Logo";
+import { InkButton } from "@/components/ui/InkButton";
+import { Sheet } from "@/components/ui/Sheet";
 
 /**
  * THE BELT PATH (coding-centre spine — point 3 "belt-ups", see CLAUDE.md "CODING-CENTRE PROTÉGÉ").
@@ -11,76 +16,81 @@ import { BELTS } from "@/lib/coding/belts";
  * teach loop per lesson; no new engine. The higher belts (JavaScript, then Unity/C#) extend the same way.
  *
  * Belt data (grouping, swatch colours) is shared from lib/coding/belts.ts — one source of truth with the
- * ninja check-in. Same clean, restrained /coding look.
+ * ninja check-in. The swatch colours are REAL martial-arts belt colours (functional UI chips, not art).
+ *
+ * VISUAL: the shared CodingSky + the senior night-valley palette — MOONMIST ink, WARM CORAL accent (never
+ * gold, gold means understanding only). A clean MAP, not a playable screen; no character, no big button.
  */
+const CORAL = "#e07a62";
+const INK = "#d3ddd6";
+const DIM = "#8a9b91";
+
 export function BeltPath({ lessons }: { lessons: { id: string; title: string }[] }) {
+  const router = useRouter();
+  const go = (href: string) => () => router.push(href);
   const titleOf = (id: string) => lessons.find((l) => l.id === id)?.title ?? id;
   return (
-    <main
-      className="relative min-h-dvh overflow-hidden text-[#e8ede3]"
-      style={{ background: "radial-gradient(90% 60% at 30% -10%, #16261f 0%, #0d1613 55%)", fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-cover bg-bottom bg-no-repeat"
-        style={{ backgroundImage: "url(/art/senior/journey-0-lit.webp)", opacity: 0.4, maskImage: "linear-gradient(to top, #000 8%, transparent 92%)", WebkitMaskImage: "linear-gradient(to top, #000 8%, transparent 92%)" }}
-      />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to bottom, #0d1613 18%, rgba(13,22,19,0.55) 48%, transparent 76%)" }} />
+    <main className="relative min-h-dvh overflow-hidden" style={{ color: INK, fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}>
+      <CodingSky />
 
-      <div className="relative mx-auto max-w-[920px] px-6 py-14 sm:px-10 sm:py-20">
-        <div className="flex items-baseline justify-between gap-4">
-          <p className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-[#e8ede3]">Protégé</p>
-          <Link href="/coding" className="text-sm font-bold text-[#7e8f86] underline-offset-4 transition-colors hover:text-[#cfe0d6] hover:underline">
-            ← the lessons
-          </Link>
-        </div>
+      <div className="relative z-10 mx-auto w-full max-w-[920px] px-6 py-9 sm:px-10 sm:py-12">
+        <header className="flex items-center justify-between">
+          <Wordmark tone="dark" className="text-[1.5rem]" />
+          <button type="button" onClick={go("/coding")} className="text-[13px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: DIM }}>
+            the lessons
+          </button>
+        </header>
 
-        <h1 className="mt-16 max-w-[20ch] font-[family-name:var(--font-fraunces)] text-4xl leading-[1.08] font-semibold tracking-tight text-[#e8ede3] sm:text-[3.3rem]">
-          Every belt ends the same way: <span className="text-[#f4b740]">teach it to Gloam.</span>
-        </h1>
-        <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-[#9fb2a8]">
-          Levels are a quick one-minute check-in. A <span className="text-[#e8ede3]">belt-up</span> is the longer one — the ninja teaches Gloam every idea in the belt, and earns it by explaining, not just finishing.
-        </p>
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }} className="mt-16 sm:mt-20">
+          <h1 className="voice max-w-[16ch] text-[2.3rem] leading-[1.06] sm:text-[3.1rem]" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800, ["--slant" as string]: -3, color: INK }}>
+            <span className="block">every belt ends the same way:</span>
+            <span className="block" style={{ color: CORAL }}>
+              teach it to Gloam.
+            </span>
+          </h1>
+          <p className="mt-6 max-w-[56ch] text-[1.05rem] leading-relaxed sm:text-lg" style={{ color: DIM }}>
+            Levels are a quick one-minute check-in. A <span style={{ color: INK }}>belt-up</span> is the longer one — the ninja teaches Gloam every idea in the belt, and earns it by explaining, not just finishing.
+          </p>
+        </motion.section>
 
-        <div className="mt-14 space-y-4">
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-12 space-y-5">
           {BELTS.map((belt) => (
-            <div key={belt.name} className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-6">
+            <Sheet key={belt.name} tone="night" radius={22} seed={belt.name} className="w-full" bodyClassName="p-5 sm:p-7">
               <div className="flex items-center gap-4">
                 <span aria-hidden="true" className="h-7 w-12 shrink-0 rounded-md border border-black/20" style={{ background: belt.swatch }} />
                 <div>
-                  <h2 className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-[#e8ede3]">{belt.name}</h2>
-                  <p className="text-sm text-[#7e8f86]">{belt.theme}</p>
+                  <h2 className="font-[family-name:var(--font-fraunces)] text-xl font-semibold" style={{ color: INK }}>
+                    {belt.name}
+                  </h2>
+                  <p className="text-[13px]" style={{ color: DIM }}>
+                    {belt.theme}
+                  </p>
                 </div>
               </div>
 
               {belt.soon ? (
-                <p className="mt-4 text-[15px] leading-relaxed text-[#7e8f86]">
+                <p className="mt-4 text-[15px] leading-relaxed" style={{ color: DIM }}>
                   The same teach loop extends into JavaScript and then Unity — the ideas get deeper, Gloam stays confused. We build these with your centre as ninjas reach them.
                 </p>
               ) : (
                 <>
-                  <div className="mt-4 flex flex-wrap gap-2.5">
+                  <div className="mt-5 flex flex-wrap gap-2.5">
                     {belt.lessonIds.map((id) => (
-                      <Link
-                        key={id}
-                        href={`/practice?lesson=${encodeURIComponent(id)}`}
-                        className="group inline-flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.03] px-4 py-2.5 text-[15px] font-semibold text-[#e8ede3] transition-all hover:-translate-y-0.5 hover:border-[#f4b740]/45 hover:bg-white/[0.06]"
-                      >
+                      <InkButton key={id} variant="quiet" onClick={go(`/practice?lesson=${encodeURIComponent(id)}`)}>
                         {titleOf(id)}
-                        <span className="text-[#f4b740] opacity-70 transition-transform group-hover:translate-x-0.5">→</span>
-                      </Link>
+                      </InkButton>
                     ))}
                   </div>
-                  <p className="mt-4 text-sm text-[#7e8f86]">
+                  <p className="mt-4 text-[13px]" style={{ color: DIM }}>
                     Belt-up: teach all {belt.lessonIds.length} {belt.lessonIds.length === 1 ? "idea" : "ideas"} to earn the {belt.name.toLowerCase()}.
                   </p>
                 </>
               )}
-            </div>
+            </Sheet>
           ))}
-        </div>
+        </motion.div>
 
-        <p className="mt-12 max-w-[56ch] text-sm leading-relaxed text-[#7e8f86]">
+        <p className="mt-12 max-w-[56ch] text-[13px] leading-relaxed" style={{ color: DIM }}>
           Belts here mirror a coding centre&apos;s own path — block coding first, then JavaScript. Built-in and always ready; your staff create nothing.
         </p>
       </div>

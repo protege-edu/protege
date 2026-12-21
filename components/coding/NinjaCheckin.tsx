@@ -2,7 +2,12 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { beltForLesson } from "@/lib/coding/belts";
+import { CodingSky } from "./CodingSky";
+import { Wordmark } from "@/components/ui/Logo";
+import { InkButton } from "@/components/ui/InkButton";
+import { Sheet } from "@/components/ui/Sheet";
 
 /**
  * The NINJA CHECK-IN (coding-centre spine — see CLAUDE.md "CODING-CENTRE PROTÉGÉ" / the 12-point spec).
@@ -16,7 +21,14 @@ import { beltForLesson } from "@/lib/coding/belts";
  *  - ANONYMOUS practice (no account): the level lives in this browser (localStorage), read through
  *    useSyncExternalStore so the server renders level 0 and the client swaps in the real value with no mismatch.
  * Hooks are always called in the same order; only which value is the source of truth changes.
+ *
+ * VISUAL: the shared CodingSky + the senior night-valley palette — MOONMIST ink, WARM CORAL accent (never gold,
+ * gold means understanding only). A professional lobby screen, not a game screen; Gloam lives in the teach loop.
  */
+const CORAL = "#e07a62";
+const INK = "#d3ddd6";
+const DIM = "#8a9b91";
+
 const KEY = "protege.ninja.level";
 const listeners = new Set<() => void>();
 
@@ -63,70 +75,82 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
   };
 
   return (
-    <main
-      className="relative min-h-dvh overflow-hidden text-[#e8ede3]"
-      style={{ background: "radial-gradient(90% 60% at 50% -10%, #16261f 0%, #0d1613 55%)", fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-cover bg-bottom bg-no-repeat"
-        style={{ backgroundImage: "url(/art/senior/journey-0-lit.webp)", opacity: 0.45, maskImage: "linear-gradient(to top, #000 6%, transparent 94%)", WebkitMaskImage: "linear-gradient(to top, #000 6%, transparent 94%)" }}
-      />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to bottom, #0d1613 22%, rgba(13,22,19,0.6) 50%, transparent 78%)" }} />
+    <main className="relative min-h-dvh overflow-hidden" style={{ color: INK, fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}>
+      <CodingSky />
 
-      <div className="relative mx-auto flex min-h-dvh max-w-[620px] flex-col justify-center px-6 py-16 sm:px-8">
-        <p className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-[#e8ede3]">Protégé</p>
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[640px] flex-col justify-center px-6 py-14 sm:px-8">
+        <header className="absolute inset-x-0 top-0 flex items-center justify-between px-6 py-9 sm:px-8">
+          <Wordmark tone="dark" className="text-[1.5rem]" />
+          <span className="text-[13px] font-medium tracking-wide" style={{ color: DIM }}>
+            ninja check-in
+          </span>
+        </header>
 
-        <h1 className="mt-10 font-[family-name:var(--font-fraunces)] text-4xl leading-[1.08] font-semibold tracking-tight text-[#e8ede3] sm:text-5xl">
-          {ninjaName ? `Nice work, ${ninjaName}.` : "Nice work, ninja."} <span className="text-[#f4b740]">Teach it to Gloam.</span>
-        </h1>
-        <p className="mt-4 max-w-[48ch] text-lg leading-relaxed text-[#9fb2a8]">
-          Finished a level? Tell Gloam what it was about — about a minute. Gloam only really gets it when you explain it.
-        </p>
-
-        <div className="mt-10 rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-bold tracking-widest text-[#7e8f86] uppercase">Your next check-in</span>
-            {belt && (
-              <span className="inline-flex items-center gap-2 text-xs font-bold text-[#9fb2a8]">
-                <span aria-hidden="true" className="h-3 w-5 rounded-sm border border-black/25" style={{ background: belt.swatch }} />
-                {belt.name}
-              </span>
-            )}
-          </div>
-          <p className="mt-2 font-[family-name:var(--font-fraunces)] text-2xl font-semibold text-[#e8ede3]">
-            Level {level + 1} · {current.title}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }}>
+          <h1 className="voice text-[2.3rem] leading-[1.04] sm:text-[3rem]" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800, ["--slant" as string]: -3, color: INK }}>
+            <span className="block">{ninjaName ? `nice work, ${ninjaName}.` : "nice work, ninja."}</span>
+            <span className="block" style={{ color: CORAL }}>
+              now teach it to Gloam.
+            </span>
+          </h1>
+          <p className="mt-5 max-w-[46ch] text-[1.05rem] leading-relaxed" style={{ color: DIM }}>
+            Finished a level? Tell Gloam what it was about — about a minute. Gloam only really gets it when you explain it.
           </p>
-          <button
-            type="button"
-            onClick={finish}
-            className="mt-5 w-full rounded-xl bg-[#f4b740] px-6 py-4 text-lg font-bold text-[#2a1e08] transition-transform hover:scale-[1.02] sm:w-auto"
-          >
-            I finished a level — teach Gloam! →
-          </button>
-        </div>
+        </motion.div>
 
-        {/* sensei: correct the level in one tap */}
-        <details className="group mt-8 border-t border-white/10 pt-6">
-          <summary className="cursor-pointer list-none text-sm font-bold text-[#7e8f86] transition-colors hover:text-[#cfe0d6] [&::-webkit-details-marker]:hidden">
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-9">
+          <Sheet tone="night" radius={22} className="w-full" bodyClassName="p-5 sm:p-7">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[13px] font-medium tracking-wide" style={{ color: DIM }}>
+                Your next check-in
+              </span>
+              {belt && (
+                <span className="inline-flex items-center gap-2 text-[13px] font-semibold" style={{ color: DIM }}>
+                  <span aria-hidden="true" className="h-3 w-5 rounded-sm border border-black/25" style={{ background: belt.swatch }} />
+                  {belt.name}
+                </span>
+              )}
+            </div>
+            <p className="mt-2 font-[family-name:var(--font-fraunces)] text-2xl font-semibold" style={{ color: INK }}>
+              Level {level + 1} · {current.title}
+            </p>
+            <div className="mt-6">
+              <InkButton size="lg" onClick={finish}>
+                I finished a level — teach Gloam
+              </InkButton>
+            </div>
+          </Sheet>
+        </motion.div>
+
+        {/* sensei: correct the level in one tap — tucked small and quiet, away from kids */}
+        <details className="group mt-7 border-t pt-6" style={{ borderColor: "rgba(211,221,214,0.1)" }}>
+          <summary className="cursor-pointer list-none text-[13px] font-semibold transition-colors [&::-webkit-details-marker]:hidden" style={{ color: DIM }}>
             Sensei: fix the level
           </summary>
           <div className="mt-3 flex flex-wrap gap-2">
-            {lessons.map((l, i) => (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => save(i)}
-                className={`rounded-full border px-3 py-1.5 text-sm font-bold transition-colors ${i === level ? "border-[#f4b740] bg-[#f4b740]/15 text-[#f4b740]" : "border-white/15 text-[#cfe0d6] hover:bg-white/5"}`}
-              >
-                {i + 1}. {l.title}
-              </button>
-            ))}
+            {lessons.map((l, i) => {
+              const active = i === level;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => save(i)}
+                  className="rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors"
+                  style={
+                    active
+                      ? { borderColor: CORAL, background: "rgba(224,122,98,0.12)", color: CORAL }
+                      : { borderColor: "rgba(211,221,214,0.14)", color: INK }
+                  }
+                >
+                  {i + 1}. {l.title}
+                </button>
+              );
+            })}
           </div>
         </details>
 
         {!signedIn && (
-          <p className="mt-6 text-[13px] leading-relaxed text-[#5f7169]">
+          <p className="mt-6 text-[13px] leading-relaxed" style={{ color: "rgba(138,155,145,0.7)" }}>
             This laptop remembers the level for now. When ninjas sign in to your dojo, Protégé remembers each ninja&apos;s own level instead.
           </p>
         )}
