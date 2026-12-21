@@ -78,8 +78,14 @@ export function TeacherGate({ children }: { children: ReactNode }) {
     void Promise.resolve().then(check);
   }, [check]);
 
+  // role-based landing: a coding-centre DIRECTOR never sees the school tools — send them to the coding dashboard
+  useEffect(() => {
+    if (status?.teacher?.kind === "centre") window.location.replace("/coding/dojo");
+  }, [status]);
+
   if (error) return <p className="p-8 text-sm font-bold text-[#9b2c2c]">{error}</p>;
   if (!status) return <div className="min-h-dvh" />;
+  if (status.teacher?.kind === "centre") return <div className="min-h-dvh" />; // redirecting to /coding/dojo
   if (!status.teacher) return <SignIn status={status} onSignedIn={() => void check()} />;
   return <TeacherContext.Provider value={status.teacher}>{children}</TeacherContext.Provider>;
 }

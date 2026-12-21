@@ -45,6 +45,12 @@ export const teachers = sqliteTable("teachers", {
   schoolId: text("school_id").references(() => schools.id),
   /** whoever runs this Protégé (the first account): adds schools and gives them their staff codes */
   owner: integer("owner", { mode: "boolean" }).notNull().default(false),
+  /**
+   * CODING-CENTRE: tells a coding-centre DIRECTOR apart from a SCHOOL teacher (same table — a director reuses
+   * the teacher row, a dojo reuses a class, a ninja reuses a student). Drives role-based landing: 'centre' lands
+   * on /coding/dojo and never sees school wording; 'school' (the default — every existing teacher) lands on
+   * /teacher, unchanged. Additive + default-safe: existing rows read as 'school'. See CODING-CENTRE.md "BUILD 2". */
+  kind: text("kind", { enum: ["school", "centre"] }).notNull().default("school"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 

@@ -27,7 +27,33 @@ export interface ClassPreview {
   language: Language;
   keySize: number;
   google: boolean;
+  /** CODING-CENTRE: this class belongs to a centre director — the join screen uses dojo/ninja/sensei words */
+  coding?: boolean;
   nicknames: { id: string; nickname: string; google: boolean; needsNewKey: boolean }[];
+}
+
+/**
+ * CODING-CENTRE join wording (see CODING-CENTRE.md "BUILD 2"). When the class belongs to a centre director, swap
+ * the handful of join strings a ninja sees that say "class"/"teacher" for dojo/sensei words. English only (coding
+ * centres are English today); French join copy stays the school wording until a French centre needs it. Conditional
+ * on `coding` — a school's join screen is byte-for-byte unchanged.
+ */
+type JoinCopy = AgeStyle["copy"]["join"];
+function codingWords(t: JoinCopy, lang: Language): JoinCopy {
+  if (lang !== "en") return t;
+  return {
+    ...t,
+    codeTitle: "Join your dojo",
+    codeLabel: "Dojo code",
+    codeHint: "Your sensei has it. It looks like GLOW-42.",
+    codeButton: "Find my dojo",
+    codeWrong: "That code doesn't open a dojo. Check it with your sensei.",
+    nickHint: "Not your real name. It's what Gloam and your dojo will see.",
+    keyResetHint: "Your sensei reset your pictures. Pick new ones, in order, and remember them.",
+    errors: t.errors
+      ? { ...t.errors, code_wrong: "That code isn't a dojo. Check it with your sensei (it looks like GLOW-42)." }
+      : t.errors,
+  };
 }
 
 type Step =
@@ -68,7 +94,8 @@ export function JoinScreen({ initialCode, googleFor, guess = "en" }: { initialCo
   const [preview, setPreview] = useState<ClassPreview | null>(googleFor ?? null);
   // before the class is found, the browser's language is the best guess
   const style = getAgeStyle(preview?.ageStyle ?? "senior", preview?.language ?? guess);
-  const t = style.copy.join;
+  // CODING-CENTRE: a dojo's class swaps class/teacher words for dojo/sensei; a school's join copy is unchanged
+  const t = preview?.coding ? codingWords(style.copy.join, style.language ?? "en") : style.copy.join;
   const big = style.input.targetScale > 1.1;
   const [step, setStep] = useState<Step>(googleFor ? { k: "nick" } : { k: "code" });
   const [code, setCode] = useState(formatCode(initialCode ?? ""));

@@ -6,7 +6,7 @@ import { getAgeStyle, styleForGrade } from "@/lib/age-styles";
 import { clear, readSigned, setSigned } from "@/lib/auth/cookies";
 import { hash, keyedHash, verify } from "@/lib/auth/crypto";
 import { db, together } from "@/lib/db/client";
-import { classes, gloams, students } from "@/lib/db/schema";
+import { classes, gloams, students, teachers } from "@/lib/db/schema";
 import { PICTURES, keySize } from "./pictures";
 
 /**
@@ -46,6 +46,10 @@ export async function classPreview(classId: string) {
   const c = await db.select().from(classes).where(eq(classes.id, classId)).get();
   if (!c) return null;
   const style = styleForGrade(c.grade);
+  // CODING-CENTRE: if the class belongs to a centre director (teachers.kind 'centre'), the join screen uses coding
+  // words (dojo/ninja/sensei) instead of class/teacher/student. Conditional on the owner's kind — the SCHOOL join
+  // wording is untouched. See CODING-CENTRE.md "BUILD 2".
+  const owner = c.teacherId ? await db.select({ kind: teachers.kind }).from(teachers).where(eq(teachers.id, c.teacherId)).get() : null;
   return {
     classId: c.id,
     name: c.name,
@@ -53,6 +57,7 @@ export async function classPreview(classId: string) {
     language: c.language === "fr" ? ("fr" as const) : ("en" as const),
     keySize: keySize(c.grade),
     google: c.googleSignIn,
+    coding: owner?.kind === "centre",
     // returning students tap their nickname (nicknames only; nothing else about anyone)
     nicknames: (await db
       .select({ id: students.id, nickname: students.nickname, hasKey: students.keyHash, google: students.googleIdHash })

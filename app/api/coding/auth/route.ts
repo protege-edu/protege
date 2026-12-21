@@ -1,0 +1,80 @@
+import { z } from "zod";
+import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
+import { bad, requireTeacher } from "@/lib/teacher/api";
+import { currentTeacher, landingFor, signIn, signInAs, signUpDirector } from "@/lib/teacher/auth";
+import { createDojo, renameDojo } from "@/lib/teacher/dojo";
+import { newStaffCode } from "@/lib/teacher/schools";
+
+/**
+ * CODING-CENTRE auth + dojo management (see CODING-CENTRE.md "BUILD 2"). A coding-centre DIRECTOR signs up and in
+ * here with ZERO school wording — a director reuses a teacher row (kind 'centre'), a dojo reuses a class, a sensei
+ * code reuses the centre's staff code. This route NEVER touches the school teacher flow: it only ever makes/reads
+ * 'centre' accounts and the signed-in director's own dojos. Role-based landing is returned as `land`.
+ */
+
+/** Who's signed in (for the coding dashboard): the director, and where they should land. */
+export async function GET() {
+  const me = await currentTeacher();
+  return Response.json({ director: me && me.kind === "centre" ? me : null, land: me ? landingFor(me) : null });
+}
+
+const email = z.string().trim().email("That doesn't look like an email address.").max(120);
+const password = z.string().min(8, "Use at least 8 characters for your password.").max(200);
+
+const Body = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("signup"),
+    centreName: z.string().trim().min(1, "Give your centre a name.").max(120),
+    name: z.string().trim().min(1, "Add your name.").max(60),
+    email,
+    password,
+    dojoName: z.string().trim().max(60).optional(),
+  }),
+  z.object({ action: z.literal("signin"), email, password: z.string().min(1, "Type your password.").max(200) }),
+  z.object({ action: z.literal("new-dojo"), name: z.string().trim().min(1, "Give the dojo a name.").max(60) }),
+  z.object({ action: z.literal("rename-dojo"), dojoId: z.string().min(1), name: z.string().trim().min(1, "Give the dojo a name.").max(60) }),
+  z.object({ action: z.literal("new-sensei-code") }),
+]);
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return forbidden();
+  if (!limit(`coding-auth:${clientIp(request)}`, 100, 10 * 60 * 1000)) return tooMany();
+  const body = Body.safeParse(await request.json().catch(() => null));
+  if (!body.success) return bad(body.error.issues[0]?.message ?? "Something's missing.");
+  const b = body.data;
+
+  if (b.action === "signup") {
+    const r = await signUpDirector({ centreName: b.centreName, name: b.name, email: b.email, password: b.password });
+    if (!r.ok) return bad(r.error);
+    await signInAs(r.teacher.id, request);
+    // one-step first dojo: a director always leaves sign-up with a dojo + its join code ready for the laptops
+    const dojoId = await createDojo(r.teacher.id, b.dojoName?.trim() || `${b.centreName.trim()} dojo`);
+    return Response.json({ director: r.teacher, recoveryCode: r.recoveryCode, dojoId, land: landingFor(r.teacher) });
+  }
+
+  if (b.action === "signin") {
+    const r = await signIn(b.email, b.password);
+    if (!r.ok) return bad(r.error, 401);
+    await signInAs(r.teacher.id, request);
+    // role-based landing: a school teacher who signs in here is sent to the teacher dashboard, never shown dojos
+    return Response.json({ director: r.teacher.kind === "centre" ? r.teacher : null, land: landingFor(r.teacher) });
+  }
+
+  // everything below needs a signed-in director
+  const me = await requireTeacher(request);
+  if (me instanceof Response) return me;
+  if (me.kind !== "centre") return bad("That's a school teacher account. Sign in from the teacher side.", 403);
+  if (!limit(`coding-manage:${me.id}`, 60, 60 * 60 * 1000)) return tooMany();
+
+  if (b.action === "new-dojo") {
+    const id = await createDojo(me.id, b.name);
+    return Response.json({ dojoId: id });
+  }
+  if (b.action === "rename-dojo") {
+    const ok = await renameDojo(me.id, b.dojoId, b.name);
+    return ok ? Response.json({ ok: true }) : bad("We couldn't find that dojo.", 404);
+  }
+  // b.action === "new-sensei-code": the centre's staff code, reused as the sensei invite code
+  if (!me.schoolId) return bad("Your centre isn't set up yet.");
+  return Response.json({ senseiCode: await newStaffCode(me.schoolId) });
+}

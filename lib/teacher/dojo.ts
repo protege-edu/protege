@@ -1,9 +1,26 @@
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { classes, gloams, students } from "@/lib/db/schema";
 import { BELTS, type Belt } from "@/lib/coding/belts";
 import { CODING_LESSONS } from "@/lib/lesson";
+import { createClass } from "./classes";
+
+/** A dojo is a reused class set to the senior age style (grade 9), so the coding lessons + live AI fit. */
+const DOJO_GRADE = 9;
+
+/** Make a new dojo for this director (a reused class, senior grade). Returns its id. */
+export async function createDojo(directorId: string, name: string): Promise<string> {
+  return createClass(name.trim().slice(0, 60) || "My dojo", DOJO_GRADE, directorId);
+}
+
+/** Rename one of this director's dojos (a reused class). Only touches a class the director owns. */
+export async function renameDojo(directorId: string, dojoId: string, name: string): Promise<boolean> {
+  const clean = name.trim().slice(0, 60);
+  if (!clean) return false;
+  const res = await db.update(classes).set({ name: clean }).where(and(eq(classes.id, dojoId), eq(classes.teacherId, directorId))).run();
+  return res.rowsAffected > 0;
+}
 
 /**
  * THE DOJO ROSTER (coding-centre spine — point 9 "director dashboard", see CLAUDE.md "CODING-CENTRE PROTÉGÉ").

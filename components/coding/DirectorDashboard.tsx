@@ -7,7 +7,18 @@ import { motion } from "motion/react";
 import type { DojoClass } from "@/lib/teacher/dojo";
 import { CodingSky } from "./CodingSky";
 import { Wordmark } from "@/components/ui/Logo";
+import { InkButton } from "@/components/ui/InkButton";
 import { Sheet } from "@/components/ui/Sheet";
+
+async function post<T>(body: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  try {
+    const res = await fetch("/api/coding/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true, data } : { ok: false, error: data.error ?? "Something went wrong. Try again." };
+  } catch {
+    return { ok: false, error: "Can't reach Protégé. Check the internet, then try again." };
+  }
+}
 
 /**
  * THE DIRECTOR DASHBOARD (coding-centre spine — point 9, see CLAUDE.md "CODING-CENTRE PROTÉGÉ").
@@ -22,8 +33,9 @@ const CORAL = "#e07a62";
 const INK = "#d3ddd6";
 const DIM = "#8a9b91";
 
-export function DirectorDashboard({ director, dojos }: { director: string; dojos: DojoClass[] }) {
+export function DirectorDashboard({ director, dojos, senseiCode }: { director: string; dojos: DojoClass[]; senseiCode: string | null }) {
   const router = useRouter();
+  const refresh = () => router.refresh();
   return (
     <main className="relative min-h-dvh overflow-hidden" style={{ color: INK, fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}>
       <CodingSky />
@@ -53,19 +65,20 @@ export function DirectorDashboard({ director, dojos }: { director: string; dojos
             <Link href="/coding/dojo/report" className="text-[14px] font-semibold underline-offset-4 hover:underline" style={{ color: CORAL }}>
               Results report →
             </Link>
+            <NewDojoButton onCreated={refresh} />
             <InviteButton />
           </div>
         </motion.section>
 
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.08, ease: "easeOut" }} className="mt-10">
+          <SenseiPanel code={senseiCode} />
+        </motion.div>
+
         {dojos.length === 0 ? (
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-12">
+          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-8">
             <Sheet tone="night" radius={22} className="w-full" bodyClassName="p-5 sm:p-7">
               <p className="text-[15px] leading-relaxed" style={{ color: DIM }}>
-                You don&apos;t have a dojo yet. Create one in{" "}
-                <Link href="/teacher" className="font-semibold underline-offset-4 hover:underline" style={{ color: CORAL }}>
-                  your centre tools
-                </Link>{" "}
-                — then ninjas join it with the code and start checking in.
+                You don&apos;t have a dojo yet. Tap <span className="font-semibold" style={{ color: CORAL }}>New dojo</span> above, put its code on the laptops, and ninjas join with it and start checking in.
               </p>
             </Sheet>
           </motion.div>
@@ -74,9 +87,7 @@ export function DirectorDashboard({ director, dojos }: { director: string; dojos
             {dojos.map((d) => (
               <Sheet key={d.id} tone="night" radius={22} seed={d.id} className="w-full" bodyClassName="p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold" style={{ color: INK }}>
-                    {d.name}
-                  </h2>
+                  <DojoName id={d.id} name={d.name} onRenamed={refresh} />
                   {d.code && (
                     <span className="inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2" style={{ borderColor: "rgba(224,122,98,0.35)", background: "rgba(224,122,98,0.12)" }}>
                       <span className="text-[11px] font-semibold tracking-widest uppercase" style={{ color: "rgba(224,122,98,0.8)" }}>
@@ -135,6 +146,150 @@ export function DirectorDashboard({ director, dojos }: { director: string; dojos
         </p>
       </div>
     </main>
+  );
+}
+
+/** Make another dojo in one step — just a name. Reuses createClass (senior grade) via /api/coding/auth. */
+function NewDojoButton({ onCreated }: { onCreated: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    const r = await post<{ dojoId: string }>({ action: "new-dojo", name });
+    setBusy(false);
+    if (!r.ok) return setErr(r.error);
+    setName("");
+    setOpen(false);
+    onCreated();
+  };
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="text-[14px] font-semibold underline-offset-4 hover:underline" style={{ color: CORAL }}>
+        New dojo
+      </button>
+    );
+  return (
+    <form onSubmit={create} className="inline-flex flex-wrap items-center gap-2">
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        autoFocus
+        placeholder="Dojo name"
+        className="min-h-10 w-48 rounded-md border px-3 text-sm outline-none focus:border-[#e07a62]"
+        style={{ borderColor: "rgba(211,221,214,0.22)", background: "rgba(13,22,19,0.5)", color: INK }}
+      />
+      <InkButton type="submit" disabled={busy || !name.trim()}>
+        {busy ? "…" : "Create"}
+      </InkButton>
+      <button type="button" onClick={() => (setOpen(false), setErr(null))} className="text-[13px] font-semibold" style={{ color: DIM }}>
+        Cancel
+      </button>
+      {err && <span className="w-full text-[13px] font-semibold" style={{ color: "#ffb4b4" }}>{err}</span>}
+    </form>
+  );
+}
+
+/** A dojo's name with an inline rename (a director edits its label in place). */
+function DojoName({ id, name, onRenamed }: { id: string; name: string; onRenamed: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  const [busy, setBusy] = useState(false);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!value.trim() || value.trim() === name) return setEditing(false);
+    setBusy(true);
+    const r = await post({ action: "rename-dojo", dojoId: id, name: value });
+    setBusy(false);
+    setEditing(false);
+    if (r.ok) onRenamed();
+  };
+  if (editing)
+    return (
+      <form onSubmit={save} className="inline-flex flex-wrap items-center gap-2">
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoFocus
+          className="min-h-10 w-56 rounded-md border px-3 font-[family-name:var(--font-fraunces)] text-xl font-semibold outline-none focus:border-[#e07a62]"
+          style={{ borderColor: "rgba(211,221,214,0.22)", background: "rgba(13,22,19,0.5)", color: INK }}
+        />
+        <InkButton type="submit" disabled={busy}>
+          Save
+        </InkButton>
+        <button type="button" onClick={() => (setValue(name), setEditing(false))} className="text-[13px] font-semibold" style={{ color: DIM }}>
+          Cancel
+        </button>
+      </form>
+    );
+  return (
+    <span className="inline-flex items-center gap-2">
+      <h2 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold" style={{ color: INK }}>
+        {name}
+      </h2>
+      <button type="button" onClick={() => setEditing(true)} className="text-[12px] font-semibold underline-offset-4 hover:underline" style={{ color: DIM }} aria-label={`Rename ${name}`}>
+        Rename
+      </button>
+    </span>
+  );
+}
+
+/**
+ * The SENSEI code panel. A sensei (a reused staff member) joins the centre with this code from the sign-in on
+ * /coding/sensei; the director can mint a fresh one, which retires the old one at once. No school wording — it's
+ * the centre's sensei code, nothing more.
+ */
+function SenseiPanel({ code }: { code: string | null }) {
+  const [current, setCurrent] = useState(code);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const refresh = async () => {
+    setBusy(true);
+    const r = await post<{ senseiCode: string }>({ action: "new-sensei-code" });
+    setBusy(false);
+    if (r.ok) setCurrent(r.data.senseiCode);
+  };
+  const copy = async () => {
+    if (!current) return;
+    try {
+      await navigator.clipboard.writeText(current);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* the director can read it off the screen */
+    }
+  };
+  return (
+    <Sheet tone="night" radius={22} seed="sensei-code" className="w-full" bodyClassName="p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
+            Add a sensei
+          </h2>
+          <p className="mt-1 max-w-[52ch] text-[14px] leading-relaxed" style={{ color: DIM }}>
+            A sensei signs in with this code to see their ninjas&apos; check-ins. Keep it to your staff — make a new one any time and the old one stops working at once.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {current && (
+            <button type="button" onClick={copy} className="inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2" style={{ borderColor: "rgba(224,122,98,0.35)", background: "rgba(224,122,98,0.12)" }}>
+              <span className="text-[11px] font-semibold tracking-widest uppercase" style={{ color: "rgba(224,122,98,0.8)" }}>
+                {copied ? "Copied" : "Sensei code"}
+              </span>
+              <span className="font-[family-name:var(--font-fraunces)] text-base tracking-wide" style={{ color: CORAL }}>
+                {current}
+              </span>
+            </button>
+          )}
+          <InkButton variant="quiet" onClick={() => void refresh()} disabled={busy}>
+            {busy ? "…" : "New code"}
+          </InkButton>
+        </div>
+      </div>
+    </Sheet>
   );
 }
 

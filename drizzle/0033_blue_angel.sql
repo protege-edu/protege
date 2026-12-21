@@ -1,0 +1,1 @@
+ALTER TABLE `teachers` ADD `kind` text DEFAULT 'school' NOT NULL;

@@ -10,7 +10,7 @@ import { useCalmMotion } from "@/lib/useCalmMotion";
 type Mode = "signin" | "signup" | "recover";
 
 export interface AuthStatus {
-  teacher: { id: string; email: string; name: string; onboardedAt: string | null; schoolId: string | null; owner: boolean } | null;
+  teacher: { id: string; email: string; name: string; onboardedAt: string | null; schoolId: string | null; owner: boolean; kind: "school" | "centre" } | null;
   firstTeacher: boolean;
   /** setup: no accounts yet, the first (the owner) needs the setup code Protégé printed. staff: needs their school's staff code. */
   signUp: "setup" | "staff";

@@ -6,7 +6,7 @@ import { hash, keyedHash, randomCode, verify } from "@/lib/auth/crypto";
 import { db } from "@/lib/db/client";
 import { classes, lessons, settings, teachers } from "@/lib/db/schema";
 import { BUILT_IN } from "@/lib/lesson";
-import { joinSchool, schoolByStaffCode } from "./schools";
+import { createSchool, joinSchool, schoolByStaffCode } from "./schools";
 
 /**
  * Teacher accounts. No paid login service: an email + password (hashed with scrypt) stored on this
@@ -18,9 +18,14 @@ const DAYS = 14;
 const MAX_TRIES = 5;
 const LOCK_MINUTES = 10;
 
-export type Teacher = Pick<typeof teachers.$inferSelect, "id" | "email" | "name" | "onboardedAt" | "schoolId" | "owner">;
+export type Teacher = Pick<typeof teachers.$inferSelect, "id" | "email" | "name" | "onboardedAt" | "schoolId" | "owner" | "kind">;
 
-const pick = (t: typeof teachers.$inferSelect): Teacher => ({ id: t.id, email: t.email, name: t.name, onboardedAt: t.onboardedAt, schoolId: t.schoolId, owner: t.owner });
+const pick = (t: typeof teachers.$inferSelect): Teacher => ({ id: t.id, email: t.email, name: t.name, onboardedAt: t.onboardedAt, schoolId: t.schoolId, owner: t.owner, kind: t.kind });
+
+/** Where a teacher lands after signing in: a coding-centre DIRECTOR (kind 'centre') always goes to the coding
+ *  dashboard and never sees the school tools; everyone else (kind 'school', the default) goes to /teacher.
+ *  REUSE, not duplication — the same account, routed by its kind. See CODING-CENTRE.md "BUILD 2". */
+export const landingFor = (t: Pick<Teacher, "kind">) => (t.kind === "centre" ? "/coding/dojo" : "/teacher");
 
 export const anyTeachers = async () => !!await db.select({ id: teachers.id }).from(teachers).limit(1).get();
 
@@ -216,6 +221,22 @@ async function whoIsJoining(code: string | undefined): Promise<{ owner: boolean;
 
 /** A solo trial teacher: trying Protégé without a school yet. (The owner also has schoolId null, but owner === true.) */
 export const isTrial = (t: Pick<Teacher, "schoolId" | "owner">) => !t.schoolId && !t.owner;
+
+/**
+ * CODING-CENTRE sign-up (see CODING-CENTRE.md "BUILD 2"): a coding-centre owner makes their account WITHOUT any
+ * school/teacher wording. REUSE the solo-trial teacher path (`signUp` with no code → schoolId null, owner false),
+ * then mark the row kind='centre' so role-based landing sends them to the coding dashboard. The centre's NAME is
+ * stored as a `schools` row (least duplication — reuses the existing name store) that the director owns, so the
+ * dojo (class) still works exactly as a school's classes do. Only a brand-new email can be a director (the same
+ * guard `signUp` already enforces); an existing account keeps its kind.
+ */
+export async function signUpDirector(input: { centreName: string; name: string; email: string; password: string }): Promise<SignUpResult> {
+  const r = await signUp({ email: input.email, password: input.password, name: input.name });
+  if (!r.ok) return r;
+  const centre = await createSchool(input.centreName);
+  await db.update(teachers).set({ kind: "centre", schoolId: centre.id }).where(eq(teachers.id, r.teacher.id)).run();
+  return { ok: true, teacher: { ...r.teacher, kind: "centre", schoolId: centre.id }, recoveryCode: r.recoveryCode };
+}
 
 /** A trial teacher connects their school later by entering its staff code — then they're a full teacher at it. */
 export async function connectSchool(teacherId: string, code: string): Promise<{ ok: true } | { ok: false; error: string }> {
