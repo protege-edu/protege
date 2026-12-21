@@ -106,7 +106,8 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
               </span>
               {belt && (
                 <span className="inline-flex items-center gap-2 text-[13px] font-semibold" style={{ color: DIM }}>
-                  <span aria-hidden="true" className="h-3 w-5 rounded-sm border border-black/25" style={{ background: belt.swatch }} />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={belt.icon} alt="" aria-hidden="true" className="h-8 w-auto" />
                   {belt.name}
                 </span>
               )}

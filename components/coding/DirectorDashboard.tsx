@@ -94,9 +94,10 @@ export function DirectorDashboard({ director, dojos }: { director: string; dojos
                     {d.ninjas.map((n, i) => (
                       <li key={n.nickname} className="flex items-center gap-4 py-3" style={i > 0 ? { borderTop: "1px solid rgba(211,221,214,0.08)" } : undefined}>
                         {n.belt ? (
-                          <span aria-hidden="true" title={n.belt.name} className="h-5 w-8 shrink-0 rounded-sm border border-black/25" style={{ background: n.belt.swatch }} />
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={n.belt.icon} alt="" title={n.belt.name} aria-hidden="true" className="h-10 w-auto shrink-0" />
                         ) : (
-                          <span aria-hidden="true" className="h-5 w-8 shrink-0 rounded-sm border" style={{ borderColor: "rgba(211,221,214,0.15)" }} />
+                          <span aria-hidden="true" className="h-10 w-7 shrink-0 rounded-sm border" style={{ borderColor: "rgba(211,221,214,0.15)" }} />
                         )}
                         <span className="min-w-0 flex-1 truncate font-semibold" style={{ color: INK }}>
                           {n.nickname}

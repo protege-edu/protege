@@ -57,7 +57,8 @@ export function BeltPath({ lessons }: { lessons: { id: string; title: string }[]
           {BELTS.map((belt) => (
             <Sheet key={belt.name} tone="night" radius={22} seed={belt.name} className="w-full" bodyClassName="p-5 sm:p-7">
               <div className="flex items-center gap-4">
-                <span aria-hidden="true" className="h-7 w-12 shrink-0 rounded-md border border-black/20" style={{ background: belt.swatch }} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={belt.icon} alt="" aria-hidden="true" className="h-16 w-auto shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]" />
                 <div>
                   <h2 className="font-[family-name:var(--font-fraunces)] text-xl font-semibold" style={{ color: INK }}>
                     {belt.name}

@@ -19,7 +19,7 @@ export type NinjaRow = {
   level: number;
   /** the lesson title at that level (what their next check-in is about) */
   lessonTitle: string;
-  belt: { name: string; swatch: string } | null;
+  belt: { name: string; swatch: string; icon: string } | null;
   /** lessons taught all the way through (a light activity signal; never a score) */
   taught: number;
 };
@@ -49,7 +49,7 @@ export async function dojoRoster(teacherId: string): Promise<DojoClass[]> {
           nickname: k.nickname,
           level,
           lessonTitle: CODING_LESSONS[level]?.title ?? "",
-          belt: belt ? { name: belt.name, swatch: belt.swatch } : null,
+          belt: belt ? { name: belt.name, swatch: belt.swatch, icon: belt.icon } : null,
           taught: g?.lessons ?? 0,
         };
       });
