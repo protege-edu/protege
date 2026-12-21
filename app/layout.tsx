@@ -48,6 +48,15 @@ const dyslexic = localFont({
 export const metadata: Metadata = {
   title: "Protégé",
   description: "Teach Gloam something it doesn't get yet.",
+  // the raster favicons (built from site/img/mark.svg) so Google + browsers show the Protégé mark, not a globe.
+  // The marketing homepage (scripts/site.ts) declares its own; this covers the app routes. app/icon.svg adds the SVG.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/img/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: "/img/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {

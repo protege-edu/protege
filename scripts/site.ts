@@ -19,7 +19,7 @@ import { homeBody, type Links } from "../site/pages/home";
 const root = process.cwd();
 const out = path.join(root, "public");
 /** What the website adds to public/ (the app's own files there, like art/, are left alone) */
-const MADE = ["index.html", "guide.html", "privacy.html", "style.css", "board", "fr", "j", "js", "img", "fonts", "audio"];
+const MADE = ["index.html", "guide.html", "privacy.html", "style.css", "board", "fr", "j", "js", "img", "fonts", "audio", "favicon.ico"];
 const repo = process.env.PROTEGE_REPO ?? (pkg as { repository?: string }).repository?.replace(/^github:/, "");
 const repoUrl = repo ? `https://github.com/${repo}` : "#";
 // The project's contact address for pilot requests. SET THIS to a project email (a free gmail, NOT a personal one)
@@ -97,7 +97,10 @@ function page({
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <link rel="alternate" hreflang="en" href="${href(en)}">
 <link rel="alternate" hreflang="fr" href="${href(fr)}">
+<link rel="icon" href="${up}favicon.ico" sizes="48x48">
 <link rel="icon" href="${up}img/mark.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="${up}img/icon-192.png">
+<link rel="apple-touch-icon" href="${up}img/apple-touch-icon.png">
 <script src="${up}js/boot.js"></script>
 <link rel="preload" href="${up}fonts/recursive.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${up}fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -226,6 +229,9 @@ async function main() {
   // (file by file: Node's own folder copy crashes on Windows with Node 25)
   fs.mkdirSync(path.join(out, "img"));
   for (const f of fs.readdirSync(path.join(root, "site", "img"))) fs.copyFileSync(path.join(root, "site", "img", f), path.join(out, "img", f));
+  // favicon.ico at the site root (/favicon.ico) — where Google and browsers look first; the raster icons in img/
+  // (icon-192/512, apple-touch-icon, favicon-48) are rasterised from mark.svg by scripts/_icons helper, committed.
+  fs.copyFileSync(path.join(root, "site", "favicon.ico"), path.join(out, "favicon.ico"));
   // (Gloam, the valley and every grade's world are the app's own paintings, already in public/art)
   // Gloam's voice, in English and French (recorded by scripts/site-voice.ts)
   copyDir(path.join(root, "site", "audio"), path.join(out, "audio"));
