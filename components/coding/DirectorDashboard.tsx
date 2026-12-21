@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -28,11 +29,16 @@ export function DirectorDashboard({ director, dojos }: { director: string; dojos
       <CodingSky />
 
       <div className="relative z-10 mx-auto w-full max-w-[920px] px-6 py-9 sm:px-10 sm:py-12">
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between gap-4">
           <Wordmark tone="dark" className="text-[1.5rem]" />
-          <button type="button" onClick={() => router.push("/coding")} className="text-[13px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: DIM }}>
-            the lessons
-          </button>
+          <div className="flex items-center gap-4">
+            <Link href="/coding/dojo/report" className="text-[13px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: CORAL }}>
+              Results report →
+            </Link>
+            <button type="button" onClick={() => router.push("/coding")} className="text-[13px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: DIM }}>
+              the lessons
+            </button>
+          </div>
         </header>
 
         <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }} className="mt-14 sm:mt-16">
@@ -42,6 +48,13 @@ export function DirectorDashboard({ director, dojos }: { director: string; dojos
           <p className="mt-5 max-w-[54ch] text-[1.05rem] leading-relaxed sm:text-lg" style={{ color: DIM }}>
             Every ninja&apos;s belt and level, at a glance. No grading, no scores — just where each kid is and what their next check-in is about.
           </p>
+
+          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/coding/dojo/report" className="text-[14px] font-semibold underline-offset-4 hover:underline" style={{ color: CORAL }}>
+              Results report →
+            </Link>
+            <InviteButton />
+          </div>
         </motion.section>
 
         {dojos.length === 0 ? (
@@ -122,5 +135,40 @@ export function DirectorDashboard({ director, dojos }: { director: string; dojos
         </p>
       </div>
     </main>
+  );
+}
+
+/**
+ * Centre-to-centre invite (coding-centre growth — see CODING-CENTRE.md "GO-TO-MARKET PLAN"): one owner brings
+ * another in ~2 minutes. Copies a short ready-to-send message + a link to the dojo sign-up. Client-side only —
+ * no payments, no accounts, nothing to set up.
+ */
+function InviteButton() {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = typeof window !== "undefined" ? `${window.location.origin}/coding/dojo` : "/coding/dojo";
+    const message = `Hey — I've been using Protégé at my centre. After a kid finishes a level, they spend a minute teaching the idea back to a little character, which proves they really get it and gives me a note for the family. The kids love it and it's zero work for my senseis. You can start your own dojo free (no code needed) here: ${url}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Protégé for coding centres", text: message, url });
+      } else {
+        await navigator.clipboard.writeText(message);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2400);
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(message);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2400);
+      } catch {
+        /* nothing to do — the user can copy the link from the address bar */
+      }
+    }
+  };
+  return (
+    <button type="button" onClick={share} className="text-[14px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: copied ? INK : DIM }}>
+      {copied ? "Copied — paste it to another owner" : "Invite another centre"}
+    </button>
   );
 }

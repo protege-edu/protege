@@ -2,8 +2,10 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { beltForLesson } from "@/lib/coding/belts";
+import { useCalmMotion } from "@/lib/useCalmMotion";
+import { chime, levelUp } from "@/lib/sound";
 import { CodingSky } from "./CodingSky";
 import { Wordmark } from "@/components/ui/Logo";
 import { InkButton } from "@/components/ui/InkButton";
@@ -21,6 +23,10 @@ import { Sheet } from "@/components/ui/Sheet";
  *  - ANONYMOUS practice (no account): the level lives in this browser (localStorage), read through
  *    useSyncExternalStore so the server renders level 0 and the client swaps in the real value with no mismatch.
  * Hooks are always called in the same order; only which value is the source of truth changes.
+ *
+ * The sensei level-fix is TUCKED AWAY from kids: a tiny, low-contrast "sensei" word in the corner opens the
+ * level picker — a kid won't tap it by accident, a sensei knows where it is. On the main tap, a quick classy
+ * celebration (a warm light bloom + a soft chime, like a restrained eureka) plays before Gloam opens.
  *
  * VISUAL: the shared CodingSky + the senior night-valley palette — MOONMIST ink, WARM CORAL accent (never gold,
  * gold means understanding only). A professional lobby screen, not a game screen; Gloam lives in the teach loop.
@@ -52,8 +58,11 @@ function subscribe(cb: () => void) {
 
 export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninjaName }: { lessons: { id: string; title: string }[]; signedIn?: boolean; initialLevel?: number; ninjaName?: string }) {
   const router = useRouter();
+  const calm = useCalmMotion();
   const localLevel = useSyncExternalStore(subscribe, readLevel, () => 0); // anonymous path
   const [dbLevel, setDbLevel] = useState(initialLevel); // signed-in path
+  const [picker, setPicker] = useState(false); // the sensei level-fix popover
+  const [celebrating, setCelebrating] = useState(false);
   const last = lessons.length - 1;
   const level = Math.max(0, Math.min(last, signedIn ? dbLevel : localLevel));
   const current = lessons[level];
@@ -70,8 +79,22 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
   };
 
   const finish = () => {
+    if (celebrating) return;
     save(level + 1); // tapped "I finished a level" → remember the next one for next time
-    router.push(`/practice?lesson=${encodeURIComponent(current.id)}`);
+    const target = `/practice?lesson=${encodeURIComponent(current.id)}`;
+    if (calm) {
+      router.push(target);
+      return;
+    }
+    // a quick, classy celebration before Gloam opens — a warm light bloom + a soft chime (restrained, not cartoon)
+    setCelebrating(true);
+    try {
+      levelUp();
+      chime();
+    } catch {
+      /* audio is best-effort; never block the check-in */
+    }
+    setTimeout(() => router.push(target), 820);
   };
 
   return (
@@ -115,40 +138,27 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
             <p className="mt-2 font-[family-name:var(--font-fraunces)] text-2xl font-semibold" style={{ color: INK }}>
               Level {level + 1} · {current.title}
             </p>
-            <div className="mt-6">
-              <InkButton size="lg" onClick={finish}>
-                I finished a level — teach Gloam
+            <div className="relative mt-6">
+              {/* the celebration bloom — a warm light swelling out from the button before Gloam opens */}
+              <AnimatePresence>
+                {celebrating && (
+                  <motion.span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-8 top-1/2 -z-[1] rounded-full"
+                    style={{ width: 64, height: 64, x: "-50%", y: "-50%", background: "radial-gradient(circle, rgba(255,222,170,0.95), rgba(224,122,98,0.35) 45%, transparent 70%)", mixBlendMode: "screen" }}
+                    initial={{ scale: 0.3, opacity: 0 }}
+                    animate={{ scale: 7, opacity: [0, 0.9, 0] }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.82, ease: "easeOut" }}
+                  />
+                )}
+              </AnimatePresence>
+              <InkButton size="lg" onClick={finish} className="whitespace-nowrap text-[0.95rem] sm:text-md" disabled={celebrating}>
+                {celebrating ? "opening Gloam…" : "I finished a level — teach Gloam"}
               </InkButton>
             </div>
           </Sheet>
         </motion.div>
-
-        {/* sensei: correct the level in one tap — tucked small and quiet, away from kids */}
-        <details className="group mt-7 border-t pt-6" style={{ borderColor: "rgba(211,221,214,0.1)" }}>
-          <summary className="cursor-pointer list-none text-[13px] font-semibold transition-colors [&::-webkit-details-marker]:hidden" style={{ color: DIM }}>
-            Sensei: fix the level
-          </summary>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {lessons.map((l, i) => {
-              const active = i === level;
-              return (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => save(i)}
-                  className="rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors"
-                  style={
-                    active
-                      ? { borderColor: CORAL, background: "rgba(224,122,98,0.12)", color: CORAL }
-                      : { borderColor: "rgba(211,221,214,0.14)", color: INK }
-                  }
-                >
-                  {i + 1}. {l.title}
-                </button>
-              );
-            })}
-          </div>
-        </details>
 
         {!signedIn && (
           <p className="mt-6 text-[13px] leading-relaxed" style={{ color: "rgba(138,155,145,0.7)" }}>
@@ -156,6 +166,72 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
           </p>
         )}
       </div>
+
+      {/* sensei: fix the level — a tiny, low-contrast word in the corner, out of a kid's way. Opens a picker. */}
+      <button
+        type="button"
+        onClick={() => setPicker(true)}
+        className="absolute bottom-3 right-4 z-20 text-[11px] font-medium tracking-wide underline-offset-2 transition-colors hover:underline"
+        style={{ color: "rgba(138,155,145,0.42)" }}
+      >
+        sensei
+      </button>
+
+      <AnimatePresence>
+        {picker && (
+          <motion.div
+            className="absolute inset-0 z-30 flex items-end justify-center p-4 sm:items-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setPicker(false)}
+            style={{ background: "rgba(6,11,9,0.55)", backdropFilter: "blur(2px)" }}
+          >
+            <motion.div
+              onClick={(e) => e.stopPropagation()}
+              initial={{ y: 16, opacity: 0, scale: 0.98 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 10, opacity: 0 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              className="w-full max-w-[460px]"
+            >
+              <Sheet tone="night" radius={20} seed="sensei-fix" className="w-full" bodyClassName="p-5 sm:p-6">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
+                    Sensei: fix the level
+                  </h2>
+                  <button type="button" onClick={() => setPicker(false)} className="text-[13px] font-semibold underline-offset-4 hover:underline" style={{ color: DIM }}>
+                    close
+                  </button>
+                </div>
+                <p className="mt-1 text-[13px]" style={{ color: DIM }}>
+                  Tap the ninja&apos;s real next level.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {lessons.map((l, i) => {
+                    const active = i === level;
+                    return (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => {
+                          save(i);
+                          setPicker(false);
+                        }}
+                        className="rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors"
+                        style={active ? { borderColor: CORAL, background: "rgba(224,122,98,0.12)", color: CORAL } : { borderColor: "rgba(211,221,214,0.14)", color: INK }}
+                      >
+                        {i + 1}. {l.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Sheet>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }

@@ -57,6 +57,10 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
               Sensei training
             </InkButton>
           </div>
+
+          <button type="button" onClick={go("/coding/demo")} className="mt-4 text-[13px] font-semibold underline-offset-4 hover:underline" style={{ color: CORAL }}>
+            Show someone (2-min demo, no sign-in) →
+          </button>
         </motion.section>
 
         {/* lessons — a piece of painted paper */}

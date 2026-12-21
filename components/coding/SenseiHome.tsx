@@ -41,10 +41,10 @@ export function SenseiHome({ lessons }: { lessons: { id: string; title: string }
         </header>
 
         <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }} className="mt-16 sm:mt-20">
-          <h1 className="voice max-w-[18ch] text-[2.3rem] leading-[1.06] sm:text-[3.1rem]" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800, ["--slant" as string]: -3, color: INK }}>
-            <span className="block">sensei, before your shift —</span>
-            <span className="block" style={{ color: CORAL }}>
-              teach it yourself.
+          <h1 className="voice text-[2.3rem] leading-[1.06] sm:text-[3.1rem]" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800, ["--slant" as string]: -3, color: INK }}>
+            <span className="block">before your shift,</span>
+            <span className="block">
+              sensei — <span style={{ color: CORAL }}>teach it yourself.</span>
             </span>
           </h1>
           <p className="mt-6 max-w-[56ch] text-[1.05rem] leading-relaxed sm:text-lg" style={{ color: DIM }}>
