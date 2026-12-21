@@ -9,8 +9,9 @@ import { motion } from "motion/react";
  * or id — so you feel your class around you, never singled out, never ranked. Belonging, not a leaderboard.
  */
 const ASPECT = 1.85;
-// painted Gloam colour variants (FLUX), so the crowd is many creatures, not one repeated — picked per classmate
-const VARIANTS = ["/art/teacher/gloam.webp", "/art/teacher/gloam-ink.webp", "/art/teacher/gloam-moth.webp", "/art/teacher/gloam-owl.webp"];
+// painted Gloam colour variants (FLUX), so the crowd is many creatures, not one repeated — picked per classmate.
+// NOTE: /art/teacher/gloam.webp (the rust-orange one) is BANNED — the user rejected it; never add it back here.
+const VARIANTS = ["/art/teacher/gloam-ink.webp", "/art/teacher/gloam-moth.webp", "/art/teacher/gloam-owl.webp"];
 
 export function ClassmatesValley({ lights, label, calm }: { lights: number[]; label: string; calm: boolean }) {
   if (!lights.length) return null;

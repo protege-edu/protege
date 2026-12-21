@@ -2,14 +2,17 @@ import { seasons } from "./seasons";
 import { loops } from "./loops";
 import { variables } from "./variables";
 import { events } from "./events";
+import { conditionals } from "./conditionals";
+import { functions } from "./functions";
 import type { ClientLesson, LessonBlueprint, RecapItem } from "./types";
 
 /** Lessons that ship with Protégé (always approved). Teachers' own lessons live in the database.
- *  loops/variables/events are the built-in CODING curriculum (coding-centre — see CLAUDE.md "CODING-CENTRE PROTÉGÉ"). */
-export const BUILT_IN: Record<string, LessonBlueprint> = { [seasons.id]: seasons, [loops.id]: loops, [variables.id]: variables, [events.id]: events };
+ *  The 5 coding lessons are the built-in CODING curriculum (coding-centre — see CLAUDE.md "CODING-CENTRE PROTÉGÉ"). */
+const CODING = [loops, variables, events, conditionals, functions];
+export const BUILT_IN: Record<string, LessonBlueprint> = Object.fromEntries([seasons, ...CODING].map((l) => [l.id, l]));
 
 /** The built-in CODING lessons, in belt order (for the coding-centre demo + lesson picker). */
-export const CODING_LESSONS = [loops, variables, events].map((l) => ({ id: l.id, title: l.title }));
+export const CODING_LESSONS = CODING.map((l) => ({ id: l.id, title: l.title }));
 
 export const DEFAULT_LESSON_ID = seasons.id;
 
