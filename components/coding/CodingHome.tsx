@@ -42,6 +42,9 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
           <Link href="/coding/belts" className="rounded-xl border border-white/15 px-5 py-3 text-[15px] font-bold text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">
             The belt path
           </Link>
+          <Link href="/coding/dojo" className="rounded-xl border border-white/15 px-5 py-3 text-[15px] font-bold text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">
+            Director dashboard
+          </Link>
         </div>
 
         <h2 className="mt-16 text-xs font-bold tracking-widest text-[#7e8f86] uppercase">The lessons</h2>
@@ -92,7 +95,7 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
         <div className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-8 text-sm text-[#7e8f86]">
           <span>Built-in lessons — staff create nothing.</span>
           <span>Nicknames only · data in Canada · no family emails.</span>
-          <Link href="/teacher" className="font-bold text-[#cfe0d6] underline-offset-4 hover:underline">
+          <Link href="/coding/dojo" className="font-bold text-[#cfe0d6] underline-offset-4 hover:underline">
             Centre &amp; sensei sign-in →
           </Link>
         </div>
