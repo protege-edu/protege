@@ -134,15 +134,19 @@ export function ChapterCard({ style, chapter, total, beat, episode }: { style: A
             animate={{ width: episode ? 160 : 120 }}
             transition={{ delay: 0.5, duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           />
-          <motion.p
-            className="voice mt-3 max-w-[40ch] text-md text-ink-dim [text-shadow:0_1px_12px_rgb(var(--t-glow)/0.95)]"
-            style={{ ["--casual" as string]: 0.6, ["--slant" as string]: -8, ["--voice-weight" as string]: 500 }}
-            initial={calm ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.9, duration: 1 }}
-          >
-            {tease}
-          </motion.p>
+          {/* a story-episode is a clean "CHAPTER N · Title" flash ABOVE Gloam; the tease used to sit right where
+              Gloam's speech bubble appears, so it read as clutter — only show that line on a plain story beat */}
+          {!episode && (
+            <motion.p
+              className="voice mt-3 max-w-[40ch] text-md text-ink-dim [text-shadow:0_1px_12px_rgb(var(--t-glow)/0.95)]"
+              style={{ ["--casual" as string]: 0.6, ["--slant" as string]: -8, ["--voice-weight" as string]: 500 }}
+              initial={calm ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.9, duration: 1 }}
+            >
+              {tease}
+            </motion.p>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

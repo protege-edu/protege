@@ -113,10 +113,11 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
       }
       setTimeout(() => setQuip(null), 1800);
       if (walkLit >= lesson.concepts.length) setTimeout(() => setFinaleArrived(true), 900);
-      // arrived at a new shrine: a new chapter
+      // arrived at a new shrine: a new chapter — a quick cinematic title flash, then it clears so Gloam's words
+      // have the stage to themselves (used to linger 5.2s and overlap the speech bubble = clutter)
       if (walkLit > arrivedAt.current && walkLit < lesson.concepts.length) {
         setChapter(walkLit + 1);
-        setTimeout(() => setChapter(null), 5200);
+        setTimeout(() => setChapter(null), 3200);
       }
       arrivedAt.current = walkLit;
     },
