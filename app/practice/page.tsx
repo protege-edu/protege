@@ -6,22 +6,24 @@ import { studentAccessParts } from "@/lib/student/access";
 import { currentStudent } from "@/lib/student/auth";
 
 /** The practice lesson (anyone can try Gloam here; students in a class join at /j).
- *  `?lesson=<built-in id>` picks a specific built-in lesson (e.g. ?lesson=loops for the coding lesson). */
-export default async function Practice({ searchParams }: { searchParams: Promise<{ lesson?: string }> }) {
-  const { lesson: id } = await searchParams;
-  const lesson = toClientLesson(id && BUILT_IN[id] ? BUILT_IN[id] : BUILT_IN[DEFAULT_LESSON_ID]);
+ *  `?lesson=<built-in id>` picks a specific built-in lesson (e.g. ?lesson=loops for the coding lesson).
+ *  searchParams is read INSIDE the Suspense boundary (in Front), so the shell still prerenders. */
+export default function Practice({ searchParams }: { searchParams: Promise<{ lesson?: string }> }) {
+  const fallback = toClientLesson(BUILT_IN[DEFAULT_LESSON_ID]);
   return (
-    // The age style is on the page from the very first paint, so there's no flash of the wrong theme
-    <div data-age-style={lesson.ageStyle} lang={lesson.language ?? "en"}>
-      <Suspense fallback={<GameScreen lesson={lesson} account="guest" />}>
-        <Front lesson={lesson} />
+    // the age style is on the page from the first paint (all built-ins share the senior style), so no theme flash
+    <div data-age-style={fallback.ageStyle} lang={fallback.language ?? "en"}>
+      <Suspense fallback={<GameScreen lesson={fallback} account="guest" />}>
+        <Front searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Front({ lesson }: { lesson: ReturnType<typeof toClientLesson> }) {
+async function Front({ searchParams }: { searchParams: Promise<{ lesson?: string }> }) {
   await connection();
+  const { lesson: id } = await searchParams;
+  const lesson = toClientLesson(id && BUILT_IN[id] ? BUILT_IN[id] : BUILT_IN[DEFAULT_LESSON_ID]);
   const me = await currentStudent();
   return <GameScreen lesson={lesson} account={me ? "student" : "guest"} access={me ? await studentAccessParts(me.id) : null} />;
 }
