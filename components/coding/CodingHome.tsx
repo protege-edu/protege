@@ -39,6 +39,9 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
           <Link href="/coding/sensei" className="rounded-xl border border-white/15 px-5 py-3 text-[15px] font-bold text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">
             Sensei training
           </Link>
+          <Link href="/coding/belts" className="rounded-xl border border-white/15 px-5 py-3 text-[15px] font-bold text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">
+            The belt path
+          </Link>
         </div>
 
         <h2 className="mt-16 text-xs font-bold tracking-widest text-[#7e8f86] uppercase">The lessons</h2>
