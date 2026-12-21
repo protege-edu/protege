@@ -1,91 +1,105 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "motion/react";
-import { GloamGreeter } from "./GloamGreeter";
 
 /**
- * The coding-centre home (protegedu.com/coding) — the immersive first impression (see CLAUDE.md "CODING-CENTRE
- * PROTÉGÉ" / the IMMERSIVE REDESIGN note). A painted night valley, the REAL big animated Gloam greeting, and ONE
- * clear primary action (the ninja check-in). The lesson menu + belt path + staff tools sit below as a clearly
- * secondary, quieter strip (for senseis/directors and demos) — a kid isn't confused by choices. Dark lantern-lit
- * world, high contrast, readable on cheap laptops, responsive.
+ * The coding-centre landing (protegedu.com/coding) — the centre's FIRST impression. Deliberately CLEAN and
+ * professional: strong typography, calm dark palette, restrained. No big character or lantern art (the user
+ * found those "too much"/chaotic). One warm gold accent, disciplined. See CLAUDE.md "CODING-CENTRE PROTÉGÉ".
  */
 export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string; title: string }[]; jrLessons?: { id: string; title: string }[] }) {
   return (
-    <main className="relative min-h-dvh overflow-hidden text-[#f3f0e6]" style={{ fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}>
-      {/* painted valley, full-bleed */}
-      <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/journey-0-lit.webp)" }} />
-      <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(75% 60% at 50% 34%, rgba(10,18,14,0.08) 0%, rgba(9,15,12,0.76) 68%, rgba(7,12,10,0.96) 100%)" }} />
-      {Array.from({ length: 10 }).map((_, i) => (
-        <motion.span
-          key={i}
-          aria-hidden
-          className="absolute h-1.5 w-1.5 rounded-full bg-[#ffd98a]"
-          style={{ left: `${6 + i * 9}%`, top: `${26 + ((i * 29) % 52)}%`, filter: "blur(0.5px)" }}
-          animate={{ y: [0, -24, 0], opacity: [0.12, 0.8, 0.12] }}
-          transition={{ duration: 4 + (i % 4), repeat: Infinity, delay: i * 0.45, ease: "easeInOut" }}
-        />
-      ))}
+    <main
+      className="relative min-h-dvh overflow-hidden text-[#e8ede3]"
+      style={{ background: "radial-gradient(90% 60% at 20% -10%, #16261f 0%, #0d1613 55%)", fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}
+    >
+      {/* the painted night valley (real world art), fading up into the dark — atmosphere, no creature or lantern */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-cover bg-bottom bg-no-repeat"
+        style={{ backgroundImage: "url(/art/senior/journey-0-lit.webp)", opacity: 0.5, maskImage: "linear-gradient(to top, #000 8%, transparent 92%)", WebkitMaskImage: "linear-gradient(to top, #000 8%, transparent 92%)" }}
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to bottom, #0d1613 18%, rgba(13,22,19,0.55) 48%, transparent 75%)" }} />
 
-      <div className="relative z-10 mx-auto flex min-h-dvh max-w-[900px] flex-col items-center px-5 py-10 sm:py-14">
-        {/* the hero: Gloam greets */}
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <div className="relative w-[min(60vw,260px)]">
-            <div aria-hidden className="absolute inset-0 -z-10" style={{ background: "radial-gradient(45% 42% at 50% 46%, rgba(255,186,92,0.4), transparent 72%)", transform: "scale(1.5)" }} />
-            <GloamGreeter mood="curious" className="w-full drop-shadow-[0_18px_40px_rgba(0,0,0,0.5)]" />
-          </div>
-          <h1 className="mt-2 font-[family-name:var(--font-fraunces)] text-3xl leading-tight font-semibold sm:text-[2.7rem]">
-            Build it. Then <span className="text-[#ffcf6b]">teach it to me.</span>
-          </h1>
-          <p className="mt-2 max-w-[32ch] text-lg text-[#d8e0d2]">Finish a level, teach Gloam what it was — about a minute. That&apos;s how you really get it.</p>
+      <div className="relative mx-auto max-w-[920px] px-6 py-14 sm:px-10 sm:py-20">
+        <p className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-[#e8ede3]">Protégé</p>
 
-          <Link
-            href="/coding/ninja"
-            className="mt-6 inline-block rounded-[1.4rem] px-9 py-4 text-xl font-extrabold text-[#2a1808] shadow-[0_12px_0_0_#b9791f,0_22px_40px_-10px_rgba(244,183,64,0.55)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_5px_0_0_#b9791f] sm:text-2xl"
-            style={{ backgroundImage: "linear-gradient(to bottom, #ffd166, #f4a93b)" }}
-          >
-            I finished a level! →
+        <h1 className="mt-16 max-w-[20ch] font-[family-name:var(--font-fraunces)] text-4xl leading-[1.08] font-semibold tracking-tight text-[#e8ede3] sm:text-[3.3rem]">
+          Your ninjas build code. Here, they <span className="text-[#f4b740]">teach it.</span>
+        </h1>
+        <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-[#9fb2a8]">
+          After a kid finishes a level, they spend one or two minutes teaching <span className="text-[#e8ede3]">Gloam</span> — a curious creature that only learns when a kid explains an idea in their own words. It proves they really get it, and you print the family a note.
+        </p>
+
+        {/* staff entry points — the two screens a sensei actually opens on a shift */}
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/coding/ninja" className="rounded-xl bg-[#f4b740] px-5 py-3 text-[15px] font-bold text-[#2a1e08] transition-transform hover:scale-[1.02]">
+            Ninja check-in →
+          </Link>
+          <Link href="/coding/sensei" className="rounded-xl border border-white/15 px-5 py-3 text-[15px] font-bold text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">
+            Sensei training
+          </Link>
+          <Link href="/coding/belts" className="rounded-xl border border-white/15 px-5 py-3 text-[15px] font-bold text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">
+            The belt path
+          </Link>
+          <Link href="/coding/dojo" className="rounded-xl border border-white/15 px-5 py-3 text-[15px] font-bold text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">
+            Director dashboard
           </Link>
         </div>
 
-        {/* secondary, quieter: the menu + staff tools (senseis/directors/demos) */}
-        <div className="mt-10 w-full rounded-2xl border border-white/10 bg-[#0b1310]/70 p-5 backdrop-blur-sm sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-bold tracking-widest text-[#8ba093] uppercase">Lessons</span>
-            <div className="flex flex-wrap gap-2 text-[13px] font-bold">
-              <Link href="/coding/belts" className="rounded-lg border border-white/12 px-3 py-1.5 text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">Belts</Link>
-              <Link href="/coding/sensei" className="rounded-lg border border-white/12 px-3 py-1.5 text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">Sensei training</Link>
-              <Link href="/coding/dojo" className="rounded-lg border border-white/12 px-3 py-1.5 text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">Director</Link>
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {lessons.map((l, i) => (
-              <Link
-                key={l.id}
-                href={`/practice?lesson=${encodeURIComponent(l.id)}`}
-                className="group rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-3 transition-all hover:-translate-y-0.5 hover:border-[#f4b740]/45 hover:bg-white/[0.07]"
-              >
-                <span className="font-[family-name:var(--font-fraunces)] text-xs text-[#5f7169] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                <span className="mt-0.5 block text-sm leading-snug font-semibold text-[#e8ede3]">{l.title}</span>
-              </Link>
-            ))}
-          </div>
-          {jrLessons.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold tracking-widest text-[#6b8f69] uppercase">JR · ages 5–7</span>
+        <h2 className="mt-16 text-xs font-bold tracking-widest text-[#7e8f86] uppercase">The lessons</h2>
+        <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+          {lessons.map((l, i) => (
+            <Link
+              key={l.id}
+              href={`/practice?lesson=${encodeURIComponent(l.id)}`}
+              className="group relative flex min-h-[7.5rem] flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[#f4b740]/45 hover:shadow-[0_18px_40px_-16px_rgba(244,183,64,0.3)]"
+            >
+              <span className="font-[family-name:var(--font-fraunces)] text-sm text-[#5f7169] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              <span>
+                <span className="block max-w-[14ch] font-[family-name:var(--font-fraunces)] text-xl leading-snug font-semibold text-[#e8ede3]">{l.title}</span>
+                <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-[#f4b740] opacity-70 transition-opacity group-hover:opacity-100">
+                  a 1–2 min teach <span className="transition-transform group-hover:translate-x-0.5">→</span>
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        {jrLessons.length > 0 && (
+          <>
+            <h2 className="mt-14 flex flex-wrap items-baseline gap-x-3 text-xs font-bold tracking-widest text-[#7e8f86] uppercase">
+              JR · ages 5–7
+              <span className="text-[11px] font-semibold normal-case tracking-normal text-[#5f7169]">no typing · read-aloud · no AI</span>
+            </h2>
+            <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
               {jrLessons.map((l) => (
-                <Link key={l.id} href={`/practice?lesson=${encodeURIComponent(l.id)}`} className="rounded-lg border border-[#8fd08a]/25 bg-[#8fd08a]/10 px-3 py-1.5 text-sm font-semibold text-[#cfeac9] transition-colors hover:border-[#8fd08a]/50">
-                  {l.title}
+                <Link
+                  key={l.id}
+                  href={`/practice?lesson=${encodeURIComponent(l.id)}`}
+                  className="group relative flex min-h-[7rem] flex-col justify-between overflow-hidden rounded-2xl border border-[#8fd08a]/20 bg-gradient-to-b from-[#8fd08a]/[0.08] to-transparent p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[#8fd08a]/50 hover:shadow-[0_18px_40px_-16px_rgba(143,208,138,0.3)]"
+                >
+                  <span className="text-[11px] font-bold tracking-widest text-[#6b7f69] uppercase">Ages 5–7</span>
+                  <span>
+                    <span className="block font-[family-name:var(--font-fraunces)] text-xl font-semibold text-[#e8ede3]">{l.title}</span>
+                    <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-[#8fd08a] opacity-70 transition-opacity group-hover:opacity-100">
+                      tap to teach <span className="transition-transform group-hover:translate-x-0.5">→</span>
+                    </span>
+                  </span>
                 </Link>
               ))}
             </div>
-          )}
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/10 pt-3 text-xs text-[#7e8f86]">
-            <span>Built-in lessons — staff create nothing.</span>
-            <Link href="/coding/privacy" className="underline-offset-4 hover:text-[#cfe0d6] hover:underline">Nicknames only · data in Canada · no family emails</Link>
-            <Link href="/coding/dojo" className="font-bold text-[#cfe0d6] underline-offset-4 hover:underline">Centre &amp; sensei sign-in →</Link>
-          </div>
+          </>
+        )}
+
+        <div className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-8 text-sm text-[#7e8f86]">
+          <span>Built-in lessons — staff create nothing.</span>
+          <Link href="/coding/privacy" className="underline-offset-4 hover:text-[#cfe0d6] hover:underline">
+            Nicknames only · data in Canada · no family emails
+          </Link>
+          <Link href="/coding/dojo" className="font-bold text-[#cfe0d6] underline-offset-4 hover:underline">
+            Centre &amp; sensei sign-in →
+          </Link>
         </div>
       </div>
     </main>
