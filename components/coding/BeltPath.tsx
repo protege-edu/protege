@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BELTS } from "@/lib/coding/belts";
 
 /**
  * THE BELT PATH (coding-centre spine — point 3 "belt-ups", see CLAUDE.md "CODING-CENTRE PROTÉGÉ").
@@ -9,18 +10,9 @@ import Link from "next/link";
  * session where they teach Gloam EVERY idea in a belt (vs the quick one-idea check-in). Launches the existing
  * teach loop per lesson; no new engine. The higher belts (JavaScript, then Unity/C#) extend the same way.
  *
- * Belt grouping is by lesson id, so it's robust to ordering. Belt swatch colours are real martial-arts belts
- * (functional UI chips, not art). Same clean, restrained /coding look.
+ * Belt data (grouping, swatch colours) is shared from lib/coding/belts.ts — one source of truth with the
+ * ninja check-in. Same clean, restrained /coding look.
  */
-type Belt = { name: string; theme: string; swatch: string; ink: string; lessonIds: string[]; soon?: boolean };
-
-const BELTS: Belt[] = [
-  { name: "White belt", theme: "First blocks", swatch: "#eef1ec", ink: "#2a1e08", lessonIds: ["loops", "variables"] },
-  { name: "Yellow belt", theme: "Making it react", swatch: "#f4c430", ink: "#2a1e08", lessonIds: ["events", "conditionals"] },
-  { name: "Orange belt", theme: "Your own blocks", swatch: "#e8822b", ink: "#2a1e08", lessonIds: ["functions"] },
-  { name: "Blue belt and up", theme: "Into JavaScript, then Unity", swatch: "#3f7cc4", ink: "#eef1ec", lessonIds: [], soon: true },
-];
-
 export function BeltPath({ lessons }: { lessons: { id: string; title: string }[] }) {
   const titleOf = (id: string) => lessons.find((l) => l.id === id)?.title ?? id;
   return (

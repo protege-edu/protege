@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { beltForLesson } from "@/lib/coding/belts";
 
 /**
  * The NINJA CHECK-IN (coding-centre spine — see CLAUDE.md "CODING-CENTRE PROTÉGÉ" / the 12-point spec).
@@ -44,6 +45,7 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
   const last = lessons.length - 1;
   const level = Math.max(0, Math.min(last, signedIn ? dbLevel : localLevel));
   const current = lessons[level];
+  const belt = beltForLesson(current.id);
 
   const save = (n: number) => {
     const clamped = Math.max(0, Math.min(last, n));
@@ -83,7 +85,15 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
         </p>
 
         <div className="mt-10 rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6">
-          <span className="text-xs font-bold tracking-widest text-[#7e8f86] uppercase">Your next check-in</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-bold tracking-widest text-[#7e8f86] uppercase">Your next check-in</span>
+            {belt && (
+              <span className="inline-flex items-center gap-2 text-xs font-bold text-[#9fb2a8]">
+                <span aria-hidden="true" className="h-3 w-5 rounded-sm border border-black/25" style={{ background: belt.swatch }} />
+                {belt.name}
+              </span>
+            )}
+          </div>
           <p className="mt-2 font-[family-name:var(--font-fraunces)] text-2xl font-semibold text-[#e8ede3]">
             Level {level + 1} · {current.title}
           </p>
