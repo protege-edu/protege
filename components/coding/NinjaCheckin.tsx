@@ -2,22 +2,24 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import { beltForLesson } from "@/lib/coding/belts";
-import { GloamGreeter } from "./GloamGreeter";
-import { levelUp, swish, tap } from "@/lib/sound";
 
 /**
- * THE NINJA CHECK-IN — an immersive game screen (coding-centre redesign, see CLAUDE.md "CODING-CENTRE PROTÉGÉ").
- * A kid finishes a level in their coding platform and comes here. Gloam is BIG, alive, curious, and asks to be
- * taught. ONE giant button. Almost no words. Tapping it = a loud happy win (sound + Gloam hops + light burst),
- * then it drops into the full teach loop (/practice) for that level's idea, and the level auto-advances.
+ * The NINJA CHECK-IN (coding-centre spine — see CLAUDE.md "CODING-CENTRE PROTÉGÉ" / the 12-point spec).
+ * A kid finishes a level in their coding platform, comes here, taps "I finished a level" → Gloam asks about
+ * THAT level's idea (the matching lesson) → their level auto-advances to the next one. A sensei can correct the
+ * level in one tap. Levels map to the built-in coding lessons in order.
  *
- * Memory: a SIGNED-IN ninja's level is in the database (follows them across laptops); anonymous practice uses
- * localStorage. Hooks are always called in the same order. The sensei control is tucked in a corner, away from kids.
+ * TWO memory modes, same UI:
+ *  - SIGNED-IN ninja (has a dojo account): the level lives in the database on their gloam row, so it follows
+ *    them across any dojo laptop. We seed from `initialLevel` and POST every change to /api/coding/level.
+ *  - ANONYMOUS practice (no account): the level lives in this browser (localStorage), read through
+ *    useSyncExternalStore so the server renders level 0 and the client swaps in the real value with no mismatch.
+ * Hooks are always called in the same order; only which value is the source of truth changes.
  */
 const KEY = "protege.ninja.level";
 const listeners = new Set<() => void>();
+
 function readLevel(): number {
   if (typeof window === "undefined") return 0;
   const raw = Number(window.localStorage.getItem(KEY) ?? "0");
@@ -38,12 +40,8 @@ function subscribe(cb: () => void) {
 
 export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninjaName }: { lessons: { id: string; title: string }[]; signedIn?: boolean; initialLevel?: number; ninjaName?: string }) {
   const router = useRouter();
-  const localLevel = useSyncExternalStore(subscribe, readLevel, () => 0);
-  const [dbLevel, setDbLevel] = useState(initialLevel);
-  const [cheer, setCheer] = useState(0);
-  const [going, setGoing] = useState(false);
-  const [fixOpen, setFixOpen] = useState(false);
-
+  const localLevel = useSyncExternalStore(subscribe, readLevel, () => 0); // anonymous path
+  const [dbLevel, setDbLevel] = useState(initialLevel); // signed-in path
   const last = lessons.length - 1;
   const level = Math.max(0, Math.min(last, signedIn ? dbLevel : localLevel));
   const current = lessons[level];
@@ -52,7 +50,7 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
   const save = (n: number) => {
     const clamped = Math.max(0, Math.min(last, n));
     if (signedIn) {
-      setDbLevel(clamped);
+      setDbLevel(clamped); // optimistic; a sensei can fix it if the write is lost
       void fetch("/api/coding/level", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ level: clamped }) }).catch(() => {});
     } else {
       writeLevel(clamped);
@@ -60,127 +58,78 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
   };
 
   const finish = () => {
-    if (going) return;
-    setGoing(true);
-    setCheer((c) => c + 1);
-    try {
-      swish();
-      setTimeout(() => levelUp(), 120);
-    } catch {}
-    save(level + 1);
-    setTimeout(() => router.push(`/practice?lesson=${encodeURIComponent(current.id)}`), 1050);
+    save(level + 1); // tapped "I finished a level" → remember the next one for next time
+    router.push(`/practice?lesson=${encodeURIComponent(current.id)}`);
   };
 
   return (
-    <main className="relative h-dvh overflow-hidden text-[#f3f0e6]" style={{ fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}>
-      {/* the painted night valley, full-bleed */}
-      <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/art/senior/journey-0-lit.webp)" }} />
-      <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(70% 55% at 50% 42%, rgba(10,18,14,0.1) 0%, rgba(9,15,12,0.72) 70%, rgba(7,12,10,0.94) 100%)" }} />
+    <main
+      className="relative min-h-dvh overflow-hidden text-[#e8ede3]"
+      style={{ background: "radial-gradient(90% 60% at 50% -10%, #16261f 0%, #0d1613 55%)", fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-cover bg-bottom bg-no-repeat"
+        style={{ backgroundImage: "url(/art/senior/journey-0-lit.webp)", opacity: 0.45, maskImage: "linear-gradient(to top, #000 6%, transparent 94%)", WebkitMaskImage: "linear-gradient(to top, #000 6%, transparent 94%)" }}
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to bottom, #0d1613 22%, rgba(13,22,19,0.6) 50%, transparent 78%)" }} />
 
-      {/* drifting fireflies */}
-      {Array.from({ length: 9 }).map((_, i) => (
-        <motion.span
-          key={i}
-          aria-hidden
-          className="absolute h-1.5 w-1.5 rounded-full bg-[#ffd98a]"
-          style={{ left: `${8 + i * 10}%`, top: `${30 + ((i * 37) % 50)}%`, filter: "blur(0.5px)" }}
-          animate={{ y: [0, -22, 0], opacity: [0.15, 0.85, 0.15] }}
-          transition={{ duration: 4 + (i % 4), repeat: Infinity, delay: i * 0.5, ease: "easeInOut" }}
-        />
-      ))}
+      <div className="relative mx-auto flex min-h-dvh max-w-[620px] flex-col justify-center px-6 py-16 sm:px-8">
+        <p className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-[#e8ede3]">Protégé</p>
 
-      {/* win burst */}
-      <AnimatePresence>
-        {going && (
-          <motion.div aria-hidden className="pointer-events-none absolute inset-0 z-20" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {[0, 1, 2].map((r) => (
-              <motion.span
-                key={r}
-                className="absolute left-1/2 top-[38%] rounded-full border-2 border-[#ffd27a]"
-                style={{ translateX: "-50%", translateY: "-50%" }}
-                initial={{ width: 40, height: 40, opacity: 0.8 }}
-                animate={{ width: 900, height: 900, opacity: 0 }}
-                transition={{ duration: 1.1, delay: r * 0.12, ease: "easeOut" }}
-              />
-            ))}
-            <motion.div className="absolute inset-0" style={{ background: "radial-gradient(40% 40% at 50% 38%, rgba(255,210,122,0.5), transparent 70%)" }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0.9, 0] }} transition={{ duration: 1 }} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* content */}
-      <div className="relative z-10 mx-auto flex h-full max-w-[560px] flex-col items-center justify-center px-5 text-center">
-        {/* belt + level, iconic not wordy */}
-        <div className="flex items-center gap-2.5 rounded-full border border-white/15 bg-black/30 px-4 py-1.5 backdrop-blur-sm">
-          {belt && <span aria-hidden className="h-3.5 w-6 rounded-sm border border-black/30" style={{ background: belt.swatch }} />}
-          <span className="text-sm font-bold tracking-wide text-[#f3f0e6]">{belt?.name ?? "Ninja"} · Lv {level + 1}</span>
-        </div>
-
-        {/* BIG Gloam, on a soft warm pool of lantern light */}
-        <div className="relative mt-1 w-[min(74vw,340px)]">
-          <div aria-hidden className="absolute inset-0 -z-10" style={{ background: "radial-gradient(45% 42% at 50% 46%, rgba(255,186,92,0.4), transparent 72%)", transform: "scale(1.5)" }} />
-          <GloamGreeter mood={going ? "happy" : "curious"} cheerTick={cheer} className="w-full drop-shadow-[0_18px_40px_rgba(0,0,0,0.5)]" />
-        </div>
-
-        {/* Gloam's short ask */}
-        <h1 className="-mt-1 font-[family-name:var(--font-fraunces)] text-[1.9rem] leading-tight font-semibold text-[#f3f0e6] sm:text-4xl">
-          {going ? "Yesss! Teach me!" : ninjaName ? `Hi ${ninjaName}!` : "Did you finish a level?"}
+        <h1 className="mt-10 font-[family-name:var(--font-fraunces)] text-4xl leading-[1.08] font-semibold tracking-tight text-[#e8ede3] sm:text-5xl">
+          {ninjaName ? `Nice work, ${ninjaName}.` : "Nice work, ninja."} <span className="text-[#f4b740]">Teach it to Gloam.</span>
         </h1>
-        <p className="mt-1.5 text-lg text-[#d8e0d2]">{going ? "" : "Teach me what it was about."}</p>
+        <p className="mt-4 max-w-[48ch] text-lg leading-relaxed text-[#9fb2a8]">
+          Finished a level? Tell Gloam what it was about — about a minute. Gloam only really gets it when you explain it.
+        </p>
 
-        {/* ONE giant button */}
-        <motion.button
-          type="button"
-          onClick={finish}
-          disabled={going}
-          whileTap={{ scale: 0.96 }}
-          className="mt-5 w-full max-w-[420px] rounded-[1.4rem] px-7 py-5 text-xl font-extrabold text-[#2a1808] shadow-[0_14px_0_0_#b9791f,0_22px_40px_-10px_rgba(244,183,64,0.6)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_6px_0_0_#b9791f] disabled:opacity-80 sm:text-2xl"
-          style={{ backgroundImage: "linear-gradient(to bottom, #ffd166, #f4a93b)" }}
-        >
-          {going ? "Let's go! →" : "I finished a level!"}
-        </motion.button>
-      </div>
+        <div className="mt-10 rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-bold tracking-widest text-[#7e8f86] uppercase">Your next check-in</span>
+            {belt && (
+              <span className="inline-flex items-center gap-2 text-xs font-bold text-[#9fb2a8]">
+                <span aria-hidden="true" className="h-3 w-5 rounded-sm border border-black/25" style={{ background: belt.swatch }} />
+                {belt.name}
+              </span>
+            )}
+          </div>
+          <p className="mt-2 font-[family-name:var(--font-fraunces)] text-2xl font-semibold text-[#e8ede3]">
+            Level {level + 1} · {current.title}
+          </p>
+          <button
+            type="button"
+            onClick={finish}
+            className="mt-5 w-full rounded-xl bg-[#f4b740] px-6 py-4 text-lg font-bold text-[#2a1e08] transition-transform hover:scale-[1.02] sm:w-auto"
+          >
+            I finished a level — teach Gloam! →
+          </button>
+        </div>
 
-      {/* sensei control — tucked in the corner, away from kids */}
-      <div className="absolute bottom-3 right-3 z-30">
-        <button
-          type="button"
-          onClick={() => {
-            tap();
-            setFixOpen((v) => !v);
-          }}
-          className="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1 text-[11px] font-bold tracking-wide text-white/35 backdrop-blur-sm transition-colors hover:text-white/70"
-        >
-          sensei
-        </button>
-        <AnimatePresence>
-          {fixOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              className="absolute bottom-10 right-0 w-[min(84vw,320px)] rounded-xl border border-white/12 bg-[#0d1613]/95 p-3 backdrop-blur-md"
-            >
-              <p className="mb-2 text-xs font-bold tracking-widest text-[#7e8f86] uppercase">Set the level</p>
-              <div className="flex flex-wrap gap-1.5">
-                {lessons.map((l, i) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => {
-                      tap();
-                      save(i);
-                      setFixOpen(false);
-                    }}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${i === level ? "border-[#f4b740] bg-[#f4b740]/15 text-[#f4b740]" : "border-white/15 text-[#cfe0d6] hover:bg-white/5"}`}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* sensei: correct the level in one tap */}
+        <details className="group mt-8 border-t border-white/10 pt-6">
+          <summary className="cursor-pointer list-none text-sm font-bold text-[#7e8f86] transition-colors hover:text-[#cfe0d6] [&::-webkit-details-marker]:hidden">
+            Sensei: fix the level
+          </summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {lessons.map((l, i) => (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => save(i)}
+                className={`rounded-full border px-3 py-1.5 text-sm font-bold transition-colors ${i === level ? "border-[#f4b740] bg-[#f4b740]/15 text-[#f4b740]" : "border-white/15 text-[#cfe0d6] hover:bg-white/5"}`}
+              >
+                {i + 1}. {l.title}
+              </button>
+            ))}
+          </div>
+        </details>
+
+        {!signedIn && (
+          <p className="mt-6 text-[13px] leading-relaxed text-[#5f7169]">
+            This laptop remembers the level for now. When ninjas sign in to your dojo, Protégé remembers each ninja&apos;s own level instead.
+          </p>
+        )}
       </div>
     </main>
   );
