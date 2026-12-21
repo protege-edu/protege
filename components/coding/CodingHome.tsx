@@ -10,10 +10,18 @@ import Link from "next/link";
 export function CodingHome({ lessons }: { lessons: { id: string; title: string }[] }) {
   return (
     <main
-      className="min-h-dvh text-[#e8ede3]"
+      className="relative min-h-dvh overflow-hidden text-[#e8ede3]"
       style={{ background: "radial-gradient(90% 60% at 20% -10%, #16261f 0%, #0d1613 55%)", fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}
     >
-      <div className="mx-auto max-w-[920px] px-6 py-14 sm:px-10 sm:py-20">
+      {/* the painted night valley (real world art), fading up into the dark — atmosphere, no creature or lantern */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-cover bg-bottom bg-no-repeat"
+        style={{ backgroundImage: "url(/art/senior/journey-0-lit.webp)", opacity: 0.5, maskImage: "linear-gradient(to top, #000 8%, transparent 92%)", WebkitMaskImage: "linear-gradient(to top, #000 8%, transparent 92%)" }}
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to bottom, #0d1613 18%, rgba(13,22,19,0.55) 48%, transparent 75%)" }} />
+
+      <div className="relative mx-auto max-w-[920px] px-6 py-14 sm:px-10 sm:py-20">
         <p className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-[#e8ede3]">Protégé</p>
 
         <h1 className="mt-16 max-w-[20ch] font-[family-name:var(--font-fraunces)] text-4xl leading-[1.08] font-semibold tracking-tight text-[#e8ede3] sm:text-[3.3rem]">
