@@ -7,7 +7,7 @@ import Link from "next/link";
  * professional: strong typography, calm dark palette, restrained. No big character or lantern art (the user
  * found those "too much"/chaotic). One warm gold accent, disciplined. See CLAUDE.md "CODING-CENTRE PROTÉGÉ".
  */
-export function CodingHome({ lessons }: { lessons: { id: string; title: string }[] }) {
+export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string; title: string }[]; jrLessons?: { id: string; title: string }[] }) {
   return (
     <main
       className="relative min-h-dvh overflow-hidden text-[#e8ede3]"
@@ -32,21 +32,49 @@ export function CodingHome({ lessons }: { lessons: { id: string; title: string }
         </p>
 
         <h2 className="mt-16 text-xs font-bold tracking-widest text-[#7e8f86] uppercase">The lessons</h2>
-        <div className="mt-5 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/5 sm:grid-cols-2">
+        <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
           {lessons.map((l, i) => (
             <Link
               key={l.id}
               href={`/practice?lesson=${encodeURIComponent(l.id)}`}
-              className="group flex items-center justify-between gap-4 bg-[#0f1a16] px-6 py-5 transition-colors hover:bg-[#14241e]"
+              className="group relative flex min-h-[7.5rem] flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[#f4b740]/45 hover:shadow-[0_18px_40px_-16px_rgba(244,183,64,0.3)]"
             >
-              <span className="flex items-baseline gap-4">
-                <span className="font-[family-name:var(--font-fraunces)] text-base text-[#5f7169] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                <span className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-[#e8ede3]">{l.title}</span>
+              <span className="font-[family-name:var(--font-fraunces)] text-sm text-[#5f7169] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              <span>
+                <span className="block max-w-[14ch] font-[family-name:var(--font-fraunces)] text-xl leading-snug font-semibold text-[#e8ede3]">{l.title}</span>
+                <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-[#f4b740] opacity-70 transition-opacity group-hover:opacity-100">
+                  a 1–2 min teach <span className="transition-transform group-hover:translate-x-0.5">→</span>
+                </span>
               </span>
-              <span className="shrink-0 text-sm font-bold text-[#f4b740] opacity-0 transition-opacity group-hover:opacity-100">a 1–2 min teach →</span>
             </Link>
           ))}
         </div>
+
+        {jrLessons.length > 0 && (
+          <>
+            <h2 className="mt-14 flex flex-wrap items-baseline gap-x-3 text-xs font-bold tracking-widest text-[#7e8f86] uppercase">
+              JR · ages 5–7
+              <span className="text-[11px] font-semibold normal-case tracking-normal text-[#5f7169]">no typing · read-aloud · no AI</span>
+            </h2>
+            <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+              {jrLessons.map((l) => (
+                <Link
+                  key={l.id}
+                  href={`/practice?lesson=${encodeURIComponent(l.id)}`}
+                  className="group relative flex min-h-[7rem] flex-col justify-between overflow-hidden rounded-2xl border border-[#8fd08a]/20 bg-gradient-to-b from-[#8fd08a]/[0.08] to-transparent p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[#8fd08a]/50 hover:shadow-[0_18px_40px_-16px_rgba(143,208,138,0.3)]"
+                >
+                  <span className="text-[11px] font-bold tracking-widest text-[#6b7f69] uppercase">Ages 5–7</span>
+                  <span>
+                    <span className="block font-[family-name:var(--font-fraunces)] text-xl font-semibold text-[#e8ede3]">{l.title}</span>
+                    <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-[#8fd08a] opacity-70 transition-opacity group-hover:opacity-100">
+                      tap to teach <span className="transition-transform group-hover:translate-x-0.5">→</span>
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
 
         <div className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-8 text-sm text-[#7e8f86]">
           <span>Built-in lessons — staff create nothing.</span>

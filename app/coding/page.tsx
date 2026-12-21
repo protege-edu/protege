@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CODING_LESSONS } from "@/lib/lesson";
+import { CODING_LESSONS, JR_LESSONS } from "@/lib/lesson";
 import { CodingHome } from "@/components/coding/CodingHome";
 
 export const metadata: Metadata = {
@@ -14,5 +14,5 @@ export const metadata: Metadata = {
  * See CLAUDE.md "CODING-CENTRE PROTÉGÉ". (The visual lives in the client component so Gloam + lanterns breathe.)
  */
 export default function CodingPage() {
-  return <CodingHome lessons={CODING_LESSONS} />;
+  return <CodingHome lessons={CODING_LESSONS} jrLessons={JR_LESSONS} />;
 }

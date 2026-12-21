@@ -25,5 +25,10 @@ async function Front({ searchParams }: { searchParams: Promise<{ lesson?: string
   const { lesson: id } = await searchParams;
   const lesson = toClientLesson(id && BUILT_IN[id] ? BUILT_IN[id] : BUILT_IN[DEFAULT_LESSON_ID]);
   const me = await currentStudent();
-  return <GameScreen lesson={lesson} account={me ? "student" : "guest"} access={me ? await studentAccessParts(me.id) : null} />;
+  // set the real lesson's age style here (a JR lesson is "little", not the senior fallback) so its bright world + UX apply
+  return (
+    <div data-age-style={lesson.ageStyle} lang={lesson.language ?? "en"}>
+      <GameScreen lesson={lesson} account={me ? "student" : "guest"} access={me ? await studentAccessParts(me.id) : null} />
+    </div>
+  );
 }
