@@ -94,7 +94,9 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
 
         <div className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-8 text-sm text-[#7e8f86]">
           <span>Built-in lessons — staff create nothing.</span>
-          <span>Nicknames only · data in Canada · no family emails.</span>
+          <Link href="/coding/privacy" className="underline-offset-4 hover:text-[#cfe0d6] hover:underline">
+            Nicknames only · data in Canada · no family emails
+          </Link>
           <Link href="/coding/dojo" className="font-bold text-[#cfe0d6] underline-offset-4 hover:underline">
             Centre &amp; sensei sign-in →
           </Link>
