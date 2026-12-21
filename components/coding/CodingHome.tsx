@@ -31,6 +31,16 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
           After a kid finishes a level, they spend one or two minutes teaching <span className="text-[#e8ede3]">Gloam</span> — a curious creature that only learns when a kid explains an idea in their own words. It proves they really get it, and you print the family a note.
         </p>
 
+        {/* staff entry points — the two screens a sensei actually opens on a shift */}
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/coding/ninja" className="rounded-xl bg-[#f4b740] px-5 py-3 text-[15px] font-bold text-[#2a1e08] transition-transform hover:scale-[1.02]">
+            Ninja check-in →
+          </Link>
+          <Link href="/coding/sensei" className="rounded-xl border border-white/15 px-5 py-3 text-[15px] font-bold text-[#cfe0d6] transition-colors hover:border-white/30 hover:bg-white/5">
+            Sensei training
+          </Link>
+        </div>
+
         <h2 className="mt-16 text-xs font-bold tracking-widest text-[#7e8f86] uppercase">The lessons</h2>
         <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
           {lessons.map((l, i) => (
