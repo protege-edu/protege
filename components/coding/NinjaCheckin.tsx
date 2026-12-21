@@ -80,7 +80,8 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
 
   const finish = () => {
     if (celebrating) return;
-    save(level + 1); // tapped "I finished a level" → remember the next one for next time
+    // NOTE: do NOT advance the level here. The level advances only when the ninja ACTUALLY finishes the lesson
+    // (a completed teach session) — see lib/student/coding.ts. Tapping + skipping must never fake progress.
     const target = `/practice?lesson=${encodeURIComponent(current.id)}`;
     if (calm) {
       router.push(target);

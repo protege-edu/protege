@@ -1,24 +1,36 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { gloams } from "@/lib/db/schema";
+import { gloams, teachSessions } from "@/lib/db/schema";
+import { CODING_LESSONS } from "@/lib/lesson";
 
 /**
- * A signed-in ninja's remembered coding level (coding-centre — see CLAUDE.md "CODING-CENTRE PROTÉGÉ").
- * The level is a 0-based index into the built-in CODING lessons: each after-level check-in auto-advances it,
- * and a sensei can correct it in one tap. Stored on the student's gloam row (`coding_level`), so it follows
- * the ninja across any dojo laptop once they sign in — not just the one browser. Anonymous practice (no
- * signed-in student) keeps using localStorage in the client; this is only for signed-in ninjas.
+ * A signed-in ninja's coding level (coding-centre — see CODING-CENTRE.md). 0-based index into the CODING lessons.
+ *
+ * 🚨 PROOF-SAFE / COMPLETION-BASED (fixed 2026-12-21): the level is NOT advanced by tapping "I finished a level" —
+ * a kid could tap, skip the lesson, and fake progress. Instead the level is derived from coding lessons the ninja
+ * has ACTUALLY FINISHED (a `teachSessions` row with `finishedAt` set, written by the teach loop only when the
+ * lesson is taught to the end — `lib/companion/session.ts`). A sensei can still set an explicit floor
+ * (`gloams.coding_level`) via the one-tap fix, so the level = max(sensei floor, lessons actually finished).
+ * Anonymous practice (no account) uses localStorage in the client and can't be verified — it's demo only.
  */
 
-/** Read this ninja's remembered level (0 if they've never checked in). `max` clamps to the real lesson count. */
+const CODING_IDS = new Set(CODING_LESSONS.map((l) => l.id));
+
+/** This ninja's level: the greater of (a) lessons actually FINISHED and (b) the sensei's manual floor. Clamped. */
 export async function getCodingLevel(studentId: string, max: number): Promise<number> {
   const row = await db.select({ level: gloams.codingLevel }).from(gloams).where(eq(gloams.studentId, studentId)).get();
-  const n = row?.level ?? 0;
-  return Math.max(0, Math.min(max, n));
+  const floor = row?.level ?? 0; // sensei's one-tap override, if any
+  const finished = await db
+    .select({ lessonId: teachSessions.lessonId })
+    .from(teachSessions)
+    .where(and(eq(teachSessions.studentId, studentId), isNotNull(teachSessions.finishedAt)))
+    .all();
+  const done = new Set(finished.map((f) => f.lessonId).filter((id) => CODING_IDS.has(id))).size;
+  return Math.max(0, Math.min(max, Math.max(floor, done)));
 }
 
-/** Remember this ninja's level (clamped to [0, max]). Upserts the gloam row if the ninja has no game state yet. */
+/** A sensei correcting the level in one tap — stores an explicit floor on the gloam row (clamped to [0, max]). */
 export async function setCodingLevel(studentId: string, level: number, max: number): Promise<number> {
   const clamped = Math.max(0, Math.min(max, Math.floor(level)));
   const now = new Date();
