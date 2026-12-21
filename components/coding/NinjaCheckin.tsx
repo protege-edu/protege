@@ -1,17 +1,20 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 
 /**
  * The NINJA CHECK-IN (coding-centre spine — see CLAUDE.md "CODING-CENTRE PROTÉGÉ" / the 12-point spec).
  * A kid finishes a level in their coding platform, comes here, taps "I finished a level" → Gloam asks about
- * THAT level's idea (the matching lesson) → their level auto-advances to the next one. The level is REMEMBERED
- * on the dojo laptop (localStorage for now; moves to a per-ninja DB field when dojo accounts land). A sensei can
- * correct the level in one tap. Levels map to the built-in coding lessons in order.
+ * THAT level's idea (the matching lesson) → their level auto-advances to the next one. A sensei can correct the
+ * level in one tap. Levels map to the built-in coding lessons in order.
  *
- * The remembered level is read through useSyncExternalStore (the sanctioned way to read a mutable browser store):
- * the server renders level 0, the client swaps to the real value on hydration with no mismatch warning.
+ * TWO memory modes, same UI:
+ *  - SIGNED-IN ninja (has a dojo account): the level lives in the database on their gloam row, so it follows
+ *    them across any dojo laptop. We seed from `initialLevel` and POST every change to /api/coding/level.
+ *  - ANONYMOUS practice (no account): the level lives in this browser (localStorage), read through
+ *    useSyncExternalStore so the server renders level 0 and the client swaps in the real value with no mismatch.
+ * Hooks are always called in the same order; only which value is the source of truth changes.
  */
 const KEY = "protege.ninja.level";
 const listeners = new Set<() => void>();
@@ -34,14 +37,23 @@ function subscribe(cb: () => void) {
   };
 }
 
-export function NinjaCheckin({ lessons }: { lessons: { id: string; title: string }[] }) {
+export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninjaName }: { lessons: { id: string; title: string }[]; signedIn?: boolean; initialLevel?: number; ninjaName?: string }) {
   const router = useRouter();
-  const stored = useSyncExternalStore(subscribe, readLevel, () => 0);
+  const localLevel = useSyncExternalStore(subscribe, readLevel, () => 0); // anonymous path
+  const [dbLevel, setDbLevel] = useState(initialLevel); // signed-in path
   const last = lessons.length - 1;
-  const level = Math.max(0, Math.min(last, stored)); // clamp into the real lessons
+  const level = Math.max(0, Math.min(last, signedIn ? dbLevel : localLevel));
   const current = lessons[level];
 
-  const save = (n: number) => writeLevel(Math.max(0, Math.min(last, n)));
+  const save = (n: number) => {
+    const clamped = Math.max(0, Math.min(last, n));
+    if (signedIn) {
+      setDbLevel(clamped); // optimistic; a sensei can fix it if the write is lost
+      void fetch("/api/coding/level", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ level: clamped }) }).catch(() => {});
+    } else {
+      writeLevel(clamped);
+    }
+  };
 
   const finish = () => {
     save(level + 1); // tapped "I finished a level" → remember the next one for next time
@@ -64,7 +76,7 @@ export function NinjaCheckin({ lessons }: { lessons: { id: string; title: string
         <p className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-[#e8ede3]">Protégé</p>
 
         <h1 className="mt-10 font-[family-name:var(--font-fraunces)] text-4xl leading-[1.08] font-semibold tracking-tight text-[#e8ede3] sm:text-5xl">
-          Nice work, ninja. <span className="text-[#f4b740]">Teach it to Gloam.</span>
+          {ninjaName ? `Nice work, ${ninjaName}.` : "Nice work, ninja."} <span className="text-[#f4b740]">Teach it to Gloam.</span>
         </h1>
         <p className="mt-4 max-w-[48ch] text-lg leading-relaxed text-[#9fb2a8]">
           Finished a level? Tell Gloam what it was about — about a minute. Gloam only really gets it when you explain it.
@@ -102,6 +114,12 @@ export function NinjaCheckin({ lessons }: { lessons: { id: string; title: string
             ))}
           </div>
         </details>
+
+        {!signedIn && (
+          <p className="mt-6 text-[13px] leading-relaxed text-[#5f7169]">
+            This laptop remembers the level for now. When ninjas sign in to your dojo, Protégé remembers each ninja&apos;s own level instead.
+          </p>
+        )}
       </div>
     </main>
   );

@@ -1,0 +1,1 @@
+ALTER TABLE `gloams` ADD `coding_level` integer DEFAULT 0 NOT NULL;

@@ -234,6 +234,10 @@ export const gloams = sqliteTable("gloams", {
   /** JSON: arcade charms (power-ups) bought with teaching-light; each is tied to a concept the student taught, so
    *  equipping one quietly recalls a real idea they explained. Anti-frustration aids only, never pay-to-win. */
   charms: text("charms", { mode: "json" }).$type<string[]>().notNull().default([]),
+  /** CODING-CENTRE: the ninja's current coding level/belt step (0-based index into the built-in CODING lessons).
+   *  Remembered per ninja so each after-level check-in auto-advances; a sensei can correct it in one tap. Only used
+   *  in coding-centre mode (see CLAUDE.md "CODING-CENTRE PROTÉGÉ"); 0 for every school student (harmless default). */
+  codingLevel: integer("coding_level").notNull().default(0),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
