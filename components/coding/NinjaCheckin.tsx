@@ -101,14 +101,15 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
     <main className="relative min-h-dvh overflow-hidden" style={{ color: INK, fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}>
       <CodingSky />
 
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[640px] flex-col justify-center px-6 py-14 sm:px-8">
-        <header className="absolute inset-x-0 top-0 flex items-center justify-between px-6 py-9 sm:px-8">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[640px] flex-col px-6 pb-14 sm:px-8">
+        <header className="flex items-center justify-between py-8">
           <Wordmark tone="dark" className="text-[1.5rem]" />
           <span className="text-[13px] font-medium tracking-wide" style={{ color: DIM }}>
             ninja check-in
           </span>
         </header>
 
+        <div className="flex flex-1 flex-col justify-center">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }}>
           <h1 className="voice text-[2.3rem] leading-[1.04] sm:text-[3rem]" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800, ["--slant" as string]: -3, color: INK }}>
             <span className="block">{ninjaName ? `nice work, ${ninjaName}.` : "nice work, ninja."}</span>
@@ -165,6 +166,7 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
             This laptop remembers the level for now. When ninjas sign in to your dojo, Protégé remembers each ninja&apos;s own level instead.
           </p>
         )}
+        </div>
       </div>
 
       {/* sensei: fix the level — a tiny, low-contrast word in the corner, out of a kid's way. Opens a picker. */}
