@@ -1,31 +1,75 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 
 /**
- * THE LAYER TRICK (lightweight) — brings a flat painted valley to life with code, cheaply enough for a school
- * Chromebook. The valley already ships as depth layers (journey-0..3: 0-1 opaque far planes, 2-3 alpha foreground),
- * so NO cutting is needed. We stack them and parallax each by its depth (far = slower, like JourneyWorld's
- * k = 0.55 + depth*0.45), add a slow Ken Burns breath, drifting fog, and fireflies — all with transforms/opacity
- * ONLY (GPU-composited, no layout thrash), one requestAnimationFrame loop, PAUSED when off-screen or the tab is
- * hidden, and fully still under reduced motion. Overscanned (scale > 1) so a shifting layer never reveals an edge.
+ * THE LAYER TRICK (premium + adaptive) — brings a flat painted valley to life with code, rich on a capable device
+ * and still smooth on a school Chromebook. The valleys already ship as depth layers (journey-* / valley-*), so no
+ * cutting is needed: we stack them and parallax each by its depth (far = slower, like JourneyWorld's
+ * k = 0.55 + depth*0.45), then add a slow ken-burns breath, drifting fog, angled god-ray light shafts, floating
+ * motes and fireflies. Everything is transform/opacity ONLY (GPU-composited), one requestAnimationFrame loop,
+ * PAUSED off-screen and in hidden tabs, and fully still under reduce-motion.
+ *
+ * ADAPTIVE QUALITY (how AAA games — and this codebase's fireflies — already do it): a cheap hardware read picks a
+ * tier at mount (no probe flicker). "high" gets god rays + full particles; "low" keeps the parallax + fog but drops
+ * the extras, so the weakest device never stutters while a strong one looks insane.
  */
-// the depth stack, as painted: the full opaque valley (journey-0, the same one the scene already used) + the two
-// ALPHA foreground planes that parallax over it. journey-1 is an opaque plane that sits directly over journey-0 and
-// is visually redundant in a stacked view, so it's omitted — no loss of richness, one fewer full-screen composite.
-// Transform-only, so every layer rides the GPU compositor; the depth + ken-burns + fog + fireflies cost ~nothing.
-const LAYERS = [
-  { src: "/art/senior/journey-0-lit.webp", depth: 0.0, opacity: 0.72, base: 1.1 },
-  { src: "/art/senior/journey-2-lit.webp", depth: 0.62, opacity: 1, base: 1.11 },
-  { src: "/art/senior/journey-3-lit.webp", depth: 1.0, opacity: 1, base: 1.12 },
-];
+export type ValleyPreset = "coding" | "teacher";
 
-export function LivingValley({ className = "", fireflies = 10 }: { className?: string; fireflies?: number }) {
+const PRESETS: Record<ValleyPreset, { layers: { src: string; depth: number; opacity: number; base: number }[]; fog: string; godRay: string; ff: string }> = {
+  // the coding night valley (warm coral light) — lit journey layers
+  coding: {
+    layers: [
+      { src: "/art/senior/journey-0-lit.webp", depth: 0.0, opacity: 0.72, base: 1.1 },
+      { src: "/art/senior/journey-2-lit.webp", depth: 0.62, opacity: 1, base: 1.11 },
+      { src: "/art/senior/journey-3-lit.webp", depth: 1.0, opacity: 1, base: 1.12 },
+    ],
+    fog: "150,180,170",
+    godRay: "rgba(224,122,98,",
+    ff: "#ffcf8a",
+  },
+  // the teacher moonlit valley (cool light) — dark valley layers
+  teacher: {
+    layers: [
+      { src: "/art/senior/valley-0-dark.webp", depth: 0.0, opacity: 0.8, base: 1.1 },
+      { src: "/art/senior/valley-2-dark.webp", depth: 0.62, opacity: 1, base: 1.11 },
+      { src: "/art/senior/valley-3-dark.webp", depth: 1.0, opacity: 1, base: 1.12 },
+    ],
+    fog: "150,180,170",
+    godRay: "rgba(180,210,200,",
+    ff: "#d6ee8a",
+  },
+};
+
+type Tier = "high" | "med" | "low";
+function pickTier(): Tier {
+  if (typeof navigator === "undefined") return "high";
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 4;
+  if (cores >= 8 && mem >= 8) return "high";
+  if (cores >= 4 && mem >= 4) return "med";
+  return "low";
+}
+// SSR-safe device tier: "high" on the server + during hydration, the real tier on the client after (no setState
+// in an effect, no hydration mismatch — React transitions getServerSnapshot -> getSnapshot itself).
+const NOOP = () => () => {};
+function useTier(): Tier {
+  return useSyncExternalStore(NOOP, pickTier, () => "high");
+}
+
+export function LivingValley({ preset = "coding", className = "", fireflies = 10 }: { preset?: ValleyPreset; className?: string; fireflies?: number }) {
   const calm = useCalmMotion();
+  const tier = useTier();
+  const P = PRESETS[preset];
+  const godRays = tier === "high";
+  const flyN = calm ? 0 : tier === "high" ? fireflies : tier === "med" ? Math.round(fireflies * 0.6) : Math.round(fireflies * 0.3);
+  const moteN = tier === "high" ? 7 : tier === "med" ? 4 : 0;
+
   const host = useRef<HTMLDivElement>(null);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const fogRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const rayRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     if (calm) return;
@@ -49,29 +93,27 @@ export function LivingValley({ className = "", fireflies = 10 }: { className?: s
         return;
       }
       const t = (performance.now() - t0) / 1000;
-      // ease the pointer influence so it never snaps
       cmx += (mx - cmx) * 0.045;
       cmy += (my - cmy) * 0.045;
-      // a gentle, non-linear idle breath (two slow sines so it never loops obviously)
       const driftX = Math.sin(t * 0.08) * 1.1 + Math.sin(t * 0.031) * 0.5;
       const driftY = Math.sin(t * 0.06 + 1) * 0.5;
-      const zoom = 1 + (Math.sin(t * 0.035) * 0.5 + 0.5) * 0.035; // 1.000 → 1.035, very slow
+      const zoom = 1 + (Math.sin(t * 0.035) * 0.5 + 0.5) * 0.035;
 
-      for (let i = 0; i < LAYERS.length; i++) {
-        const L = LAYERS[i];
-        const k = 0.4 + L.depth * 0.95; // near layers travel more = parallax depth
+      for (let i = 0; i < P.layers.length; i++) {
+        const L = P.layers[i];
+        const k = 0.4 + L.depth * 0.95;
         const x = (driftX + cmx * 2.6) * k;
         const y = (driftY + cmy * 1.5) * k;
         const node = layerRefs.current[i];
         if (node) node.style.transform = `translate3d(${x.toFixed(3)}%, ${y.toFixed(3)}%, 0) scale(${(L.base * zoom).toFixed(4)})`;
       }
-      // fog drifts the opposite way, slower
       for (let i = 0; i < fogRefs.current.length; i++) {
         const node = fogRefs.current[i];
-        if (node) {
-          const dir = i === 0 ? 1 : -1;
-          node.style.transform = `translate3d(${(Math.sin(t * (0.02 + i * 0.01)) * 6 * dir).toFixed(2)}%, ${(Math.sin(t * 0.017 + i) * 2).toFixed(2)}%, 0)`;
-        }
+        if (node) node.style.transform = `translate3d(${(Math.sin(t * (0.02 + i * 0.01)) * 6 * (i ? -1 : 1)).toFixed(2)}%, ${(Math.sin(t * 0.017 + i) * 2).toFixed(2)}%, 0)`;
+      }
+      for (let i = 0; i < rayRefs.current.length; i++) {
+        const node = rayRefs.current[i];
+        if (node) node.style.opacity = (0.26 + Math.sin(t * (0.3 + i * 0.17) + i) * 0.14).toFixed(3);
       }
       raf = requestAnimationFrame(tick);
     };
@@ -97,13 +139,11 @@ export function LivingValley({ className = "", fireflies = 10 }: { className?: s
       document.removeEventListener("visibilitychange", onVis);
       io.disconnect();
     };
-  }, [calm]);
+  }, [calm, P.layers]);
 
   return (
-    // No per-frame mask (that forces an offscreen buffer every frame): the top-fade is a cheap STATIC gradient
-    // overlay below + CodingSky's own gradient, so the moving layers stay pure composited quads.
     <div ref={host} aria-hidden className={`absolute inset-0 overflow-hidden ${className}`} style={{ background: "#0b1310" }}>
-      {LAYERS.map((L, i) => (
+      {P.layers.map((L, i) => (
         <div
           key={L.src}
           ref={(n) => {
@@ -113,9 +153,22 @@ export function LivingValley({ className = "", fireflies = 10 }: { className?: s
           style={{ backgroundImage: `url(${L.src})`, opacity: L.opacity, transform: `scale(${L.base})`, willChange: calm ? undefined : "transform" }}
         />
       ))}
-      {/* the depth fade, as a static (composited-once) gradient instead of a per-frame mask */}
-      <div className="absolute inset-0" style={{ background: "linear-gradient(to top, transparent 0%, transparent 46%, rgba(11,19,16,0.55) 86%, #0b1310 100%)" }} />
-      {/* two soft fog banks drifting across the mid-ground — soft via gradient alpha only (NO blur filter) */}
+
+      {/* god-ray light shafts — soft angled beams that breathe (opacity only). High tier only. */}
+      {!calm &&
+        godRays &&
+        [0, 1, 2].map((i) => (
+          <div
+            key={`ray${i}`}
+            ref={(n) => {
+              rayRefs.current[i] = n;
+            }}
+            className="pointer-events-none absolute -top-[20%] h-[120%] w-[18%]"
+            style={{ left: `${22 + i * 26}%`, background: `linear-gradient(${12 - i * 8}deg, transparent, ${P.godRay}0.16) 40%, transparent)`, filter: "blur(2px)", transform: "rotate(8deg)", opacity: 0.26, mixBlendMode: "screen", willChange: "opacity" }}
+          />
+        ))}
+
+      {/* two soft fog banks drifting the mid-ground — soft via gradient alpha only (NO blur filter) */}
       {[0, 1].map((i) => (
         <div
           key={`fog${i}`}
@@ -123,29 +176,24 @@ export function LivingValley({ className = "", fireflies = 10 }: { className?: s
             fogRefs.current[i] = n;
           }}
           className="absolute inset-x-[-25%] bottom-[10%] h-[40%]"
-          style={{ background: `radial-gradient(55% 120% at ${i ? 70 : 30}% 55%, rgba(150,180,170,${i ? 0.1 : 0.13}) 0%, rgba(150,180,170,${i ? 0.05 : 0.06}) 35%, transparent 72%)`, willChange: calm ? undefined : "transform" }}
+          style={{ background: `radial-gradient(55% 120% at ${i ? 70 : 30}% 55%, rgba(${P.fog},${i ? 0.1 : 0.13}) 0%, rgba(${P.fog},${i ? 0.05 : 0.06}) 35%, transparent 72%)`, willChange: calm ? undefined : "transform" }}
         />
       ))}
-      {/* warm lantern breath low on the horizon */}
-      <div className="absolute inset-0" style={{ background: "radial-gradient(120% 70% at 50% 114%, rgba(224,122,98,0.2), transparent 52%)" }} />
-      {/* fireflies — deterministic positions, CSS keyframe drift (cheap, GPU) */}
-      {!calm &&
-        Array.from({ length: fireflies }).map((_, i) => (
-          <span
-            key={`ff${i}`}
-            className="pointer-events-none absolute rounded-full"
-            style={{
-              left: `${6 + ((i * 37) % 88)}%`,
-              top: `${44 + ((i * 23) % 42)}%`,
-              width: 3,
-              height: 3,
-              background: "#ffcf8a",
-              filter: "blur(0.5px)",
-              animation: `lv-fly ${6 + (i % 5)}s ease-in-out ${i * 0.5}s infinite`,
-            }}
-          />
-        ))}
-      <style>{`@keyframes lv-fly{0%,100%{transform:translate3d(0,0,0);opacity:.15}50%{transform:translate3d(${8}px,-22px,0);opacity:.85}}`}</style>
+
+      {/* the depth fade, as a static (composited-once) gradient instead of a per-frame mask */}
+      <div className="absolute inset-0" style={{ background: "linear-gradient(to top, transparent 0%, transparent 46%, rgba(11,19,16,0.55) 86%, #0b1310 100%)" }} />
+      {/* warm/cool breath low on the horizon */}
+      <div className="absolute inset-0" style={{ background: `radial-gradient(120% 70% at 50% 114%, ${P.godRay}0.2), transparent 52%)` }} />
+
+      {/* slow drifting motes (dust in the light) */}
+      {Array.from({ length: moteN }).map((_, i) => (
+        <span key={`mote${i}`} className="pointer-events-none absolute rounded-full" style={{ left: `${12 + ((i * 29) % 76)}%`, top: `${30 + ((i * 19) % 48)}%`, width: 2, height: 2, background: "rgba(220,235,220,0.5)", animation: `lv-mote ${14 + (i % 5) * 3}s linear ${i * 1.3}s infinite` }} />
+      ))}
+      {/* fireflies */}
+      {Array.from({ length: flyN }).map((_, i) => (
+        <span key={`ff${i}`} className="pointer-events-none absolute rounded-full" style={{ left: `${6 + ((i * 37) % 88)}%`, top: `${44 + ((i * 23) % 42)}%`, width: 3, height: 3, background: P.ff, filter: "blur(0.5px)", animation: `lv-fly ${6 + (i % 5)}s ease-in-out ${i * 0.5}s infinite` }} />
+      ))}
+      <style>{`@keyframes lv-fly{0%,100%{transform:translate3d(0,0,0);opacity:.15}50%{transform:translate3d(8px,-22px,0);opacity:.85}}@keyframes lv-mote{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:.6}85%{opacity:.6}100%{transform:translate3d(-40px,-60px,0);opacity:0}}`}</style>
     </div>
   );
 }

@@ -1,11 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { InkButton } from "@/components/ui/InkButton";
 import { Wordmark } from "@/components/ui/Logo";
 import { Sheet } from "@/components/ui/Sheet";
-import { useCalmMotion } from "@/lib/useCalmMotion";
+import { LivingValley } from "@/components/coding/LivingValley";
 
 type Mode = "signin" | "signup" | "recover";
 
@@ -307,65 +307,18 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
  * Respects reduced motion: then nothing moves, it's just the painting.
  */
 function NightScene({ children }: { children: ReactNode }) {
-  const calm = useCalmMotion();
-  // fixed positions (a deterministic hash, so the server and browser draw them in the same place)
-  const flies = useMemo(
-    () =>
-      Array.from({ length: 22 }, (_, i) => ({
-        left: 4 + 92 * rand(i),
-        top: 8 + 86 * rand(i + 40),
-        size: 2 + 4 * rand(i + 80),
-        delay: rand(i + 7) * 5,
-        dur: 6 + rand(i + 13) * 7,
-        drift: 8 + rand(i + 21) * 26,
-      })),
-    [],
-  );
   return (
     <main data-age-style="senior" className="relative min-h-dvh overflow-hidden bg-[#0b1512]">
-      {/* the painted valley, drifting ever so slightly */}
-      <motion.div
-        aria-hidden="true"
-        className="absolute inset-0 bg-cover bg-[position:55%_center]"
-        style={{ backgroundImage: "url(/art/senior/valley-0-dark.webp)" }}
-        initial={false}
-        animate={calm ? undefined : { scale: [1, 1.07], x: [0, -14] }}
-        transition={{ duration: 38, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }}
-      />
+      {/* Gloam's valley at night — now ALIVE: parallax depth layers + ken-burns breath + drifting fog + cool god
+          rays + moss-green fireflies (the layer trick, adaptive + Chromebook-smooth). Replaces the frozen panorama. */}
+      <LivingValley preset="teacher" fireflies={16} />
       {/* depth: darker at the edges and bottom so the card and words read clearly */}
       <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,transparent_38%,rgb(7_15_12/0.72)_100%)]" />
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgb(7_15_12/0.55),transparent_30%,transparent_60%,rgb(7_15_12/0.8))]" />
-      {/* fireflies */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {flies.map((f, i) => (
-          <motion.span
-            key={i}
-            className="absolute rounded-full"
-            style={{
-              left: `${f.left}%`,
-              top: `${f.top}%`,
-              width: f.size,
-              height: f.size,
-              background: "#d6ee8a",
-              boxShadow: "0 0 8px 2px rgb(214 238 138 / 0.6)",
-            }}
-            initial={calm ? { opacity: 0.5 } : { opacity: 0 }}
-            animate={calm ? undefined : { opacity: [0, 0.9, 0.2, 0.8, 0], y: [0, -f.drift], x: [0, f.drift * 0.4, 0] }}
-            transition={{ duration: f.dur, repeat: Infinity, delay: f.delay, ease: "easeInOut" }}
-          />
-        ))}
-      </div>
       {/* the card (centred, but on a short screen it scrolls so a tall form never gets clipped) */}
       <div className="relative z-10 flex min-h-dvh items-center-safe justify-center overflow-y-auto px-5 py-10">{children}</div>
     </main>
   );
-}
-
-/** The same "random" number for the same i every time and everywhere (so fireflies don't jump between server and browser) */
-function rand(i: number) {
-  let h = Math.imul(i + 0x9e37, 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 function GoogleG() {
