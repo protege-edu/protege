@@ -19,9 +19,26 @@ import { homeBody, type Links } from "../site/pages/home";
 const root = process.cwd();
 const out = path.join(root, "public");
 /** What the website adds to public/ (the app's own files there, like art/, are left alone) */
-const MADE = ["index.html", "guide.html", "privacy.html", "style.css", "board", "fr", "j", "js", "img", "fonts", "audio", "favicon.ico"];
+const MADE = ["index.html", "guide.html", "privacy.html", "style.css", "board", "fr", "j", "js", "img", "fonts", "audio", "favicon.ico", "sitemap.xml", "robots.txt"];
 const repo = process.env.PROTEGE_REPO ?? (pkg as { repository?: string }).repository?.replace(/^github:/, "");
 const repoUrl = repo ? `https://github.com/${repo}` : "#";
+
+// SEO: the site's canonical address, the homepage Organization structured data, and the sitemap/robots (below).
+const SITE = "https://www.protegedu.com";
+const ORG_JSONLD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Protégé",
+  url: SITE,
+  logo: `${SITE}/img/icon-512.png`,
+  description: "A classroom app where students learn by teaching Gloam, a confused, funny AI companion.",
+  sameAs: ["https://www.linkedin.com/company/144296451", "https://github.com/protege-edu"],
+  founder: {
+    "@type": "Person",
+    name: "Vedh Sonawane",
+    sameAs: ["https://www.linkedin.com/in/vedh-sonawane", "https://github.com/vedh-sonawane"],
+  },
+});
 // The project's contact address for pilot requests. SET THIS to a project email (a free gmail, NOT a personal one)
 // and the "Request a pilot" button goes live on the homepage. Left empty on purpose so nothing fake ever ships.
 const CONTACT_EMAIL = process.env.PROTEGE_CONTACT_EMAIL ?? "";
@@ -97,6 +114,7 @@ function page({
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <link rel="alternate" hreflang="en" href="${href(en)}">
 <link rel="alternate" hreflang="fr" href="${href(fr)}">
+<link rel="canonical" href="${SITE}${href(at)}">
 <link rel="icon" href="${up}favicon.ico" sizes="48x48">
 <link rel="icon" href="${up}img/mark.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="192x192" href="${up}img/icon-192.png">
@@ -106,6 +124,7 @@ function page({
 <link rel="preload" href="${up}fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}style.css">
 <script type="module" src="${up}js/main.js"></script>
+${kind === "home" ? `<script type="application/ld+json">${ORG_JSONLD}</script>` : ""}
 </head>
 <body data-page="${kind}" data-root="${up}">
 <a class="skip" href="#main">${t.skip}</a>
@@ -265,6 +284,20 @@ async function main() {
   for (const f of fs.readdirSync(path.join(root, "docs", "board")).filter((x) => x.endsWith(".md"))) {
     doc(path.join(root, "docs", "board", f), `board/${f.replace(/\.md$/, ".html")}`, "en");
   }
+
+  // SEO: a sitemap of the PUBLIC pages (home, guide, privacy, the school-board pack) + a robots.txt that allows
+  // the public and ALL assets, blocks only the signed-in app surfaces (teacher + dojo dashboards + the results
+  // report), and points at the sitemap. Signed-in pages and the /j join utility are left OUT of the sitemap.
+  const boardUrls = fs
+    .readdirSync(path.join(root, "docs", "board"))
+    .filter((x) => x.endsWith(".md"))
+    .map((f) => `/board/${f.replace(/\.md$/, ".html")}`);
+  const sitemapUrls = ["/", "/fr", "/guide.html", "/fr/guide.html", "/privacy.html", "/fr/privacy.html", ...boardUrls];
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((u) => `  <url><loc>${SITE}${u}</loc></url>`).join("\n")}\n</urlset>\n`;
+  fs.writeFileSync(path.join(out, "sitemap.xml"), sitemap);
+  const robots = ["User-agent: *", "Allow: /", "Disallow: /teacher", "Disallow: /me", "Disallow: /coding/dojo", "Disallow: /api/", "", `Sitemap: ${SITE}/sitemap.xml`, ""].join("\n");
+  fs.writeFileSync(path.join(out, "robots.txt"), robots);
+
   console.log("Website built into public/ (open it at / on the app).");
 }
 
