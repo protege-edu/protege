@@ -23,6 +23,24 @@ export async function renameDojo(directorId: string, dojoId: string, name: strin
 }
 
 /**
+ * A sensei/director turning live Gloam (AI) ON or OFF for one ninja — the recorded consent flag the compliance
+ * gate reads (lib/policy/ninja-ai.ts). Only touches a ninja in a dojo this director owns; preserves the rest of
+ * the ninja's access settings. Default is OFF (scripted), so turning it on is an explicit, recorded consent.
+ */
+export async function setNinjaAI(directorId: string, studentId: string, on: boolean): Promise<boolean> {
+  const row = await db
+    .select({ access: students.access })
+    .from(students)
+    .innerJoin(classes, eq(students.classId, classes.id))
+    .where(and(eq(students.id, studentId), eq(classes.teacherId, directorId)))
+    .get();
+  if (!row) return false;
+  const access = { ...((row.access as Record<string, unknown>) ?? {}), aiConsent: on };
+  await db.update(students).set({ access }).where(eq(students.id, studentId)).run();
+  return true;
+}
+
+/**
  * THE DOJO ROSTER (coding-centre spine — point 9 "director dashboard", see CLAUDE.md "CODING-CENTRE PROTÉGÉ").
  * A director is a reused teacher; a dojo is a reused class; a ninja is a reused student. This reads a director's
  * classes and each ninja's remembered coding level (gloams.coding_level) and maps it to a belt, so the director
@@ -31,7 +49,11 @@ export async function renameDojo(directorId: string, dojoId: string, name: strin
  */
 
 export type NinjaRow = {
+  /** the student id — used by the sensei AI toggle (never shown to a kid) */
+  id: string;
   nickname: string;
+  /** live Gloam (AI) turned on for this ninja — the recorded consent flag (coding-centre AI, default off/safe) */
+  aiOn: boolean;
   /** 0-based level index into the built-in CODING lessons */
   level: number;
   /** the lesson title at that level (what their next check-in is about) */
@@ -63,7 +85,9 @@ export async function dojoRoster(teacherId: string): Promise<DojoClass[]> {
         const level = Math.max(0, Math.min(last, g?.codingLevel ?? 0));
         const belt = beltForLevel(level);
         return {
+          id: k.id,
           nickname: k.nickname,
+          aiOn: (k.access as { aiConsent?: boolean } | null)?.aiConsent === true,
           level,
           lessonTitle: CODING_LESSONS[level]?.title ?? "",
           belt: belt ? { name: belt.name, swatch: belt.swatch, icon: belt.icon } : null,

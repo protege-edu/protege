@@ -2,7 +2,7 @@ import { z } from "zod";
 import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
 import { bad, requireTeacher } from "@/lib/teacher/api";
 import { currentTeacher, landingFor, signIn, signInAs, signUpDirector } from "@/lib/teacher/auth";
-import { createDojo, renameDojo } from "@/lib/teacher/dojo";
+import { createDojo, renameDojo, setNinjaAI } from "@/lib/teacher/dojo";
 import { setReward } from "@/lib/teacher/rewards";
 import { newStaffCode } from "@/lib/teacher/schools";
 
@@ -37,6 +37,8 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("new-sensei-code") }),
   // BUILD 3 rewards: a director sets their centre's reward (toggle, typed name, amount). Stored on the schools row.
   z.object({ action: z.literal("reward"), on: z.boolean(), name: z.string().trim().max(40), amount: z.number().int().min(0).max(100000) }),
+  // BUILD 1 AI: a sensei/director turns live Gloam on/off for one ninja (the recorded consent flag; default off).
+  z.object({ action: z.literal("ninja-ai"), studentId: z.string().min(1), on: z.boolean() }),
 ]);
 
 export async function POST(request: Request) {
@@ -76,6 +78,10 @@ export async function POST(request: Request) {
   if (b.action === "rename-dojo") {
     const ok = await renameDojo(me.id, b.dojoId, b.name);
     return ok ? Response.json({ ok: true }) : bad("We couldn't find that dojo.", 404);
+  }
+  if (b.action === "ninja-ai") {
+    const ok = await setNinjaAI(me.id, b.studentId, b.on);
+    return ok ? Response.json({ ok: true }) : bad("That ninja isn't in your dojo.", 404);
   }
   // everything below needs the director's centre (their schools row)
   if (!me.schoolId) return bad("Your centre isn't set up yet.");

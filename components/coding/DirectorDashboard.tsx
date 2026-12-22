@@ -34,6 +34,36 @@ const CORAL = "#e07a62";
 const INK = "#d3ddd6";
 const DIM = "#8a9b91";
 
+/** A sensei turning live Gloam (AI) on/off for one ninja — the recorded consent flag. Default off (scripted). */
+function NinjaAIToggle({ id, on }: { id: string; on: boolean }) {
+  const router = useRouter();
+  const [val, setVal] = useState(on);
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    if (busy) return;
+    setBusy(true);
+    const next = !val;
+    const r = await post({ action: "ninja-ai", studentId: id, on: next });
+    setBusy(false);
+    if (r.ok) {
+      setVal(next);
+      router.refresh();
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={busy}
+      title="Live Gloam (AI) for this ninja — on only with recorded parent consent"
+      className="shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-50"
+      style={val ? { borderColor: "rgba(224,122,98,0.45)", background: "rgba(224,122,98,0.14)", color: CORAL } : { borderColor: "rgba(211,221,214,0.18)", color: DIM }}
+    >
+      {val ? "AI on" : "AI off"}
+    </button>
+  );
+}
+
 export function DirectorDashboard({
   director,
   dojos,
@@ -159,6 +189,7 @@ export function DirectorDashboard({
                         <span className="shrink-0 text-[13px] font-semibold" style={{ color: DIM }}>
                           {n.belt?.name ?? "No belt yet"} · Lv {n.level + 1}
                         </span>
+                        <NinjaAIToggle id={n.id} on={n.aiOn} />
                       </li>
                     ))}
                   </ul>
