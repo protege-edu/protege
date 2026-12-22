@@ -141,8 +141,12 @@ export function DirectorDashboard({
                   <DojoName id={d.id} name={d.name} onRenamed={refresh} />
                   <div className="flex items-center gap-3">
                     {/* the SAME rich per-dojo dashboard a school teacher gets for a class, worded for coding centre */}
-                    <Link href={`/coding/dojo/${d.id}`} className="text-[13px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: CORAL }}>
-                      Open dojo →
+                    <Link
+                      href={`/coding/dojo/${d.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold transition-transform hover:-translate-y-0.5"
+                      style={{ background: CORAL, color: "#1b0f0a", boxShadow: "0 8px 22px -10px rgba(224,122,98,0.6)" }}
+                    >
+                      Open full dashboard →
                     </Link>
                     {d.code && (
                       <span className="inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2" style={{ borderColor: "rgba(224,122,98,0.35)", background: "rgba(224,122,98,0.12)" }}>
@@ -402,18 +406,26 @@ function RewardsPanel({ reward, onSaved }: { reward: Reward; onSaved: () => void
             When a ninja really finishes a check-in, show a big &ldquo;you earned it&rdquo; screen. Name your own reward and set how much each check-in is worth. Protégé never pays anything — it just tells your sensei who earned what.
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label="Rewards on or off"
-          onClick={toggle}
-          disabled={busy}
-          className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors"
-          style={{ background: on ? CORAL : "rgba(211,221,214,0.18)" }}
-        >
-          <span className="inline-block h-5 w-5 rounded-full bg-white transition-transform" style={{ transform: on ? "translateX(22px)" : "translateX(4px)" }} />
-        </button>
+        <div className="flex shrink-0 items-center gap-2.5">
+          <span className="text-[12px] font-bold tracking-wide uppercase" style={{ color: on ? CORAL : DIM }}>
+            {on ? "On" : "Off"}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label="Rewards on or off"
+            onClick={toggle}
+            disabled={busy}
+            className="relative inline-flex h-8 w-[3.4rem] shrink-0 items-center rounded-full border transition-colors disabled:opacity-60"
+            style={{ background: on ? CORAL : "rgba(211,221,214,0.08)", borderColor: on ? "#c2481a" : "rgba(211,221,214,0.35)" }}
+          >
+            <span
+              className="inline-block h-6 w-6 rounded-full shadow-[0_2px_5px_rgba(0,0,0,0.4)] transition-transform"
+              style={{ background: on ? "#fff" : "#cfe0d6", transform: on ? "translateX(1.55rem)" : "translateX(0.2rem)" }}
+            />
+          </button>
+        </div>
       </div>
 
       {on && (
