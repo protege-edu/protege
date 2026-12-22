@@ -20,11 +20,19 @@ export type Belt = {
   soon?: boolean;
 };
 
+// NOTE: painted ninja-head icons exist only for white/yellow/orange/blue. Green/Purple/Brown/Red/Black reuse the
+// blue head as a PLACEHOLDER until their own heads are painted (queued art task — see TODO.md). The swatch colour
+// + belt name still convey the belt.
 export const BELTS: Belt[] = [
   { name: "White belt", theme: "First blocks", swatch: "#eef1ec", icon: "/art/coding/belt-white.webp", ink: "#2a1e08", lessonIds: ["loops", "variables"] },
   { name: "Yellow belt", theme: "Making it react", swatch: "#f4c430", icon: "/art/coding/belt-yellow.webp", ink: "#2a1e08", lessonIds: ["events", "conditionals"] },
   { name: "Orange belt", theme: "Your own blocks", swatch: "#e8822b", icon: "/art/coding/belt-orange.webp", ink: "#2a1e08", lessonIds: ["functions"] },
-  { name: "Blue belt and up", theme: "Into JavaScript, then Unity", swatch: "#3f7cc4", icon: "/art/coding/belt-blue.webp", ink: "#eef1ec", lessonIds: [], soon: true },
+  { name: "Green belt", theme: "Numbers and true-or-false", swatch: "#5aa54a", icon: "/art/coding/belt-blue.webp", ink: "#eef1ec", lessonIds: ["operators", "comparisons"] },
+  { name: "Blue belt", theme: "Into JavaScript", swatch: "#3f7cc4", icon: "/art/coding/belt-blue.webp", ink: "#eef1ec", lessonIds: ["js-variables", "js-functions", "strings"] },
+  { name: "Purple belt", theme: "Many things at once", swatch: "#7a5cc0", icon: "/art/coding/belt-blue.webp", ink: "#eef1ec", lessonIds: ["lists", "arrays", "for-each"] },
+  { name: "Brown belt", theme: "Grouping data", swatch: "#7a5230", icon: "/art/coding/belt-blue.webp", ink: "#eef1ec", lessonIds: ["objects"] },
+  { name: "Red belt", theme: "On the screen", swatch: "#c0392b", icon: "/art/coding/belt-blue.webp", ink: "#eef1ec", lessonIds: ["coordinates", "animation"] },
+  { name: "Black belt and up", theme: "Build your own game", swatch: "#2a2a2a", icon: "/art/coding/belt-blue.webp", ink: "#eef1ec", lessonIds: [], soon: true },
 ];
 
 /** The belt a given built-in coding lesson belongs to (null if it isn't in any belt). */
