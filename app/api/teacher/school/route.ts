@@ -31,7 +31,11 @@ export async function POST(request: Request) {
     return r.ok ? Response.json({ ok: true }) : bad(r.error);
   }
   if (!me.schoolId) return bad("You're not part of a school yet.");
-  if (body.data.action === "new-code") return Response.json({ staffCode: await newStaffCode(me.schoolId) });
+  if (body.data.action === "new-code") {
+    // only the school's owner may rotate the staff code — rotating invalidates the old one for everyone (M1)
+    if (!me.owner) return bad("Only the school's owner can make a new staff code.", 403);
+    return Response.json({ staffCode: await newStaffCode(me.schoolId) });
+  }
   const done = await removeTeacher(me, body.data.teacherId);
   return done.ok ? Response.json({ ok: true }) : bad(done.error);
 }

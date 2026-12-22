@@ -74,20 +74,22 @@ export function YourSchool({ myId }: { myId: string }) {
             <Button variant="quiet" onClick={() => void copy(school.staffCode)}>
               {copied ? "Copied" : "Copy"}
             </Button>
-            {sure === "new-code" ? (
-              <>
-                <Button onClick={() => void act({ action: "new-code" })}>Make a new code</Button>
-                <Button variant="quiet" onClick={() => setSure(null)}>
-                  Cancel
+            {/* only the owner may rotate the staff code (the server enforces this too) */}
+            {owner &&
+              (sure === "new-code" ? (
+                <>
+                  <Button onClick={() => void act({ action: "new-code" })}>Make a new code</Button>
+                  <Button variant="quiet" onClick={() => setSure(null)}>
+                    Cancel
+                  </Button>
+                </>
+              ) : (
+                <Button variant="quiet" onClick={() => setSure("new-code")}>
+                  Make a new staff code
                 </Button>
-              </>
-            ) : (
-              <Button variant="quiet" onClick={() => setSure("new-code")}>
-                Make a new staff code
-              </Button>
-            )}
+              ))}
           </div>
-          {sure === "new-code" && (
+          {owner && sure === "new-code" && (
             <p className="mt-2 max-w-[62ch] text-sm text-ink" aria-live="polite">
               The old code stops working right away. Teachers who already signed up keep their accounts. Do this if the code reached a student.
             </p>
