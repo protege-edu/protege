@@ -33,9 +33,19 @@ export function DuelingNinjas() {
       viewport={{ once: true, amount: 0.12 }}
       transition={{ duration: 1.6, ease: "easeInOut" }}
     >
-      {/* the painted courtyard, FULL WIDTH edge-to-edge + shown WHOLE (h-auto never crops); top feathered into the night */}
+      {/* the painted courtyard, FULL WIDTH edge-to-edge + shown WHOLE (h-auto never crops); top feathered into the
+          night; a very slow ken-burns breath (transform only) so the scene isn't frozen while the full cut-and-fill
+          parallax pass is queued. The petals + ninjas are positioned to the section, not the image, so they hold
+          still while the courtyard drifts behind them — a cheap parallax. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/art/coding/temple-scene.webp" alt="" draggable={false} className="block h-auto w-full select-none" style={TOP_FEATHER} />
+      <img
+        src="/art/coding/temple-scene.webp"
+        alt=""
+        draggable={false}
+        className="block h-auto w-full select-none"
+        style={{ ...TOP_FEATHER, transformOrigin: "50% 60%", animation: calm ? undefined : "temple-kb 44s ease-in-out infinite alternate", willChange: calm ? undefined : "transform" }}
+      />
+      {!calm && <style>{`@keyframes temple-kb{0%{transform:scale(1.015) translate3d(-0.6%,0,0)}100%{transform:scale(1.05) translate3d(0.8%,-0.5%,0)}}`}</style>}
 
       {/* cherry petals drifting all the way down to the courtyard ground */}
       {!calm &&
