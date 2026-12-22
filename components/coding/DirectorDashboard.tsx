@@ -190,6 +190,9 @@ export function DirectorDashboard({
                           {n.belt?.name ?? "No belt yet"} · Lv {n.level + 1}
                         </span>
                         <NinjaAIToggle id={n.id} on={n.aiOn} />
+                        <Link href={`/coding/dojo/ninja/${n.id}`} className="shrink-0 text-[12px] font-semibold underline-offset-2 transition-colors hover:underline" style={{ color: DIM }} title={`Read ${n.nickname}'s chat with Gloam`}>
+                          chat
+                        </Link>
                       </li>
                     ))}
                   </ul>

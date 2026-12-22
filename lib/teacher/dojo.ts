@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { classes, gloams, students } from "@/lib/db/schema";
+import { classes, gloams, messages, students, teachSessions } from "@/lib/db/schema";
 import { BELTS, type Belt } from "@/lib/coding/belts";
 import { CODING_LESSONS } from "@/lib/lesson";
 import { createClass } from "./classes";
@@ -20,6 +20,31 @@ export async function renameDojo(directorId: string, dojoId: string, name: strin
   if (!clean) return false;
   const res = await db.update(classes).set({ name: clean }).where(and(eq(classes.id, dojoId), eq(classes.teacherId, directorId))).run();
   return res.rowsAffected > 0;
+}
+
+export type ChatLine = { from: "student" | "gloam" | "rival" | "muddle"; text: string };
+
+/**
+ * A sensei/director READING a ninja's chat with Gloam (coding-centre — compliance: staff can read any ninja's
+ * chat; see CODING-CENTRE.md BUILD 1). Only a ninja in a dojo this director owns; nicknames only. Read-only — it
+ * never touches the teach loop. Returns the full back-and-forth across the ninja's sessions, oldest first.
+ */
+export async function ninjaChat(directorId: string, studentId: string): Promise<{ nickname: string; chat: ChatLine[] } | null> {
+  const kid = await db
+    .select({ nickname: students.nickname })
+    .from(students)
+    .innerJoin(classes, eq(students.classId, classes.id))
+    .where(and(eq(students.id, studentId), eq(classes.teacherId, directorId)))
+    .get();
+  if (!kid) return null;
+  const rows = await db
+    .select({ from: messages.from, text: messages.text })
+    .from(messages)
+    .innerJoin(teachSessions, eq(messages.sessionId, teachSessions.id))
+    .where(eq(teachSessions.studentId, studentId))
+    .orderBy(asc(messages.createdAt))
+    .all();
+  return { nickname: kid.nickname, chat: rows };
 }
 
 /**
