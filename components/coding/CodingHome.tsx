@@ -6,6 +6,7 @@ import { CodingSky } from "./CodingSky";
 import { Wordmark } from "@/components/ui/Logo";
 import { InkButton } from "@/components/ui/InkButton";
 import { Sheet } from "@/components/ui/Sheet";
+import { DuelingNinjas } from "./DuelingNinjas";
 
 /**
  * The coding-centre home (protegedu.com/coding). Protégé's REAL look — a painterly storybook / indie-game, NOT a
@@ -126,6 +127,9 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
             Nicknames only · data in Canada · no family emails
           </button>
         </footer>
+      </div>
+      <div className="relative z-10 mx-auto w-full max-w-[1100px]">
+        <DuelingNinjas />
       </div>
     </main>
   );
