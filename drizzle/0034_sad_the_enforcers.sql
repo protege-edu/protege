@@ -1,0 +1,1 @@
+ALTER TABLE `schools` ADD `rewards` text;

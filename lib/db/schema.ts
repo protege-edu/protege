@@ -24,6 +24,13 @@ export const schools = sqliteTable("schools", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   staffCode: text("staff_code").notNull().unique(),
+  /**
+   * CODING-CENTRE rewards (see CODING-CENTRE.md "BUILD 3"). A centre reuses its `schools` row, so its per-centre
+   * reward setting lives here: { on, name, amount } — the reward NAME the director TYPES (never a hardcoded brand),
+   * the AMOUNT handed out per completed check-in, and whether rewards are on at all. Protégé NEVER stores balances
+   * or pays anything — this is only what the dashboard TELLS the sensei to hand out. Null/default = off (every
+   * existing school row reads as off, so nothing changes for schools). */
+  rewards: text("rewards", { mode: "json" }).$type<{ on: boolean; name: string; amount: number }>(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 

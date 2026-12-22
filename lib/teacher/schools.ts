@@ -22,7 +22,7 @@ const newCode = () => randomCode(3, 4);
 const tidy = (code: string) => code.trim().toUpperCase().replace(/\s+/g, "");
 
 export async function createSchool(name: string): Promise<SchoolRow> {
-  const row = { id: randomUUID(), name: name.trim().slice(0, 120), staffCode: newCode(), createdAt: new Date() };
+  const row = { id: randomUUID(), name: name.trim().slice(0, 120), staffCode: newCode(), rewards: null, createdAt: new Date() };
   await db.insert(schools).values(row).run();
   return row;
 }

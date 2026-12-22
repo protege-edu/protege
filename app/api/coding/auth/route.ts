@@ -3,6 +3,7 @@ import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/requ
 import { bad, requireTeacher } from "@/lib/teacher/api";
 import { currentTeacher, landingFor, signIn, signInAs, signUpDirector } from "@/lib/teacher/auth";
 import { createDojo, renameDojo } from "@/lib/teacher/dojo";
+import { setReward } from "@/lib/teacher/rewards";
 import { newStaffCode } from "@/lib/teacher/schools";
 
 /**
@@ -34,6 +35,8 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("new-dojo"), name: z.string().trim().min(1, "Give the dojo a name.").max(60) }),
   z.object({ action: z.literal("rename-dojo"), dojoId: z.string().min(1), name: z.string().trim().min(1, "Give the dojo a name.").max(60) }),
   z.object({ action: z.literal("new-sensei-code") }),
+  // BUILD 3 rewards: a director sets their centre's reward (toggle, typed name, amount). Stored on the schools row.
+  z.object({ action: z.literal("reward"), on: z.boolean(), name: z.string().trim().max(40), amount: z.number().int().min(0).max(100000) }),
 ]);
 
 export async function POST(request: Request) {
@@ -74,7 +77,12 @@ export async function POST(request: Request) {
     const ok = await renameDojo(me.id, b.dojoId, b.name);
     return ok ? Response.json({ ok: true }) : bad("We couldn't find that dojo.", 404);
   }
-  // b.action === "new-sensei-code": the centre's staff code, reused as the sensei invite code
+  // everything below needs the director's centre (their schools row)
   if (!me.schoolId) return bad("Your centre isn't set up yet.");
+  if (b.action === "reward") {
+    const reward = await setReward(me.schoolId, { on: b.on, name: b.name, amount: b.amount });
+    return Response.json({ reward });
+  }
+  // b.action === "new-sensei-code": the centre's staff code, reused as the sensei invite code
   return Response.json({ senseiCode: await newStaffCode(me.schoolId) });
 }

@@ -20,6 +20,7 @@ import { TrailMap } from "./TrailMap";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import { useRem, useWordsTop } from "@/lib/useWordsTop";
 import type { ClientLesson } from "@/lib/lesson/types";
+import type { Reward } from "@/lib/teacher/rewards";
 import { DialogueBand, IntroBand } from "./DialogueBand";
 import { EndingPanel, HelpDialog, LogDrawer, PauseMenu, StoryCaption, TitleScreen, TopBar, type Account } from "./Overlays";
 import { ChapterCard, LevelUpCard, RecallCharm, TravelQuip } from "./JourneyMoments";
@@ -46,7 +47,7 @@ function useWide() {
  * The whole game: title → intro → teaching → ending, plus pause, help and the conversation log.
  * Everything visual and every word comes from the lesson's age style.
  */
-export function GameScreen({ lesson, account = "preview", access = null }: { lesson: ClientLesson; account?: Account; access?: { own: AccessPatch | null; accommodations: AccessPatch | null } | null }) {
+export function GameScreen({ lesson, account = "preview", access = null, reward = null }: { lesson: ClientLesson; account?: Account; access?: { own: AccessPatch | null; accommodations: AccessPatch | null } | null; reward?: Reward | null }) {
   const router = useRouter();
   const style = getAgeStyle(lesson.ageStyle, lesson.language);
   const test = useTestMode();
@@ -316,6 +317,8 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
               gloam={s.gloam}
               // coding-centre: offer the printable parent note only on coding lessons (school lessons unchanged)
               lessonTitle={lesson.subject?.startsWith("Coding") ? lesson.title : undefined}
+              // coding-centre rewards: a big "you earned it" screen for a centre ninja when rewards are on (null otherwise)
+              reward={reward}
               onKeepTalking={() => s.setPhase("teach")}
               onTeachAgain={s.startOver}
               onNightfall={account === "student" ? () => router.push("/dream") : undefined}

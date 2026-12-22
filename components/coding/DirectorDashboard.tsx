@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import type { DojoClass } from "@/lib/teacher/dojo";
+import type { EarnedToday, Reward } from "@/lib/teacher/rewards";
 import { CodingSky } from "./CodingSky";
 import { Wordmark } from "@/components/ui/Logo";
 import { InkButton } from "@/components/ui/InkButton";
@@ -33,7 +34,19 @@ const CORAL = "#e07a62";
 const INK = "#d3ddd6";
 const DIM = "#8a9b91";
 
-export function DirectorDashboard({ director, dojos, senseiCode }: { director: string; dojos: DojoClass[]; senseiCode: string | null }) {
+export function DirectorDashboard({
+  director,
+  dojos,
+  senseiCode,
+  reward,
+  earned,
+}: {
+  director: string;
+  dojos: DojoClass[];
+  senseiCode: string | null;
+  reward: Reward;
+  earned: EarnedToday;
+}) {
   const router = useRouter();
   const refresh = () => router.refresh();
   return (
@@ -72,6 +85,14 @@ export function DirectorDashboard({ director, dojos, senseiCode }: { director: s
 
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.08, ease: "easeOut" }} className="mt-10">
           <SenseiPanel code={senseiCode} />
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.09, ease: "easeOut" }} className="mt-6">
+          <RewardsPanel reward={reward} onSaved={refresh} />
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-6">
+          <EarnedTodayPanel earned={earned} />
         </motion.div>
 
         {dojos.length === 0 ? (
@@ -289,6 +310,174 @@ function SenseiPanel({ code }: { code: string | null }) {
           </InkButton>
         </div>
       </div>
+    </Sheet>
+  );
+}
+
+/**
+ * THE REWARD CONTROL (coding-centre — BUILD 3 point 1). Every centre sets its OWN reward: an on/off toggle, the
+ * reward NAME the director TYPES (never a hardcoded brand), and the AMOUNT handed out per completed check-in. When
+ * on, a ninja who genuinely finishes a check-in sees a big "you earned it" screen, and the "earned today" list
+ * below tells senseis who to pay. Protégé stores no balances and pays nothing — it only tells the sensei.
+ */
+function RewardsPanel({ reward, onSaved }: { reward: Reward; onSaved: () => void }) {
+  const [on, setOn] = useState(reward.on);
+  const [name, setName] = useState(reward.name);
+  const [amount, setAmount] = useState(reward.amount ? String(reward.amount) : "");
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const save = async (next?: Partial<{ on: boolean; name: string; amount: string }>) => {
+    const body = {
+      action: "reward" as const,
+      on: next?.on ?? on,
+      name: (next?.name ?? name).trim(),
+      amount: Math.max(0, Math.floor(Number(next?.amount ?? amount) || 0)),
+    };
+    setBusy(true);
+    setErr(null);
+    const r = await post<{ reward: Reward }>(body);
+    setBusy(false);
+    if (!r.ok) return setErr(r.error);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1800);
+    onSaved();
+  };
+
+  const toggle = () => {
+    const next = !on;
+    setOn(next);
+    void save({ on: next });
+  };
+
+  return (
+    <Sheet tone="night" radius={22} seed="rewards" className="w-full" bodyClassName="p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
+            Rewards
+          </h2>
+          <p className="mt-1 max-w-[56ch] text-[14px] leading-relaxed" style={{ color: DIM }}>
+            When a ninja really finishes a check-in, show a big &ldquo;you earned it&rdquo; screen. Name your own reward and set how much each check-in is worth. Protégé never pays anything — it just tells your sensei who earned what.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label="Rewards on or off"
+          onClick={toggle}
+          disabled={busy}
+          className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors"
+          style={{ background: on ? CORAL : "rgba(211,221,214,0.18)" }}
+        >
+          <span className="inline-block h-5 w-5 rounded-full bg-white transition-transform" style={{ transform: on ? "translateX(22px)" : "translateX(4px)" }} />
+        </button>
+      </div>
+
+      {on && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+          className="mt-5 flex flex-wrap items-end gap-4"
+        >
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-semibold tracking-wide uppercase" style={{ color: DIM }}>
+              Reward name
+            </span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => void save()}
+              maxLength={40}
+              placeholder="e.g. Ninja Bucks"
+              className="min-h-10 w-56 rounded-md border px-3 text-sm outline-none focus:border-[#e07a62]"
+              style={{ borderColor: "rgba(211,221,214,0.22)", background: "rgba(13,22,19,0.5)", color: INK }}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-semibold tracking-wide uppercase" style={{ color: DIM }}>
+              Per check-in
+            </span>
+            <input
+              value={amount}
+              onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
+              onBlur={() => void save()}
+              inputMode="numeric"
+              placeholder="5"
+              className="min-h-10 w-24 rounded-md border px-3 text-sm tabular-nums outline-none focus:border-[#e07a62]"
+              style={{ borderColor: "rgba(211,221,214,0.22)", background: "rgba(13,22,19,0.5)", color: INK }}
+            />
+          </label>
+          <InkButton type="submit" disabled={busy}>
+            {busy ? "…" : saved ? "Saved" : "Save"}
+          </InkButton>
+          {name.trim() && Number(amount) > 0 && (
+            <span className="text-[13px]" style={{ color: DIM }}>
+              Ninjas earn <span className="font-semibold" style={{ color: CORAL }}>{Number(amount)} {name.trim()}</span> per check-in.
+            </span>
+          )}
+        </form>
+      )}
+      {!on && (
+        <p className="mt-4 text-[13px]" style={{ color: DIM }}>
+          Rewards are off — a finished check-in still feels like a win (Gloam levels up). Turn this on to add your own reward.
+        </p>
+      )}
+      {err && <p className="mt-3 text-[13px] font-semibold" style={{ color: "#ffb4b4" }}>{err}</p>}
+    </Sheet>
+  );
+}
+
+/**
+ * WHO EARNED WHAT TODAY (coding-centre — BUILD 3 point 4). The ninjas who genuinely completed a check-in today,
+ * across every dojo, with the count × the configured amount = what a sensei hands out. Derived from real finished
+ * coding sessions; nicknames only, never a score. When rewards are off it shows plain completion counts.
+ */
+function EarnedTodayPanel({ earned }: { earned: EarnedToday }) {
+  const { reward, rows } = earned;
+  const total = rows.reduce((sum, r) => sum + r.checkIns, 0);
+  return (
+    <Sheet tone="night" radius={22} seed="earned-today" className="w-full" bodyClassName="p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
+          Earned today
+        </h2>
+        {reward.on && total > 0 && (
+          <span className="text-[13px] font-semibold" style={{ color: CORAL }}>
+            {total * reward.amount} {reward.name} to hand out
+          </span>
+        )}
+      </div>
+      {rows.length === 0 ? (
+        <p className="mt-3 text-[14px] leading-relaxed" style={{ color: DIM }}>
+          No check-ins yet today. When a ninja finishes one, they show up here so you know who to {reward.on ? "reward" : "celebrate"}.
+        </p>
+      ) : (
+        <ul className="mt-4">
+          {rows.map((r, i) => (
+            <li key={`${r.dojo}-${r.nickname}`} className="flex items-center gap-4 py-2.5" style={i > 0 ? { borderTop: "1px solid rgba(211,221,214,0.08)" } : undefined}>
+              <span className="min-w-0 flex-1 truncate font-semibold" style={{ color: INK }}>
+                {r.nickname}
+              </span>
+              <span className="hidden text-[13px] sm:block" style={{ color: DIM }}>
+                {r.dojo}
+              </span>
+              <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: DIM }}>
+                {r.checkIns} check-in{r.checkIns === 1 ? "" : "s"}
+              </span>
+              {reward.on && (
+                <span className="shrink-0 rounded-lg px-2.5 py-1 text-[13px] font-semibold tabular-nums" style={{ color: CORAL, background: "rgba(224,122,98,0.12)" }}>
+                  {r.checkIns * reward.amount} {reward.name}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </Sheet>
   );
 }

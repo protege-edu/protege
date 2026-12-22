@@ -6,6 +6,7 @@ import { DirectorDashboard } from "@/components/coding/DirectorDashboard";
 import { DojoAuth } from "@/components/coding/DojoAuth";
 import { currentTeacher } from "@/lib/teacher/auth";
 import { dojoRoster } from "@/lib/teacher/dojo";
+import { earnedToday, getReward } from "@/lib/teacher/rewards";
 import { schoolFor } from "@/lib/teacher/schools";
 
 export const metadata: Metadata = {
@@ -34,8 +35,13 @@ async function Dojo() {
   // signed out → the coding sign-up/sign-in; a school teacher (not a director) → their own dashboard, never dojos
   if (!me) return <DojoAuth />;
   if (me.kind !== "centre") redirect("/teacher");
-  const [dojos, centre] = await Promise.all([dojoRoster(me.id), schoolFor(me.schoolId)]);
-  return <DirectorDashboard director={me.name} dojos={dojos} senseiCode={centre?.staffCode ?? null} />;
+  const [dojos, centre, reward, earned] = await Promise.all([
+    dojoRoster(me.id),
+    schoolFor(me.schoolId),
+    getReward(me.schoolId),
+    earnedToday(me.id, me.schoolId),
+  ]);
+  return <DirectorDashboard director={me.name} dojos={dojos} senseiCode={centre?.staffCode ?? null} reward={reward} earned={earned} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

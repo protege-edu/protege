@@ -14,7 +14,9 @@ import { Wordmark } from "@/components/ui/Logo";
 import type { AgeStyle } from "@/lib/age-styles";
 import type { GloamLevel } from "@/lib/companion/level";
 import type { ClientLesson, Level, RecapItem } from "@/lib/lesson/types";
+import type { Reward } from "@/lib/teacher/rewards";
 import { ParentNote } from "./ParentNote";
+import { RewardBurst } from "./RewardBurst";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import type { GloamBox } from "./Stage";
 import type { Entry } from "./useTeachSession";
@@ -316,11 +318,15 @@ export function EndingPanel({
   titleLabel,
   wordsRef,
   lessonTitle,
+  reward,
 }: {
   style: AgeStyle;
   recap: RecapItem[];
   /** the lesson's title, for the printable parent note (coding-centre). Absent elsewhere. */
   lessonTitle?: string;
+  /** coding-centre: a centre's reward (when on) for a signed-in ninja finishing a check-in — the "you earned it"
+   *  screen. Null for guests, school students, non-coding lessons, or rewards-off. Presentational only. */
+  reward?: Reward | null;
   /** the game layer: the feats earned in this lesson */
   feats?: Feat[];
   gloam: GloamLevel;
@@ -336,6 +342,8 @@ export function EndingPanel({
   const calm = useCalmMotion();
   const first = useRef<HTMLButtonElement>(null);
   const [noteOpen, setNoteOpen] = useState(false);
+  // coding-centre: the "you earned it" screen shows once when the ending (a genuine completion) first appears
+  const [showReward, setShowReward] = useState(!!reward);
   useEffect(() => first.current?.focus({ preventScroll: true }), []);
   const toGo = gloam.next === null ? null : gloam.next - gloam.light;
   return (
@@ -421,6 +429,7 @@ export function EndingPanel({
         </div>
       </Sheet>
       {noteOpen && lessonTitle && <ParentNote lessonTitle={lessonTitle} recap={recap} onClose={() => setNoteOpen(false)} />}
+      {showReward && reward && <RewardBurst reward={reward} onClose={() => setShowReward(false)} />}
     </motion.section>
   );
 }
