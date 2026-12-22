@@ -859,7 +859,8 @@ function ClassHeader({
         <div>
           <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink">{info.class.name}</h1>
           <p className="mt-1 text-md text-ink-dim">
-            {gradeLabel(info.class.grade)}, {vocab.code} <span className="font-bold tracking-wider text-ink">{info.class.code}</span>
+            {showGrade ? `${gradeLabel(info.class.grade)}, ${vocab.code} ` : `${vocab.code} `}
+            <span className="font-bold tracking-wider text-ink">{info.class.code}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

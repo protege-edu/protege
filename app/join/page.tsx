@@ -40,5 +40,8 @@ async function Join({ searchParams }: { searchParams: PageProps<"/join">["search
   }
   // before a class is found: the browser's language, if it's one Gloam speaks
   const guess = (await headers()).get("accept-language")?.toLowerCase().startsWith("fr") ? "fr" : "en";
-  return <JoinScreen initialCode={one(q.code)} googleFor={googleFor} guess={guess} />;
+  // CODING-CENTRE: a ninja arriving from a dojo (?dojo=1) sees dojo/ninja/sensei words from the first screen,
+  // before the code resolves. A school join (no flag) is unchanged.
+  const coding = one(q.dojo) === "1";
+  return <JoinScreen initialCode={one(q.code)} googleFor={googleFor} guess={guess} coding={coding} />;
 }

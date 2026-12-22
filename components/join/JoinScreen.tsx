@@ -88,14 +88,15 @@ const formatCode = (raw: string) => {
  *   new here:   class code → nickname ("surprise me") → pick secret pictures → remember them → Gloam says hi
  * Gloam watches, leans in while you type, and has something to say at every step.
  */
-export function JoinScreen({ initialCode, googleFor, guess = "en" }: { initialCode?: string; googleFor?: ClassPreview; guess?: Language }) {
+export function JoinScreen({ initialCode, googleFor, guess = "en", coding = false }: { initialCode?: string; googleFor?: ClassPreview; guess?: Language; coding?: boolean }) {
   const calm = useCalmMotion();
   const router = useRouter();
   const [preview, setPreview] = useState<ClassPreview | null>(googleFor ?? null);
   // before the class is found, the browser's language is the best guess
   const style = getAgeStyle(preview?.ageStyle ?? "senior", preview?.language ?? guess);
-  // CODING-CENTRE: a dojo's class swaps class/teacher words for dojo/sensei; a school's join copy is unchanged
-  const t = preview?.coding ? codingWords(style.copy.join, style.language ?? "en") : style.copy.join;
+  // CODING-CENTRE: a dojo's class swaps class/teacher words for dojo/sensei; a school's join copy is unchanged.
+  // `coding` (from /join?dojo=1, a ninja arriving from a dojo) forces the dojo words even BEFORE the code resolves.
+  const t = coding || preview?.coding ? codingWords(style.copy.join, style.language ?? "en") : style.copy.join;
   const big = style.input.targetScale > 1.1;
   const [step, setStep] = useState<Step>(googleFor ? { k: "nick" } : { k: "code" });
   const [code, setCode] = useState(formatCode(initialCode ?? ""));
