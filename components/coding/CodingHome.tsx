@@ -128,7 +128,7 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
           </button>
         </footer>
       </div>
-      <div className="relative z-10 mx-auto w-full max-w-[1100px]">
+      <div className="relative z-10 mt-6 w-full">
         <DuelingNinjas />
       </div>
     </main>

@@ -3,10 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import type { DojoClass } from "@/lib/teacher/dojo";
 import type { EarnedToday, Reward } from "@/lib/teacher/rewards";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/teacher/kit";
+import { Lantern } from "@/components/teacher/Lantern";
+import { useCalmMotion } from "@/lib/useCalmMotion";
 
 async function post<T>(body: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {
@@ -106,15 +109,10 @@ export function DirectorDashboard({
           </nav>
         </header>
 
-        <section className="mt-8">
-          <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            {director}&apos;s dojo
-          </h1>
-          <p className="mt-2 max-w-[60ch] text-md text-ink-dim">
-            Every ninja&apos;s belt and level, at a glance. No grading, no scores — just where each kid is and what their next check-in is about.
-          </p>
+        <DojoDeskHeader name={director} ninjas={dojos.reduce((s, d) => s + d.ninjas.length, 0)} dojos={dojos.length} active={earned.rows.length} />
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <section className="mt-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <NewDojoButton onCreated={refresh} />
             <InviteButton />
           </div>
@@ -214,6 +212,47 @@ export function DirectorDashboard({
   );
 }
 
+/**
+ * The lantern-keeper's welcome — EXACTLY the school teacher's DeskHeader (painted panel, a warm honest line, and
+ * Gloam's lantern on its curly stalk, UNLIT until ninjas start teaching, then a steady gold flame), worded for the
+ * dojo. Same product, same greeting; only the nouns change (ninjas / dojos). Gold is understanding only.
+ */
+function DojoDeskHeader({ name, ninjas, dojos, active }: { name: string; ninjas: number; dojos: number; active: number }) {
+  const calm = useCalmMotion();
+  const [greeting] = useState(() => {
+    const h = new Date().getHours();
+    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  });
+  const lit = ninjas > 0;
+  const firstName = ((name ?? "").trim().split(/\s+/)[0] || "").replace(/[.,]+$/, "");
+
+  let pulse: string;
+  if (dojos === 0) pulse = "Your desk is ready. Make a dojo, put its code on the laptops, and your first ninjas will arrive.";
+  else if (ninjas === 0) pulse = `${countWord(dojos, "dojo", "dojos")} set up. Show your ninjas the code, and watch them arrive.`;
+  else pulse = `${countWord(ninjas, "ninja", "ninjas")} teaching Gloam across ${countWord(dojos, "dojo", "dojos")}${active ? `, ${active} checked in today` : ""}.`;
+
+  return (
+    <motion.div initial={calm ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mt-6">
+      <Sheet seed="dojo-desk" tone="day" radius={20}>
+        <div className="flex items-center gap-4 px-6 py-6 sm:px-8">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-[family-name:var(--font-fraunces)] text-2xl leading-tight font-semibold tracking-tight text-ink sm:text-3xl">
+              {greeting}
+              {firstName ? <>, {firstName}</> : ""}.
+            </h1>
+            <p className="mt-2 max-w-[54ch] text-md leading-relaxed text-ink-dim">{pulse}</p>
+          </div>
+          <Lantern lit={lit} calm={calm} />
+        </div>
+      </Sheet>
+    </motion.div>
+  );
+}
+
+function countWord(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 /** Make another dojo in one step — just a name. Reuses createClass (senior grade) via /api/coding/auth. */
 function NewDojoButton({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
@@ -289,12 +328,27 @@ function DojoName({ id, name, onRenamed }: { id: string; name: string; onRenamed
       </form>
     );
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="group inline-flex items-center gap-1.5">
       <h2 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold text-ink">{name}</h2>
-      <button type="button" onClick={() => setEditing(true)} className="text-xs font-bold text-ink-dim underline-offset-4 hover:text-ink hover:underline" aria-label={`Rename ${name}`}>
-        Rename
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="grid h-8 w-8 place-items-center rounded-md text-ink-dim transition-colors hover:bg-chip hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-accent)]"
+        aria-label={`Rename ${name}`}
+        title="Rename dojo"
+      >
+        <PencilIcon />
       </button>
     </span>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
   );
 }
 

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /teacher
+Disallow: /me
+Disallow: /coding/dojo
+Disallow: /api/
+
+Sitemap: https://www.protegedu.com/sitemap.xml

@@ -203,27 +203,65 @@ function Field({
   placeholder?: string;
   autoComplete?: string;
 }) {
+  const isPassword = type === "password";
+  const [show, setShow] = useState(false);
+  const inputType = isPassword ? (show ? "text" : "password") : type;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-semibold" style={{ color: INK }}>
         {label}
       </label>
-      <input
-        id={id}
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        autoComplete={autoComplete}
-        onChange={(e) => onChange(e.target.value)}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="min-h-12 rounded-md border px-3 text-md outline-none transition-colors focus:border-[#e07a62]"
-        style={{ borderColor: "rgba(211,221,214,0.2)", background: "rgba(13,22,19,0.5)", color: INK }}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          type={inputType}
+          value={value}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          onChange={(e) => onChange(e.target.value)}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className={`min-h-12 w-full rounded-md border px-3 text-md outline-none transition-colors focus:border-[#e07a62] ${isPassword ? "pr-12" : ""}`}
+          style={{ borderColor: "rgba(211,221,214,0.2)", background: "rgba(13,22,19,0.5)", color: INK }}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShow((s) => !s)}
+            aria-label={show ? "Hide password" : "Show password"}
+            aria-pressed={show}
+            title={show ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-md transition-colors hover:text-[#e07a62] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07a62]"
+            style={{ color: DIM }}
+          >
+            {show ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+        )}
+      </div>
       {hint && (
         <p id={`${id}-hint`} className="text-xs" style={{ color: DIM }}>
           {hint}
         </p>
       )}
     </div>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a3 3 0 0 0 4.2 4.2" />
+      <path d="M9.9 4.6A10.9 10.9 0 0 1 12 4.4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3.2 4.2" />
+      <path d="M6.1 6.1A18.5 18.5 0 0 0 2 11.4s3.5 7 10 7a10.9 10.9 0 0 0 3-.4" />
+    </svg>
   );
 }
