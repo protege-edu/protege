@@ -122,18 +122,16 @@ export function CodingPrivacy() {
           </p>
         </Section>
 
-        <Section title="The AI, and younger kids">
+        <Section title="The AI, and how we turn it on">
           <p>
-            For ages 13 and up, Gloam is a live AI the kid teaches, with safeguards. For{" "}
-            <span className="print:text-black" style={{ color: INK }}>
-              kids under 13, no live AI ever teaches them
-            </span>{" "}
-            — they meet a Gloam whose lines a grown-up prepared and approved ahead of time. The one AI that ever sees a younger kid&apos;s message is a{" "}
-            <span className="print:text-black" style={{ color: INK }}>
-              safety-only check
-            </span>{" "}
-            — it looks for a kid who might be in trouble so staff can help, never to teach or to write Gloam&apos;s reply.
+            Gloam can be a <span className="print:text-black" style={{ color: INK }}>live AI</span> (Claude, by Anthropic) that a ninja teaches. But it is{" "}
+            <span className="print:text-black" style={{ color: INK }}>off by default</span>, and the centre turns it on for one ninja at a time — and only with that family&apos;s consent. Until it&apos;s turned on, Gloam runs on lines a grown-up prepared and approved ahead of time (no live AI at all).
           </p>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5">
+            <li>The littlest ninjas (ages 5–7) are <span className="print:text-black" style={{ color: INK }}>always</span> the prepared Gloam — no live AI, ever.</li>
+            <li>For a ninja under 13, live Gloam is turned on <span className="print:text-black" style={{ color: INK }}>only after a parent says yes</span>; the centre records that consent (no emails or names collected). A sensei can turn it back off at any time.</li>
+            <li>When Gloam is live, the ninja&apos;s nickname and anything that could say who they are is <span className="print:text-black" style={{ color: INK }}>never sent to the AI</span>. Gloam stays on the coding lesson, and anything concerning a kid writes is flagged for a sensei.</li>
+          </ul>
         </Section>
 
         <Section title="How long, and your rights">
