@@ -93,6 +93,7 @@ function SpeechPanel({ gloam, wide, children, seed, floorAt }: { gloam: GloamBox
       style={place ?? undefined}
       initial={calm ? false : { opacity: 0, scale: 0.96, y: 6 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 4, transition: { duration: 0.22 } }}
       transition={{ type: "spring", stiffness: 260, damping: 24 }}
     >
       {/* only scrolls in an extreme case (the biggest text on a short screen): never hidden, and then the keyboard can scroll it too */}
@@ -139,6 +140,7 @@ export function DialogueBand({
   onOpenLog,
   wordsRef,
   dockTop,
+  holdSpeech = false,
 }: {
   s: TeachSession;
   style: AgeStyle;
@@ -148,6 +150,8 @@ export function DialogueBand({
   wordsRef?: WordsRef;
   /** where the teach box starts (px): the speech panel stays above it */
   dockTop?: number | null;
+  /** a chapter title is on screen: hold Gloam's speech bubble until it clears, so only one thing shows at a time */
+  holdSpeech?: boolean;
 }) {
   const calm = useCalmMotion();
   const [draft, setDraft] = useState("");
@@ -269,14 +273,24 @@ export function DialogueBand({
 
   return (
     <>
-      {wide && gloam && (
-        <SpeechPanel gloam={gloam} wide seed="speech" floorAt={dockTop}>
-          {speech}
-        </SpeechPanel>
-      )}
+      {/* while a chapter title is on screen, Gloam's bubble waits — so the title has the stage, then Gloam speaks
+          (one thing at a time). It fades back in on its own when the chapter clears. */}
+      <AnimatePresence>
+        {wide && gloam && !holdSpeech && (
+          <SpeechPanel key="speech-wide" gloam={gloam} wide seed="speech" floorAt={dockTop}>
+            {speech}
+          </SpeechPanel>
+        )}
+      </AnimatePresence>
       <div className="absolute inset-x-0 bottom-0 z-20 bg-[linear-gradient(0deg,rgb(var(--t-scrim)/calc(0.92_+_var(--scrim-boost)))_0%,rgb(var(--t-scrim)/calc(0.7_+_var(--scrim-boost)))_55%,transparent_100%)] pt-10">
         <div ref={wordsRef} className="mx-auto flex max-w-[860px] flex-col gap-4 px-4 pb-4 sm:px-8 md:pb-6">
-          {!wide && <SpeechPanel gloam={gloam} wide={false} seed="speech-narrow">{speech}</SpeechPanel>}
+          <AnimatePresence>
+            {!wide && !holdSpeech && (
+              <SpeechPanel key="speech-narrow" gloam={gloam} wide={false} seed="speech-narrow">
+                {speech}
+              </SpeechPanel>
+            )}
+          </AnimatePresence>
 
           {/* a challenge or the boss fight: just above where you write (Gloam and the world stay in view) */}
           <AnimatePresence>{s.encounter && <EncounterCard key={s.encounter.kind} s={s} style={style} />}</AnimatePresence>

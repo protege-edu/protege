@@ -84,6 +84,9 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
     return () => clearTimeout(t);
   }, [nextStop, s.moment]);
   const [quip, setQuip] = useState<string | null>(null);
+  // Gloam is walking between shrines (reactive, for the one-thing-at-a-time sequencer): while it walks it mutters
+  // its travel quip, so its (now-stale) reply bubble yields the near-Gloam zone until it arrives and speaks again
+  const [walking, setWalking] = useState(false);
   // the finale: Gloam walks to the overlook first, then the journal opens
   const [finaleArrived, setFinaleArrived] = useState(false);
   const walkingNow = useRef(false);
@@ -102,6 +105,7 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
     (walking: boolean) => {
       if (!world) return;
       walkingNow.current = walking;
+      setWalking(walking);
       // soft footsteps while Gloam walks (only if sound is on)
       if (stepTimer.current) clearInterval(stepTimer.current);
       if (walking && s.sound) stepTimer.current = setInterval(step, 340);
@@ -126,6 +130,19 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
   const beat = lesson.storyBeats[Math.min(lesson.storyBeats.length - 1, Math.round((walkLit / Math.max(1, lesson.concepts.length)) * (lesson.storyBeats.length - 1)))];
   // each level gets its own line (no randomness while rendering)
   const levelLine = style.lines.levelUp[(s.levelUp?.level ?? 0) % style.lines.levelUp.length];
+
+  // ---- one-thing-at-a-time sequencer (presentation only; never touches the turn/progress state machine) ----
+  // At the lantern-light beat, several journey overlays can fire together (the eureka, the level-up card, a new
+  // chapter's title, Gloam's reply bubble, its walking quip). They are choreographed into a single order so only
+  // ONE shows at a time, each clearing before the next: eureka → level-up → chapter title → Gloam speaks.
+  const showMoment = !!s.moment; // the eureka cinematic owns the stage
+  const showLevelUp = !!s.levelUp && !showMoment; // then the lantern-grew card has its own beat
+  const showChapter = chapter !== null && !showMoment && !showLevelUp; // then the chapter title flashes alone
+  // Gloam's speech bubble waits behind all of the above (and behind an open challenge's card), so it lands last.
+  // While Gloam is walking between shrines it mutters its quip instead, so the stale reply bubble yields the
+  // near-Gloam zone (no bubble + quip stacked) and fades back in once Gloam arrives and speaks.
+  const showQuip = s.phase === "teach" && !showChapter && !showLevelUp && !s.moment && (walking || !s.talking) ? quip : null;
+  const holdSpeech = world ? showChapter || showLevelUp || (chapter !== null && !s.encounter) || (walking && !s.encounter) : false;
   // The opening shot: the camera starts on the sky and cranes down into the valley
   const [opened, setOpened] = useState(false);
   useEffect(() => {
@@ -265,10 +282,11 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
                 ) : undefined
               }
             />}
-          <StoryCaption text={s.phase === "teach" && !world ? caption : null} />
-          {world && <TravelQuip text={s.phase === "teach" ? quip : null} gloam={gloamBox} />}
-          {world && <ChapterCard style={style} chapter={s.phase === "teach" ? chapter : null} total={lesson.concepts.length} beat={beat} episode={chapter ? lesson.concepts[chapter - 1]?.chapter : undefined} />}
-          <LevelUpCard style={style} level={s.levelUp && !s.moment ? s.levelUp.level : null} line={levelLine} onDone={s.clearLevelUp} />
+          {/* non-world story caption waits for the eureka to clear, so it never stacks on top of the cinematic */}
+          <StoryCaption text={s.phase === "teach" && !world && !showMoment ? caption : null} />
+          {world && <TravelQuip text={showQuip} gloam={gloamBox} />}
+          {world && <ChapterCard style={style} chapter={s.phase === "teach" && showChapter ? chapter : null} total={lesson.concepts.length} beat={beat} episode={chapter ? lesson.concepts[chapter - 1]?.chapter : undefined} />}
+          <LevelUpCard style={style} level={showLevelUp ? s.levelUp!.level : null} line={levelLine} onDone={s.clearLevelUp} />
           {/* the moths this lesson's teaching has drawn in: they fly up and perch at Gloam's lantern, and stay */}
           {s.phase === "teach" && <LanternMoths moths={s.perched} gloam={gloamBox} lowercase={style.voice.lowercase} />}
           {/* THE MOAT: Gloam recalled an idea they taught it in an earlier lesson — their brass charm lights up */}
@@ -313,7 +331,20 @@ export function GameScreen({ lesson, account = "preview", access = null }: { les
       <FilmGrain />
 
       {s.phase === "intro" && <IntroBand s={s} style={style} steps={steps} gloam={gloamBox} wide={wide} wordsRef={wordsRef} />}
-      {s.phase === "teach" && <DialogueBand s={s} style={style} gloam={gloamBox} wide={wide} onOpenLog={() => setOverlay("log")} wordsRef={wordsRef} dockTop={wordsTop} />}
+      {s.phase === "teach" && (
+        <DialogueBand
+          s={s}
+          style={style}
+          gloam={gloamBox}
+          wide={wide}
+          onOpenLog={() => setOverlay("log")}
+          wordsRef={wordsRef}
+          dockTop={wordsTop}
+          // one thing at a time: while the level-up card or a new chapter's title is on screen (and there's no
+          // challenge open), hold Gloam's speech bubble so each lands cleanly, then the bubble fades in after
+          holdSpeech={holdSpeech}
+        />
+      )}
       {/* the boss fight's title and hit flashes, over everything (Gloam's speech panel too) */}
       {s.phase === "teach" && <BossMoments s={s} style={style} />}
       {test && s.phase === "teach" && (

@@ -91,8 +91,16 @@ export async function playTurn(input: GameTurnInput, hooks: { onJudged?: (e: Jud
       return { ...out, play, fireflies: 0, game: { view: view(enc), said: [] } };
     }
     if (quick === "skip" && enc.kind !== "boss") action = { type: "skip" };
+    // Which ideas a hit is judged against. A challenge is a precise task (one idea's claim, its "what if?", the
+    // order's "why"), so it stays targeted. The BOSS is different: it throws a different wrong idea each round, and
+    // the student pushes back with the TRUTH — often by re-explaining the lesson in their OWN words, which may land
+    // on a DIFFERENT concept than this exact round (especially once the lantern is full and they just explain loops
+    // in general). So any clear, correct explanation of ANY of the lesson's ideas counts as a hit: the Muddle never
+    // gets stuck refusing a right answer just because it was phrased about a neighbouring idea. The round's own
+    // concept is still what the dashboard records (`about` below), so the teacher view is unchanged.
+    const targets = enc.kind === "boss" ? lesson.concepts.map((c) => c.id) : targetsOf(enc);
     // "idk", "lol": nothing to judge (no AI), the encounter's own nudge
-    const quality = action.type === "explain" && !quick ? await judgeTargets(lesson, targetsOf(enc), message, lastGloam?.text) : null;
+    const quality = action.type === "explain" && !quick ? await judgeTargets(lesson, targets, message, lastGloam?.text) : null;
     if (quality === "offline") return { ...offlineOut(understanding, start), play, fireflies: 0 };
     const res = act(enc, action, quality);
     const f = fill(understanding);
