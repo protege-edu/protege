@@ -121,6 +121,9 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
           <p className="mt-5 max-w-[46ch] text-[1.05rem] leading-relaxed" style={{ color: DIM }}>
             Finished a level? Tell Gloam what it was about — about a minute. Gloam only really gets it when you explain it.
           </p>
+          <p className="mt-3 text-[13px]" style={{ color: "rgba(138,155,145,0.7)" }}>
+            Gloam is a computer character — a friendly robot, not a real person.
+          </p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-9">
