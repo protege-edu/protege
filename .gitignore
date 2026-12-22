@@ -68,3 +68,26 @@ art/__pycache__/
 
 # Vercel's local project link
 .vercel/
+
+# ============================================================================
+# INTERNAL — NEVER COMMIT. Claude/agent instructions, internal notes, plans,
+# business strategy, people's names or personal info. This rule overrides
+# everything. These stay LOCAL only. (See the pre-commit hook + CLAUDE.md top.)
+# ============================================================================
+/CLAUDE.md
+/AGENTS.md
+/CONTEXT.md
+/CODING-CENTRE.md
+/TODO.md
+/PLAYTEST.md
+/POLICY.md
+/STYLE.md
+/TOOLSET.md
+/CODEBASE.md
+/HANDOFF.md
+/.claude/
+# any future internal scratch
+/NOTES.md
+/PLAN.md
+/STRATEGY.md
+/internal/

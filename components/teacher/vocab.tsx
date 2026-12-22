@@ -52,7 +52,7 @@ export const schoolVocab: Vocab = {
   Classes: "Classes",
 };
 
-/** The coding-centre words — same UI, coding centre wording. */
+/** The coding-centre words — same UI, coding-centre wording. */
 export const codingVocab: Vocab = {
   student: "ninja",
   students: "ninjas",

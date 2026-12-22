@@ -151,7 +151,7 @@ export function DirectorDashboard({
                         <span className="font-[family-name:var(--font-fraunces)] text-base tracking-wide tabular-nums font-bold text-ink">{d.code}</span>
                       </span>
                     )}
-                    {/* the SAME rich per-dojo dashboard a school teacher gets for a class, worded for coding centre */}
+                    {/* the SAME rich per-dojo dashboard a school teacher gets for a class, worded for a coding centre */}
                     <Link
                       href={`/coding/dojo/${d.id}`}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-[var(--t-accent)] px-4 text-sm font-bold text-[var(--t-accent-ink)] transition-colors hover:bg-[var(--t-accent-hover)]"

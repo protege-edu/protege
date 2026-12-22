@@ -17,7 +17,7 @@ import { codingVocab } from "@/components/teacher/vocab";
  * lands on /teacher. The lesson picker is fed the built-in CODING lessons (a director has no custom lessons), and
  * the "New lessons from your notes" link is hidden (a director doesn't draft).
  *
- * SCHOOL-ONLY controls are hidden for a director — they're meaningless for a coding centre centre: the GRADE selector
+ * SCHOOL-ONLY controls are hidden for a director — they're meaningless for a coding centre: the GRADE selector
  * (a dojo is fixed senior), the LANGUAGE selector (dojos are English for now), the "let students use Google" SSO
  * toggle (school sign-in), and the school-year RETENTION / auto-delete date (board-specific framing). Each is a
  * flag on DashboardConfig that DEFAULTS to the school value, so the school dashboard is byte-for-byte unchanged.

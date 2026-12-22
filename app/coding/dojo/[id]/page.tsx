@@ -18,7 +18,7 @@ export const metadata: Metadata = {
  * THE RICH PER-DOJO DASHBOARD (coding-centre — see CLAUDE.md "CODING-CENTRE PROTÉGÉ" + CODING-CENTRE.md).
  *
  * The SAME dashboard a school teacher sees for a class — the live board, per-ninja concept candles, the stuck
- * read, the class insights, the lesson picker — reused verbatim and worded for coding centre (codingVocab). A
+ * read, the class insights, the lesson picker — reused verbatim and worded for a coding centre (codingVocab). A
  * director (reused teacher, kind 'centre') reaches it from the dojo list at /coding/dojo. Gated so a school
  * teacher can NEVER land here (sent to /teacher) and a signed-out visitor sees the coding sign-in, never /teacher.
  * The ownership check is INSIDE a Suspense boundary so the page still prerenders.
