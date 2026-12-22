@@ -4,7 +4,7 @@ import { liveAIAllowedForStyle } from "@/lib/policy/ai-age";
 import { ninjaLiveAIAllowed } from "@/lib/policy/ninja-ai";
 import { localTurn } from "@/lib/companion/local-turn";
 import { seedFrom } from "@/lib/companion/read";
-import { voice } from "@/lib/ai/companion";
+import { moderate, voice } from "@/lib/ai/companion";
 import { playTurn, transcriptOf } from "@/lib/ai/game-turn";
 import { gameOn } from "@/lib/game/config";
 import { getAgeStyle, pickLine } from "@/lib/age-styles";
@@ -175,6 +175,21 @@ export async function POST(request: Request) {
           { onJudged: (e) => send({ type: "judged", ...e }) },
           ),
         );
+
+        // CODING-CENTRE output safety (compliance — see CODING-CENTRE.md BUILD 1): for a CENTRE ninja on live Gloam,
+        // check Gloam's REPLY before it's recorded or shown. Only centre ninjas (ninjaGate === true); school/guest
+        // are null, so their path is byte-for-byte unchanged. Default-safe: a flagged reply becomes a gentle
+        // on-lesson redirect and the sensei is flagged. (The reply is buffered here, not token-streamed, so this is
+        // a clean pre-show check.)
+        if (ninjaGate === true && out.source !== "offline" && out.reply) {
+          const replyKind = await moderate(out.reply);
+          if (replyKind && replyKind !== "ok" && replyKind !== "offline") {
+            const safeStyle = getAgeStyle(lesson.ageStyle, lesson.language);
+            out.reply = voice(pickLine(safeStyle.lines.blocked, { topic: lesson.topic, question: "" }, [], seedFrom(session.id, session.messages.length)), safeStyle);
+            out.followUp = undefined;
+            if (session.classId) await recordFlag(session.classId, session.studentId, session.id, out.reply);
+          }
+        }
 
         if (out.source === "offline") {
           send({ type: "offline" });
