@@ -45,10 +45,21 @@ export function LogoMark({ tone = "dark", className = "", title }: { tone?: "dar
   );
 }
 
-/** The full logo: Gloam's face + "protégé" in Gloam's handwriting (Recursive, casual) */
+/**
+ * The full logo: Gloam's face + "protégé" in Gloam's handwriting (Recursive, casual).
+ * The casual axis is set INLINE here (not via the [data-age-style]/[data-theme] scope), so the logo renders in its
+ * real font EVERYWHERE — including the dark coding pages, which set no age-style/theme on an ancestor. Matches the
+ * teacher/senior look exactly (CASL 1, proportional, weight 800).
+ */
 export function Wordmark({ tone = "dark", className = "", mark = true }: { tone?: "dark" | "light"; className?: string; mark?: boolean }) {
   return (
-    <span className={`voice inline-flex items-center gap-[0.18em] leading-none ${className}`} style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800 }} role="img" aria-label="Protégé" data-brand>
+    <span
+      className={`voice inline-flex items-center gap-[0.18em] leading-none ${className}`}
+      style={{ fontFamily: "var(--t-brand-font, var(--font-recursive), system-ui, sans-serif)", fontVariationSettings: '"MONO" 0, "CASL" 1, "slnt" 0', fontWeight: 800, letterSpacing: 0 }}
+      role="img"
+      aria-label="Protégé"
+      data-brand
+    >
       {mark && <LogoMark tone={tone} className="h-[1.25em] w-[1.25em] shrink-0 translate-y-[0.04em]" />}
       <span aria-hidden="true">protégé</span>
     </span>

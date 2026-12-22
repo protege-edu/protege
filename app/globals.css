@@ -310,7 +310,9 @@ h2,
 .voice {
   /* read the age style's variable directly: a variable defined at :root would lock in the storybook font */
   font-family: var(--t-voice-font);
-  font-variation-settings: "BNCE" var(--bounce, 0), "INFM" var(--informal, 40);
+  /* carry the Recursive casual axes here too (CASL/slnt), so voice text reads casual even on pages with no
+     age-style/theme scope (the dark coding pages). Shantell ignores CASL/slnt; Recursive ignores BNCE/INFM. */
+  font-variation-settings: "BNCE" var(--bounce, 0), "INFM" var(--informal, 40), "CASL" var(--casual, 0.8), "slnt" var(--slant, 0);
 }
 [data-age-style="senior"] .voice,
 [data-theme="teacher"] .voice {

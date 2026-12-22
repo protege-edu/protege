@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DirectorDashboard } from "@/components/coding/DirectorDashboard";
 import { DojoAuth } from "@/components/coding/DojoAuth";
+import { Wordmark } from "@/components/ui/Logo";
 import { currentTeacher } from "@/lib/teacher/auth";
 import { dojoRoster } from "@/lib/teacher/dojo";
 import { earnedToday, getReward } from "@/lib/teacher/rewards";
@@ -49,7 +50,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div data-theme="teacher" className="min-h-dvh" style={{ background: "var(--t-bg)" }}>
       <div className="mx-auto max-w-[1100px] px-5 py-8 sm:px-8">
-        <p className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-ink">Protégé</p>
+        <span className="inline-flex text-lg text-ink">
+          <Wordmark tone="light" />
+        </span>
         {children}
       </div>
     </div>

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ResultsReport } from "@/components/coding/ResultsReport";
+import { Wordmark } from "@/components/ui/Logo";
 import { currentTeacher } from "@/lib/teacher/auth";
 import { centreReport } from "@/lib/coding/report";
 
@@ -38,7 +39,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="relative min-h-dvh overflow-hidden text-[#e8ede3]" style={{ background: "radial-gradient(90% 60% at 50% -10%, #16261f 0%, #0d1613 55%)", fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}>
       <div className="relative mx-auto max-w-[860px] px-6 py-14 sm:px-10 sm:py-20">
-        <p className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-[#e8ede3]">Protégé</p>
+        <span className="inline-flex text-lg text-[#e8ede3]">
+          <Wordmark tone="dark" />
+        </span>
         <p className="mt-16 text-[#9fb2a8]">{children}</p>
       </div>
     </main>

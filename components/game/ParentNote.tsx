@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import type { RecapItem } from "@/lib/lesson/types";
+import { Wordmark } from "@/components/ui/Logo";
 
 /**
  * The PARENT NOTE (coding-centre version — see CLAUDE.md "CODING-CENTRE PROTÉGÉ"). A clean, warm, PRINTABLE
@@ -20,9 +21,9 @@ export function ParentNote({ lessonTitle, recap, onClose }: { lessonTitle: strin
       >
         {/* header: a little lantern + the mark + today */}
         <div className="flex items-center justify-between border-b border-[#e4dcc6] pb-4">
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-2.5 text-lg text-[#1f3a33]">
             <Lantern />
-            <span className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-[#1f3a33]">Protégé</span>
+            <Wordmark tone="light" mark={false} />
           </span>
           <span className="text-xs font-bold tracking-wide text-[#9a8f73] uppercase">Today&rsquo;s learning</span>
         </div>
