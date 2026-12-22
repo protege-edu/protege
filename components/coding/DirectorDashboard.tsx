@@ -7,7 +7,7 @@ import { motion } from "motion/react";
 import type { DojoClass } from "@/lib/teacher/dojo";
 import type { EarnedToday, Reward } from "@/lib/teacher/rewards";
 import { Sheet } from "@/components/ui/Sheet";
-import { Button } from "@/components/teacher/kit";
+import { Button, Shell } from "@/components/teacher/kit";
 import { Lantern } from "@/components/teacher/Lantern";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 
@@ -83,32 +83,20 @@ export function DirectorDashboard({
 }) {
   const router = useRouter();
   const refresh = () => router.refresh();
-  // a full reload on sign-out, so nothing from a director's pages stays in memory (shared centre computers)
-  const signOut = async () => {
-    await fetch("/api/teacher/auth", { method: "DELETE" });
-    window.location.replace("/coding");
-  };
   return (
-    // the SAME light "field journal" teacher theme the per-dojo dashboard uses (reuses the school ClassDashboard)
+    // the SAME light "field journal" teacher theme + the SAME Shell header (Gloam logo + wordmark) the school uses —
+    // only the nav wording is adapted for a coding centre. Sign out returns to the coding home.
     <div data-theme="teacher" className="min-h-dvh">
-      <div className="mx-auto max-w-[1100px] px-5 pb-20 sm:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line py-4">
-          <Link href="/coding/dojo" className="inline-flex min-h-11 items-center" aria-label="Protégé, home" data-brand>
-            <span className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-ink">Protégé</span>
-          </Link>
-          <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Director">
-            <Link href="/coding/dojo/report" className="mr-1 min-h-11 content-center rounded-md px-3 font-bold text-ink-dim hover:text-ink">
-              Results report
-            </Link>
-            <Link href="/coding" className="mr-1 min-h-11 content-center rounded-md px-3 font-bold text-ink-dim hover:text-ink">
-              The lessons
-            </Link>
-            <Button variant="quiet" onClick={() => void signOut()} className="border-0">
-              Sign out
-            </Button>
-          </nav>
-        </header>
-
+      <Shell
+        homeHref="/coding/dojo"
+        signOutHref="/coding"
+        help={null}
+        navLabel="Director"
+        links={[
+          { href: "/coding/dojo/report", label: "Results report" },
+          { href: "/coding", label: "The lessons" },
+        ]}
+      >
         <DojoDeskHeader name={director} ninjas={dojos.reduce((s, d) => s + d.ninjas.length, 0)} dojos={dojos.length} active={earned.rows.length} />
 
         <section className="mt-5">
@@ -207,7 +195,7 @@ export function DirectorDashboard({
         <p className="mt-10 max-w-[60ch] text-xs leading-relaxed text-ink-dim">
           Levels update themselves as ninjas check in after each level. Nicknames only, data in Canada — no family emails, no scores.
         </p>
-      </div>
+      </Shell>
     </div>
   );
 }

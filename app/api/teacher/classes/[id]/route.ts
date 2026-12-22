@@ -13,6 +13,7 @@ import { getUnit } from "@/lib/teacher/units";
 import { classBossForTeacher, endClassBoss, startClassBoss } from "@/lib/student/class-boss";
 import { acknowledgeAlert, openAlerts } from "@/lib/teacher/alerts";
 import { canSee, getApprovedLesson, getLessonRow } from "@/lib/teacher/lessons";
+import { CODING_LESSONS } from "@/lib/lesson";
 
 /** The live dashboard for one class and one lesson: ?lesson=<id> (no lesson: just the class) */
 export async function GET(request: Request, ctx: RouteContext<"/api/teacher/classes/[id]">) {
@@ -24,7 +25,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/teacher/clas
   const lessonId = new URL(request.url).searchParams.get("lesson");
   // the class itself: its lessons (in the order students see them), its code and where students go
   if (!lessonId) {
-    const lessons = await classLessonList(id);
+    // a coding-centre dojo's curriculum is the FIXED built-in belt lessons (read-only — nothing to assign/persist,
+    // and the ninja check-in flow runs them directly); a school class uses the lessons its teacher assigned.
+    const lessons = me.kind === "centre" ? CODING_LESSONS.map((l) => ({ id: l.id, title: l.title, latest: false, dueAt: null })) : await classLessonList(id);
     // who's in the class, in the order they joined (the code screen shows them arriving)
     const roster = (await db
       .select({ id: students.id, nickname: students.nickname, google: students.googleIdHash, key: students.keyHash })
@@ -85,7 +88,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teacher/cla
   const c = body.data;
   if ("lessonId" in c) {
     const row = await getLessonRow(c.lessonId);
-    if (!row || !canSee(row, me.id) || !await getApprovedLesson(c.lessonId)) return bad("Only your approved lessons can be given to a class.");
+    if (!row || !canSee(row, me.id) || !(await getApprovedLesson(c.lessonId))) return bad("Only your approved lessons can be given to a class.");
     await assignLesson(id, c.lessonId);
   } else if ("unitId" in c) {
     if (!await getUnit(c.unitId, me.id)) return notYours();

@@ -33,6 +33,7 @@ export function DojoDashboard({ lessons }: { lessons: { id: string; title: strin
         homeHref="/coding/dojo"
         homeLabel="All dojos"
         lessonLibrary={lessons}
+        lessonsReadOnly
         showNewLessons={false}
         showGrade={false}
         showLanguage={false}

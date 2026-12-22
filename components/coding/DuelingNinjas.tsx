@@ -4,32 +4,22 @@ import { motion } from "motion/react";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 
 /**
- * The /coding closing scene — a SMALL, scaled-down painted courtyard band (temple-scene.webp: pagoda, cherry
- * trees, stone lanterns, moon, a lit path) that spans the full page width but is only about half the old height.
- * The image is shown WHOLE (object-ratio kept, never cropped), its edges FEATHERED with a CSS mask so it melts
- * into the night on the top and both sides (no hard seam, no "pasted" rectangle) while the ground stays crisp.
- * The whole band fades in very gently on scroll. Two stylized dojo-guardian ninjas stand ON the courtyard path
- * with soft contact shadows; cherry petals drift down to the ground. Reduced-motion safe.
- *
- * FEATHER: two masks composited with "intersect" — a vertical one that fades only the TOP edge in, and a
- * horizontal one that fades BOTH sides in. Their intersection leaves the bottom (the ground the ninjas stand on)
- * fully crisp, and every other edge dissolving into the page.
+ * The /coding closing scene — the full GPU-painted Japanese temple courtyard (temple-scene.webp: pagoda, cherry
+ * trees, stone lanterns, moon, a lit path) spanning the WHOLE landscape edge-to-edge (w-full), shown WHOLE so
+ * nothing is ever cropped (h-auto keeps the ratio). Its TOP edge is feathered into the page night with a CSS mask
+ * so it grows out of the dark instead of starting with a hard seam, and the whole band fades in gently on scroll.
+ * Two stylized dojo-guardian ninjas stand ON the courtyard path with soft contact shadows; petals fall to the
+ * ground. Reduced-motion safe.
  */
-const FEATHER = "linear-gradient(to bottom, transparent 0%, #000 17%, #000 100%), linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%)";
-const MASK = {
-  maskImage: FEATHER,
-  WebkitMaskImage: FEATHER,
-  maskComposite: "intersect",
-  WebkitMaskComposite: "source-in",
-} as React.CSSProperties;
+const TOP_FEATHER = { maskImage: "linear-gradient(to bottom, transparent 0%, #000 15%, #000 100%)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 15%, #000 100%)" } as React.CSSProperties;
 
-const PETALS = Array.from({ length: 10 }, (_, i) => ({
-  left: (i * 41 + 6) % 92,
-  delay: (i % 5) * 1.2,
-  dur: 7 + (i % 4) * 1.5,
-  drift: i % 2 === 0 ? 3 : -3,
-  size: 5 + (i % 3) * 2,
-  spin: i % 2 === 0 ? 170 : -190,
+const PETALS = Array.from({ length: 12 }, (_, i) => ({
+  left: (i * 37 + 5) % 95,
+  delay: (i % 6) * 1.1,
+  dur: 7 + (i % 5) * 1.4,
+  drift: i % 2 === 0 ? 4 : -4,
+  size: 6 + (i % 3) * 2,
+  spin: i % 2 === 0 ? 190 : -210,
 }));
 
 export function DuelingNinjas() {
@@ -37,42 +27,39 @@ export function DuelingNinjas() {
   return (
     <motion.section
       aria-hidden
-      className="w-full"
+      className="relative w-full overflow-hidden"
       initial={calm ? false : { opacity: 0 }}
       whileInView={{ opacity: 1 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 1.7, ease: "easeInOut" }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 1.6, ease: "easeInOut" }}
     >
-      {/* a wrapper exactly the size of the scaled-down image, so the ninjas + petals sit ON the scene */}
-      <div className="relative mx-auto w-fit" style={{ height: "clamp(150px, 22vw, 320px)" }}>
-        {/* the painted courtyard, scaled down + shown WHOLE (no crop), edges feathered so it melts into the night */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/art/coding/temple-scene.webp" alt="" draggable={false} className="block h-full w-auto select-none" style={MASK} />
+      {/* the painted courtyard, FULL WIDTH edge-to-edge + shown WHOLE (h-auto never crops); top feathered into the night */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/art/coding/temple-scene.webp" alt="" draggable={false} className="block h-auto w-full select-none" style={TOP_FEATHER} />
 
-        {/* cherry petals drifting all the way down to the courtyard ground */}
-        {!calm &&
-          PETALS.map((p, i) => (
-            <motion.span
-              key={i}
-              className="pointer-events-none absolute"
-              style={{ left: `${p.left}%`, width: p.size, height: p.size * 0.74, borderRadius: "60% 0 60% 0", background: "linear-gradient(135deg, #f9cfe0, #e986ad)" }}
-              initial={{ top: "-4%", opacity: 0 }}
-              animate={{ top: ["-4%", "92%"], x: [0, `${p.drift * 6}px`, 0], rotate: [0, p.spin], opacity: [0, 0.9, 0.9, 0] }}
-              transition={{
-                duration: p.dur,
-                delay: p.delay,
-                repeat: Infinity,
-                ease: "easeIn",
-                x: { duration: p.dur / 2, repeat: Infinity, ease: "easeInOut" },
-                opacity: { duration: p.dur, repeat: Infinity, times: [0, 0.1, 0.82, 1] },
-              }}
-            />
-          ))}
+      {/* cherry petals drifting all the way down to the courtyard ground */}
+      {!calm &&
+        PETALS.map((p, i) => (
+          <motion.span
+            key={i}
+            className="pointer-events-none absolute"
+            style={{ left: `${p.left}%`, width: p.size, height: p.size * 0.74, borderRadius: "60% 0 60% 0", background: "linear-gradient(135deg, #f9cfe0, #e986ad)" }}
+            initial={{ top: "-3%", opacity: 0 }}
+            animate={{ top: ["-3%", "93%"], x: [0, `${p.drift * 6}px`, 0], rotate: [0, p.spin], opacity: [0, 0.9, 0.9, 0] }}
+            transition={{
+              duration: p.dur,
+              delay: p.delay,
+              repeat: Infinity,
+              ease: "easeIn",
+              x: { duration: p.dur / 2, repeat: Infinity, ease: "easeInOut" },
+              opacity: { duration: p.dur, repeat: Infinity, times: [0, 0.1, 0.82, 1] },
+            }}
+          />
+        ))}
 
-        {/* the two dojo-guardian ninjas, planted ON the courtyard path, flanking the pagoda */}
-        <Guardian src="/art/coding/ninja2-left.webp" side="left" calm={calm} delay={0} />
-        <Guardian src="/art/coding/ninja2-right.webp" side="right" calm={calm} delay={0.6} />
-      </div>
+      {/* the two dojo-guardian ninjas, planted ON the courtyard path, flanking the pagoda */}
+      <Guardian src="/art/coding/ninja2-left.webp" side="left" calm={calm} delay={0} />
+      <Guardian src="/art/coding/ninja2-right.webp" side="right" calm={calm} delay={0.6} />
     </motion.section>
   );
 }
@@ -80,9 +67,9 @@ export function DuelingNinjas() {
 /** One ninja standing on the courtyard floor: object-bottom plants the feet, a soft shadow grounds them, and a tiny
  * sway pivots FROM the feet (transform-origin bottom) so it reads as breathing, never floating. */
 function Guardian({ src, side, calm, delay }: { src: string; side: "left" | "right"; calm: boolean; delay: number }) {
-  const pos = side === "left" ? "left-[4%] sm:left-[9%]" : "right-[4%] sm:right-[9%]";
+  const pos = side === "left" ? "left-[8%] sm:left-[13%]" : "right-[8%] sm:right-[13%]";
   return (
-    <div className={`absolute bottom-[3%] ${pos} aspect-[3/4] h-[44%] sm:h-[50%]`}>
+    <div className={`absolute bottom-[2%] ${pos} aspect-[3/4] h-[42%] sm:h-[48%]`}>
       {/* soft contact shadow — feet are planted on the ground, not floating */}
       <span
         className="absolute bottom-[1%] left-1/2 h-[5%] w-[58%] -translate-x-1/2 rounded-[50%]"

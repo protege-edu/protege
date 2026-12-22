@@ -44,6 +44,9 @@ export interface DashboardConfig {
   showGoogle?: boolean;
   /** show the school-year RETENTION / auto-delete date control (school only — board-specific framing). Default true. */
   showRetention?: boolean;
+  /** the lesson list is FIXED and read-only (a coding-centre dojo's built-in belt curriculum — no add/remove/move).
+   *  Default false (a school teacher curates their class's lessons). */
+  lessonsReadOnly?: boolean;
 }
 
 /** The class itself (no lesson): settings, its lessons, who's in it, and where students go */
@@ -320,6 +323,7 @@ export function ClassDashboard(config: DashboardConfig = {}) {
           lessonId={lessonId}
           library={config.lessonLibrary}
           showNewLessons={config.showNewLessons ?? true}
+          readOnly={config.lessonsReadOnly ?? false}
           onShow={(lid) => router.replace(`${basePath}/${id}?lesson=${encodeURIComponent(lid)}`)}
           onChange={async (body) => {
             const res = await api(`/api/teacher/classes/${id}`, json("POST", body));
@@ -972,6 +976,7 @@ function ClassLessons({
   onChange,
   library: fixedLibrary,
   showNewLessons = true,
+  readOnly = false,
 }: {
   info: Info;
   lessonId: string;
@@ -980,6 +985,8 @@ function ClassLessons({
   /** a fixed lesson list for the picker (the built-in CODING lessons for a director). When set, no library fetch. */
   library?: { id: string; title: string }[];
   showNewLessons?: boolean;
+  /** the list is a FIXED, read-only curriculum (a dojo's built-in belt lessons): no move/remove/deadline/add. */
+  readOnly?: boolean;
 }) {
   const vocab = useVocab();
   // a director's library is fixed (the built-in CODING lessons, no units); a teacher's comes from their account
@@ -1042,39 +1049,43 @@ function ClassLessons({
                     Show progress
                   </Button>
                 )}
-                <span className="flex">
-                  <button
-                    type="button"
-                    disabled={working || i === 0}
-                    onClick={() => void act({ moveLessonId: l.id, by: -1 })}
-                    aria-label={`Move ${l.title} earlier`}
-                    className="grid h-11 w-11 cursor-pointer place-items-center rounded-md text-ink-dim hover:bg-bg hover:text-ink disabled:cursor-default disabled:opacity-30"
-                  >
-                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                      <path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={working || i === info.lessons.length - 1}
-                    onClick={() => void act({ moveLessonId: l.id, by: 1 })}
-                    aria-label={`Move ${l.title} later`}
-                    className="grid h-11 w-11 cursor-pointer place-items-center rounded-md text-ink-dim hover:bg-bg hover:text-ink disabled:cursor-default disabled:opacity-30"
-                  >
-                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                      <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                </span>
-                <LessonDeadline
-                  due={l.dueAt}
-                  overdue={info.overdue[l.id] ?? 0}
-                  disabled={working}
-                  onSet={(ms) => void act({ deadlineLessonId: l.id, dueAt: ms })}
-                />
-                <Button variant="quiet" className="border-0" disabled={working} onClick={() => void act({ removeLessonId: l.id })}>
-                  Take away
-                </Button>
+                {!readOnly && (
+                  <>
+                    <span className="flex">
+                      <button
+                        type="button"
+                        disabled={working || i === 0}
+                        onClick={() => void act({ moveLessonId: l.id, by: -1 })}
+                        aria-label={`Move ${l.title} earlier`}
+                        className="grid h-11 w-11 cursor-pointer place-items-center rounded-md text-ink-dim hover:bg-bg hover:text-ink disabled:cursor-default disabled:opacity-30"
+                      >
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                          <path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={working || i === info.lessons.length - 1}
+                        onClick={() => void act({ moveLessonId: l.id, by: 1 })}
+                        aria-label={`Move ${l.title} later`}
+                        className="grid h-11 w-11 cursor-pointer place-items-center rounded-md text-ink-dim hover:bg-bg hover:text-ink disabled:cursor-default disabled:opacity-30"
+                      >
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                          <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    </span>
+                    <LessonDeadline
+                      due={l.dueAt}
+                      overdue={info.overdue[l.id] ?? 0}
+                      disabled={working}
+                      onSet={(ms) => void act({ deadlineLessonId: l.id, dueAt: ms })}
+                    />
+                    <Button variant="quiet" className="border-0" disabled={working} onClick={() => void act({ removeLessonId: l.id })}>
+                      Take away
+                    </Button>
+                  </>
+                )}
               </li>
             );
           })}
@@ -1085,6 +1096,7 @@ function ClassLessons({
           A deadline is a gentle nudge, never a lock — {vocab.students} can always still finish. If one slips by, Gloam quietly lets them know it was waiting.
         </p>
       )}
+      {!readOnly && (
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {library === null ? null : free.length ? (
           <>
@@ -1125,6 +1137,7 @@ function ClassLessons({
           </Link>
         )}
       </div>
+      )}
     </section>
   );
 }

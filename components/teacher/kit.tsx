@@ -43,6 +43,7 @@ export function Shell({
   homeHref = "/teacher",
   signOutHref = "/teacher",
   help = { href: "/teacher/help", label: "How it works" },
+  links,
   navLabel = "Teacher",
 }: {
   children: ReactNode;
@@ -52,6 +53,8 @@ export function Shell({
   signOutHref?: string;
   /** the "How it works" link; null hides it (a director doesn't have a teacher help page) */
   help?: { href: string; label: string } | null;
+  /** extra nav links before Sign out (e.g. the dojo's "Results report" + "The lessons") */
+  links?: { href: string; label: string }[];
   navLabel?: string;
 }) {
   // a full reload, so nothing from this teacher's pages stays in memory (shared computers)
@@ -71,6 +74,11 @@ export function Shell({
               {help.label}
             </Link>
           )}
+          {links?.map((l) => (
+            <Link key={l.href} href={l.href} className="mr-1 min-h-11 content-center rounded-md px-3 font-bold text-ink-dim hover:text-ink">
+              {l.label}
+            </Link>
+          ))}
           <Button variant="quiet" onClick={signOut} className="border-0">
             Sign out
           </Button>

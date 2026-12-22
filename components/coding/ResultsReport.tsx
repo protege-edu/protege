@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CentreReport } from "@/lib/coding/report";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/teacher/kit";
+import { Wordmark } from "@/components/ui/Logo";
 
 /**
  * THE CENTRE RESULTS REPORT (coding-centre — the HQ evidence, see CODING-CENTRE.md "GO-TO-MARKET PLAN").
@@ -34,8 +35,8 @@ export function ResultsReport({ report, date }: { report: CentreReport; date: st
       <div className="mx-auto w-full max-w-[860px] px-5 pb-20 sm:px-8 print:max-w-none print:px-0 print:pb-0">
         {/* on-screen top bar — hidden in print */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4 print:hidden">
-          <Link href="/coding/dojo" className="inline-flex min-h-11 items-center" aria-label="Protégé, home" data-brand>
-            <span className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-ink">Protégé</span>
+          <Link href="/coding/dojo" className="inline-flex min-h-11 items-center text-lg text-ink" aria-label="Protégé, home">
+            <Wordmark tone="light" />
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/coding/dojo" className="min-h-11 content-center rounded-md px-3 text-sm font-bold text-ink-dim hover:text-ink">
@@ -55,7 +56,9 @@ export function ResultsReport({ report, date }: { report: CentreReport; date: st
                 <h1 className="mt-1.5 font-[family-name:var(--font-fraunces)] text-[2rem] leading-[1.05] font-semibold text-ink sm:text-[2.4rem]">{report.director}&rsquo;s dojo</h1>
               </div>
               <div className="text-right">
-                <span className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">Protégé</span>
+                <span className="inline-flex text-lg text-ink">
+                  <Wordmark tone="light" />
+                </span>
                 <p className="rr-dim text-[13px] text-ink-dim">{date}</p>
               </div>
             </div>
