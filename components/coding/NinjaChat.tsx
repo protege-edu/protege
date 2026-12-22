@@ -14,7 +14,7 @@ import { Sheet } from "@/components/ui/Sheet";
 export function NinjaChat({ nickname, chat, backTo }: { nickname: string; chat: ChatLine[]; backTo: string }) {
   const router = useRouter();
   return (
-    <div data-theme="teacher" className="min-h-dvh">
+    <div data-theme="teacher" className="min-h-dvh bg-[var(--t-bg)]">
       <div className="mx-auto w-full max-w-[760px] px-5 pb-20 sm:px-8">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line py-4">
           <Link href="/coding/dojo" className="inline-flex min-h-11 items-center" aria-label="Protégé, home" data-brand>
