@@ -3,13 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
 import type { DojoClass } from "@/lib/teacher/dojo";
 import type { EarnedToday, Reward } from "@/lib/teacher/rewards";
-import { CodingSky } from "./CodingSky";
-import { Wordmark } from "@/components/ui/Logo";
-import { InkButton } from "@/components/ui/InkButton";
 import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/components/teacher/kit";
 
 async function post<T>(body: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {
@@ -22,17 +19,17 @@ async function post<T>(body: unknown): Promise<{ ok: true; data: T } | { ok: fal
 }
 
 /**
- * THE DIRECTOR DASHBOARD (coding-centre spine — point 9, see CLAUDE.md "CODING-CENTRE PROTÉGÉ").
- * A director (reused teacher) sees every ninja's belt + level at a glance, per dojo (reused class). The dojo
- * code is the class join code — shown big so staff put it on the laptops / read it to ninjas. Read-only view;
- * nicknames only, no scores, nothing personal.
+ * THE DIRECTOR DASHBOARD OVERVIEW (coding-centre spine — point 9, see CLAUDE.md "CODING-CENTRE PROTÉGÉ").
+ * A director (reused teacher) sees every dojo + each ninja's belt + level at a glance. The dojo code is the class
+ * join code — shown so staff put it on the laptops / read it to ninjas. Nicknames only, no scores, nothing personal.
  *
- * VISUAL: the shared CodingSky + the senior night-valley palette — MOONMIST ink, WARM CORAL accent (never
- * gold, gold means understanding only). A premium, professional reporting tool — head office judges this.
+ * VISUAL: the SAME light "field journal" product theme as the per-dojo dashboard at /coding/dojo/[id] (which reuses
+ * the school teacher ClassDashboard). It uses the teacher Shell (light paper, header nav + Sign out) and the teacher
+ * kit — so the whole DIRECTOR management experience is ONE consistent product. The warm dark coral idiom is kept for
+ * KID-facing pages only (the hub, the check-in). The teacher --t-* teal/paper palette is applied via
+ * `data-theme="teacher"` on the wrapper, exactly as the school teacher layout does, so this surface paints light
+ * regardless of the dark document default. Gold is never used here — gold means understanding only.
  */
-const CORAL = "#e07a62";
-const INK = "#d3ddd6";
-const DIM = "#8a9b91";
 
 /** A sensei turning live Gloam (AI) on/off for one ninja — the recorded consent flag. Default off (scripted). */
 function NinjaAIToggle({ id, on }: { id: string; on: boolean }) {
@@ -56,8 +53,12 @@ function NinjaAIToggle({ id, on }: { id: string; on: boolean }) {
       onClick={toggle}
       disabled={busy}
       title="Live Gloam (AI) for this ninja — on only with recorded parent consent"
-      className="shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-50"
-      style={val ? { borderColor: "rgba(224,122,98,0.45)", background: "rgba(224,122,98,0.14)", color: CORAL } : { borderColor: "rgba(211,221,214,0.18)", color: DIM }}
+      aria-pressed={val}
+      className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-50 ${
+        val
+          ? "border-[var(--t-accent)] bg-[var(--t-accent)]/10 text-[var(--t-accent)]"
+          : "border-line text-ink-dim hover:text-ink"
+      }`}
     >
       {val ? "AI on" : "AI off"}
     </button>
@@ -79,122 +80,121 @@ export function DirectorDashboard({
 }) {
   const router = useRouter();
   const refresh = () => router.refresh();
+  // a full reload on sign-out, so nothing from a director's pages stays in memory (shared centre computers)
+  const signOut = async () => {
+    await fetch("/api/teacher/auth", { method: "DELETE" });
+    window.location.replace("/coding");
+  };
   return (
-    <main className="relative min-h-dvh overflow-hidden" style={{ color: INK, fontFamily: "var(--font-atkinson), system-ui, sans-serif" }}>
-      <CodingSky />
-
-      <div className="relative z-10 mx-auto w-full max-w-[920px] px-6 py-9 sm:px-10 sm:py-12">
-        <header className="flex items-center justify-between gap-4">
-          <Wordmark tone="dark" className="text-[1.5rem]" />
-          <div className="flex items-center gap-4">
-            <Link href="/coding/dojo/report" className="text-[13px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: CORAL }}>
-              Results report →
+    // the SAME light "field journal" teacher theme the per-dojo dashboard uses (reuses the school ClassDashboard)
+    <div data-theme="teacher" className="min-h-dvh">
+      <div className="mx-auto max-w-[1100px] px-5 pb-20 sm:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line py-4">
+          <Link href="/coding/dojo" className="inline-flex min-h-11 items-center" aria-label="Protégé, home" data-brand>
+            <span className="font-[family-name:var(--font-fraunces)] text-lg font-semibold tracking-tight text-ink">Protégé</span>
+          </Link>
+          <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Director">
+            <Link href="/coding/dojo/report" className="mr-1 min-h-11 content-center rounded-md px-3 font-bold text-ink-dim hover:text-ink">
+              Results report
             </Link>
-            <button type="button" onClick={() => router.push("/coding")} className="text-[13px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: DIM }}>
-              the lessons
-            </button>
-          </div>
+            <Link href="/coding" className="mr-1 min-h-11 content-center rounded-md px-3 font-bold text-ink-dim hover:text-ink">
+              The lessons
+            </Link>
+            <Button variant="quiet" onClick={() => void signOut()} className="border-0">
+              Sign out
+            </Button>
+          </nav>
         </header>
 
-        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }} className="mt-14 sm:mt-16">
-          <h1 className="voice text-[2.3rem] leading-[1.06] sm:text-[3rem]" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800, ["--slant" as string]: -3, color: INK }}>
-            your dojo, <span style={{ color: CORAL }}>{director}.</span>
+        <section className="mt-8">
+          <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            {director}&apos;s dojo
           </h1>
-          <p className="mt-5 max-w-[54ch] text-[1.05rem] leading-relaxed sm:text-lg" style={{ color: DIM }}>
+          <p className="mt-2 max-w-[60ch] text-md text-ink-dim">
             Every ninja&apos;s belt and level, at a glance. No grading, no scores — just where each kid is and what their next check-in is about.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link href="/coding/dojo/report" className="text-[14px] font-semibold underline-offset-4 hover:underline" style={{ color: CORAL }}>
-              Results report →
-            </Link>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             <NewDojoButton onCreated={refresh} />
             <InviteButton />
           </div>
-        </motion.section>
+        </section>
 
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.08, ease: "easeOut" }} className="mt-10">
+        <div className="mt-8">
           <SenseiPanel code={senseiCode} />
-        </motion.div>
+        </div>
 
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.09, ease: "easeOut" }} className="mt-6">
+        <div className="mt-6">
           <RewardsPanel reward={reward} onSaved={refresh} />
-        </motion.div>
+        </div>
 
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-6">
+        <div className="mt-6">
           <EarnedTodayPanel earned={earned} />
-        </motion.div>
+        </div>
 
         {dojos.length === 0 ? (
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-8">
-            <Sheet tone="night" radius={22} className="w-full" bodyClassName="p-5 sm:p-7">
-              <p className="text-[15px] leading-relaxed" style={{ color: DIM }}>
-                You don&apos;t have a dojo yet. Tap <span className="font-semibold" style={{ color: CORAL }}>New dojo</span> above, put its code on the laptops, and ninjas join with it and start checking in.
+          <div className="mt-8">
+            <Sheet tone="day" radius={18} className="w-full" bodyClassName="p-5 sm:p-7">
+              <p className="text-md leading-relaxed text-ink">
+                You don&apos;t have a dojo yet. Tap <span className="font-bold text-[var(--t-accent)]">New dojo</span> above, put its code on the laptops, and ninjas join with it and start checking in.
               </p>
             </Sheet>
-          </motion.div>
+          </div>
         ) : (
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-12 space-y-6">
+          <div className="mt-8 space-y-6">
             {dojos.map((d) => (
-              <Sheet key={d.id} tone="night" radius={22} seed={d.id} className="w-full" bodyClassName="p-5 sm:p-7">
+              <Sheet key={d.id} tone="day" radius={18} seed={d.id} className="w-full" bodyClassName="p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <DojoName id={d.id} name={d.name} onRenamed={refresh} />
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    {d.code && (
+                      <span className="inline-flex items-center gap-2.5 rounded-xl border border-line bg-chip px-3.5 py-2">
+                        <span className="text-[11px] font-bold tracking-widest uppercase text-ink-dim">Dojo code</span>
+                        <span className="font-[family-name:var(--font-fraunces)] text-base tracking-wide tabular-nums font-bold text-ink">{d.code}</span>
+                      </span>
+                    )}
                     {/* the SAME rich per-dojo dashboard a school teacher gets for a class, worded for coding centre */}
                     <Link
                       href={`/coding/dojo/${d.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold transition-transform hover:-translate-y-0.5"
-                      style={{ background: CORAL, color: "#1b0f0a", boxShadow: "0 8px 22px -10px rgba(224,122,98,0.6)" }}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-[var(--t-accent)] px-4 text-sm font-bold text-[var(--t-accent-ink)] transition-colors hover:bg-[var(--t-accent-hover)]"
                     >
-                      Open full dashboard →
+                      Open full dashboard
                     </Link>
-                    {d.code && (
-                      <span className="inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2" style={{ borderColor: "rgba(224,122,98,0.35)", background: "rgba(224,122,98,0.12)" }}>
-                        <span className="text-[11px] font-semibold tracking-widest uppercase" style={{ color: "rgba(224,122,98,0.8)" }}>
-                          Dojo code
-                        </span>
-                        <span className="font-[family-name:var(--font-fraunces)] text-base tracking-wide tabular-nums" style={{ color: CORAL }}>
-                          {d.code}
-                        </span>
-                      </span>
-                    )}
                   </div>
                 </div>
 
                 {d.ninjas.length === 0 ? (
-                  <p className="mt-5 text-[15px] leading-relaxed" style={{ color: DIM }}>
-                    No ninjas yet. They join at <span className="font-semibold" style={{ color: INK }}>protegedu.com/join</span> with the dojo code
+                  <p className="mt-5 text-md leading-relaxed text-ink-dim">
+                    No ninjas yet. They join at <span className="font-bold text-ink">protegedu.com/join</span> with the dojo code
                     {d.code ? (
                       <>
                         {" "}
-                        <span className="font-semibold" style={{ color: CORAL }}>
-                          {d.code}
-                        </span>
+                        <span className="font-bold text-[var(--t-accent)]">{d.code}</span>
                       </>
                     ) : null}{" "}
                     and a nickname.
                   </p>
                 ) : (
-                  <ul className="mt-5">
-                    {d.ninjas.map((n, i) => (
-                      <li key={n.nickname} className="flex items-center gap-4 py-3" style={i > 0 ? { borderTop: "1px solid rgba(211,221,214,0.08)" } : undefined}>
+                  <ul className="mt-4 divide-y divide-line">
+                    {d.ninjas.map((n) => (
+                      <li key={n.nickname} className="flex items-center gap-4 py-3">
                         {n.belt ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={n.belt.icon} alt="" title={n.belt.name} aria-hidden="true" className="h-10 w-auto shrink-0" />
                         ) : (
-                          <span aria-hidden="true" className="h-10 w-7 shrink-0 rounded-sm border" style={{ borderColor: "rgba(211,221,214,0.15)" }} />
+                          <span aria-hidden="true" className="h-10 w-7 shrink-0 rounded-sm border border-line" />
                         )}
-                        <span className="min-w-0 flex-1 truncate font-semibold" style={{ color: INK }}>
-                          {n.nickname}
-                        </span>
-                        <span className="hidden text-[13px] sm:block" style={{ color: DIM }}>
-                          {n.lessonTitle}
-                        </span>
-                        <span className="shrink-0 text-[13px] font-semibold" style={{ color: DIM }}>
+                        <span className="min-w-0 flex-1 truncate font-bold text-ink">{n.nickname}</span>
+                        <span className="hidden text-sm text-ink-dim sm:block">{n.lessonTitle}</span>
+                        <span className="shrink-0 text-sm font-bold text-ink-dim">
                           {n.belt?.name ?? "No belt yet"} · Lv {n.level + 1}
                         </span>
                         <NinjaAIToggle id={n.id} on={n.aiOn} />
-                        <Link href={`/coding/dojo/ninja/${n.id}`} className="shrink-0 text-[12px] font-semibold underline-offset-2 transition-colors hover:underline" style={{ color: DIM }} title={`Read ${n.nickname}'s chat with Gloam`}>
+                        <Link
+                          href={`/coding/dojo/ninja/${n.id}`}
+                          className="shrink-0 text-xs font-bold text-ink-dim underline-offset-2 transition-colors hover:text-ink hover:underline"
+                          title={`Read ${n.nickname}'s chat with Gloam`}
+                        >
                           chat
                         </Link>
                       </li>
@@ -203,14 +203,14 @@ export function DirectorDashboard({
                 )}
               </Sheet>
             ))}
-          </motion.div>
+          </div>
         )}
 
-        <p className="mt-12 max-w-[56ch] text-[13px] leading-relaxed" style={{ color: DIM }}>
+        <p className="mt-10 max-w-[60ch] text-xs leading-relaxed text-ink-dim">
           Levels update themselves as ninjas check in after each level. Nicknames only, data in Canada — no family emails, no scores.
         </p>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -233,7 +233,7 @@ function NewDojoButton({ onCreated }: { onCreated: () => void }) {
   };
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-[14px] font-semibold underline-offset-4 hover:underline" style={{ color: CORAL }}>
+      <button type="button" onClick={() => setOpen(true)} className="text-sm font-bold text-[var(--t-accent)] underline-offset-4 hover:underline">
         New dojo
       </button>
     );
@@ -244,16 +244,15 @@ function NewDojoButton({ onCreated }: { onCreated: () => void }) {
         onChange={(e) => setName(e.target.value)}
         autoFocus
         placeholder="Dojo name"
-        className="min-h-10 w-48 rounded-md border px-3 text-sm outline-none focus:border-[#e07a62]"
-        style={{ borderColor: "rgba(211,221,214,0.22)", background: "rgba(13,22,19,0.5)", color: INK }}
+        className="min-h-11 w-48 rounded-md border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-[var(--t-accent)]"
       />
-      <InkButton type="submit" disabled={busy || !name.trim()}>
+      <Button type="submit" disabled={busy || !name.trim()}>
         {busy ? "…" : "Create"}
-      </InkButton>
-      <button type="button" onClick={() => (setOpen(false), setErr(null))} className="text-[13px] font-semibold" style={{ color: DIM }}>
+      </Button>
+      <button type="button" onClick={() => (setOpen(false), setErr(null))} className="text-sm font-bold text-ink-dim">
         Cancel
       </button>
-      {err && <span className="w-full text-[13px] font-semibold" style={{ color: "#ffb4b4" }}>{err}</span>}
+      {err && <span className="w-full text-sm font-bold text-[var(--t-warn)]">{err}</span>}
     </form>
   );
 }
@@ -279,23 +278,20 @@ function DojoName({ id, name, onRenamed }: { id: string; name: string; onRenamed
           value={value}
           onChange={(e) => setValue(e.target.value)}
           autoFocus
-          className="min-h-10 w-56 rounded-md border px-3 font-[family-name:var(--font-fraunces)] text-xl font-semibold outline-none focus:border-[#e07a62]"
-          style={{ borderColor: "rgba(211,221,214,0.22)", background: "rgba(13,22,19,0.5)", color: INK }}
+          className="min-h-11 w-56 rounded-md border border-line bg-bg px-3 font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink outline-none focus:border-[var(--t-accent)]"
         />
-        <InkButton type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           Save
-        </InkButton>
-        <button type="button" onClick={() => (setValue(name), setEditing(false))} className="text-[13px] font-semibold" style={{ color: DIM }}>
+        </Button>
+        <button type="button" onClick={() => (setValue(name), setEditing(false))} className="text-sm font-bold text-ink-dim">
           Cancel
         </button>
       </form>
     );
   return (
     <span className="inline-flex items-center gap-2">
-      <h2 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold" style={{ color: INK }}>
-        {name}
-      </h2>
-      <button type="button" onClick={() => setEditing(true)} className="text-[12px] font-semibold underline-offset-4 hover:underline" style={{ color: DIM }} aria-label={`Rename ${name}`}>
+      <h2 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold text-ink">{name}</h2>
+      <button type="button" onClick={() => setEditing(true)} className="text-xs font-bold text-ink-dim underline-offset-4 hover:text-ink hover:underline" aria-label={`Rename ${name}`}>
         Rename
       </button>
     </span>
@@ -328,30 +324,24 @@ function SenseiPanel({ code }: { code: string | null }) {
     }
   };
   return (
-    <Sheet tone="night" radius={22} seed="sensei-code" className="w-full" bodyClassName="p-5 sm:p-6">
+    <Sheet tone="day" radius={18} seed="sensei-code" className="w-full" bodyClassName="p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
-            Add a sensei
-          </h2>
-          <p className="mt-1 max-w-[52ch] text-[14px] leading-relaxed" style={{ color: DIM }}>
+          <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">Add a sensei</h2>
+          <p className="mt-1 max-w-[52ch] text-sm leading-relaxed text-ink-dim">
             A sensei signs in with this code to see their ninjas&apos; check-ins. Keep it to your staff — make a new one any time and the old one stops working at once.
           </p>
         </div>
         <div className="flex items-center gap-3">
           {current && (
-            <button type="button" onClick={copy} className="inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2" style={{ borderColor: "rgba(224,122,98,0.35)", background: "rgba(224,122,98,0.12)" }}>
-              <span className="text-[11px] font-semibold tracking-widest uppercase" style={{ color: "rgba(224,122,98,0.8)" }}>
-                {copied ? "Copied" : "Sensei code"}
-              </span>
-              <span className="font-[family-name:var(--font-fraunces)] text-base tracking-wide" style={{ color: CORAL }}>
-                {current}
-              </span>
+            <button type="button" onClick={copy} className="inline-flex items-center gap-2.5 rounded-xl border border-line bg-chip px-3.5 py-2">
+              <span className="text-[11px] font-bold tracking-widest uppercase text-ink-dim">{copied ? "Copied" : "Sensei code"}</span>
+              <span className="font-[family-name:var(--font-fraunces)] text-base font-bold tracking-wide text-ink">{current}</span>
             </button>
           )}
-          <InkButton variant="quiet" onClick={() => void refresh()} disabled={busy}>
+          <Button variant="quiet" onClick={() => void refresh()} disabled={busy}>
             {busy ? "…" : "New code"}
-          </InkButton>
+          </Button>
         </div>
       </div>
     </Sheet>
@@ -396,20 +386,16 @@ function RewardsPanel({ reward, onSaved }: { reward: Reward; onSaved: () => void
   };
 
   return (
-    <Sheet tone="night" radius={22} seed="rewards" className="w-full" bodyClassName="p-5 sm:p-6">
+    <Sheet tone="day" radius={18} seed="rewards" className="w-full" bodyClassName="p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
-            Rewards
-          </h2>
-          <p className="mt-1 max-w-[56ch] text-[14px] leading-relaxed" style={{ color: DIM }}>
+          <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">Rewards</h2>
+          <p className="mt-1 max-w-[56ch] text-sm leading-relaxed text-ink-dim">
             When a ninja really finishes a check-in, show a big &ldquo;you earned it&rdquo; screen. Name your own reward and set how much each check-in is worth. Protégé never pays anything — it just tells your sensei who earned what.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
-          <span className="text-[12px] font-bold tracking-wide uppercase" style={{ color: on ? CORAL : DIM }}>
-            {on ? "On" : "Off"}
-          </span>
+          <span className={`text-xs font-bold tracking-wide uppercase ${on ? "text-[var(--t-accent)]" : "text-ink-dim"}`}>{on ? "On" : "Off"}</span>
           <button
             type="button"
             role="switch"
@@ -418,11 +404,11 @@ function RewardsPanel({ reward, onSaved }: { reward: Reward; onSaved: () => void
             onClick={toggle}
             disabled={busy}
             className="relative inline-flex h-8 w-[3.4rem] shrink-0 items-center rounded-full border transition-colors disabled:opacity-60"
-            style={{ background: on ? CORAL : "rgba(211,221,214,0.08)", borderColor: on ? "#c2481a" : "rgba(211,221,214,0.35)" }}
+            style={{ background: on ? "var(--t-accent)" : "var(--t-chip)", borderColor: on ? "var(--t-accent-hover)" : "var(--t-line)" }}
           >
             <span
-              className="inline-block h-6 w-6 rounded-full shadow-[0_2px_5px_rgba(0,0,0,0.4)] transition-transform"
-              style={{ background: on ? "#fff" : "#cfe0d6", transform: on ? "translateX(1.55rem)" : "translateX(0.2rem)" }}
+              className="inline-block h-6 w-6 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform"
+              style={{ background: on ? "#fff" : "var(--t-panel-2, var(--t-panel))", transform: on ? "translateX(1.55rem)" : "translateX(0.2rem)" }}
             />
           </button>
         </div>
@@ -437,49 +423,43 @@ function RewardsPanel({ reward, onSaved }: { reward: Reward; onSaved: () => void
           className="mt-5 flex flex-wrap items-end gap-4"
         >
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold tracking-wide uppercase" style={{ color: DIM }}>
-              Reward name
-            </span>
+            <span className="text-xs font-bold tracking-wide uppercase text-ink-dim">Reward name</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               onBlur={() => void save()}
               maxLength={40}
               placeholder="e.g. Ninja Bucks"
-              className="min-h-10 w-56 rounded-md border px-3 text-sm outline-none focus:border-[#e07a62]"
-              style={{ borderColor: "rgba(211,221,214,0.22)", background: "rgba(13,22,19,0.5)", color: INK }}
+              className="min-h-11 w-56 rounded-md border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-[var(--t-accent)]"
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold tracking-wide uppercase" style={{ color: DIM }}>
-              Per check-in
-            </span>
+            <span className="text-xs font-bold tracking-wide uppercase text-ink-dim">Per check-in</span>
             <input
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
               onBlur={() => void save()}
               inputMode="numeric"
               placeholder="5"
-              className="min-h-10 w-24 rounded-md border px-3 text-sm tabular-nums outline-none focus:border-[#e07a62]"
-              style={{ borderColor: "rgba(211,221,214,0.22)", background: "rgba(13,22,19,0.5)", color: INK }}
+              className="min-h-11 w-24 rounded-md border border-line bg-bg px-3 text-sm tabular-nums text-ink outline-none focus:border-[var(--t-accent)]"
             />
           </label>
-          <InkButton type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {busy ? "…" : saved ? "Saved" : "Save"}
-          </InkButton>
+          </Button>
           {name.trim() && Number(amount) > 0 && (
-            <span className="text-[13px]" style={{ color: DIM }}>
-              Ninjas earn <span className="font-semibold" style={{ color: CORAL }}>{Number(amount)} {name.trim()}</span> per check-in.
+            <span className="text-sm text-ink-dim">
+              Ninjas earn <span className="font-bold text-[var(--t-accent)]">{Number(amount)} {name.trim()}</span> per check-in.
             </span>
           )}
         </form>
       )}
       {!on && (
-        <p className="mt-4 text-[13px]" style={{ color: DIM }}>
+        <p className="mt-4 text-sm text-ink-dim">
           Rewards are off — a finished check-in still feels like a win (Gloam levels up). Turn this on to add your own reward.
         </p>
       )}
-      {err && <p className="mt-3 text-[13px] font-semibold" style={{ color: "#ffb4b4" }}>{err}</p>}
+      {err && <p className="mt-3 text-sm font-bold text-[var(--t-warn)]">{err}</p>}
     </Sheet>
   );
 }
@@ -493,36 +473,30 @@ function EarnedTodayPanel({ earned }: { earned: EarnedToday }) {
   const { reward, rows } = earned;
   const total = rows.reduce((sum, r) => sum + r.checkIns, 0);
   return (
-    <Sheet tone="night" radius={22} seed="earned-today" className="w-full" bodyClassName="p-5 sm:p-6">
+    <Sheet tone="day" radius={18} seed="earned-today" className="w-full" bodyClassName="p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
-          Earned today
-        </h2>
+        <h2 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">Earned today</h2>
         {reward.on && total > 0 && (
-          <span className="text-[13px] font-semibold" style={{ color: CORAL }}>
+          <span className="text-sm font-bold text-[var(--t-accent)]">
             {total * reward.amount} {reward.name} to hand out
           </span>
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="mt-3 text-[14px] leading-relaxed" style={{ color: DIM }}>
+        <p className="mt-3 text-sm leading-relaxed text-ink-dim">
           No check-ins yet today. When a ninja finishes one, they show up here so you know who to {reward.on ? "reward" : "celebrate"}.
         </p>
       ) : (
-        <ul className="mt-4">
-          {rows.map((r, i) => (
-            <li key={`${r.dojo}-${r.nickname}`} className="flex items-center gap-4 py-2.5" style={i > 0 ? { borderTop: "1px solid rgba(211,221,214,0.08)" } : undefined}>
-              <span className="min-w-0 flex-1 truncate font-semibold" style={{ color: INK }}>
-                {r.nickname}
-              </span>
-              <span className="hidden text-[13px] sm:block" style={{ color: DIM }}>
-                {r.dojo}
-              </span>
-              <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: DIM }}>
+        <ul className="mt-3 divide-y divide-line">
+          {rows.map((r) => (
+            <li key={`${r.dojo}-${r.nickname}`} className="flex items-center gap-4 py-2.5">
+              <span className="min-w-0 flex-1 truncate font-bold text-ink">{r.nickname}</span>
+              <span className="hidden text-sm text-ink-dim sm:block">{r.dojo}</span>
+              <span className="shrink-0 text-sm font-bold tabular-nums text-ink-dim">
                 {r.checkIns} check-in{r.checkIns === 1 ? "" : "s"}
               </span>
               {reward.on && (
-                <span className="shrink-0 rounded-lg px-2.5 py-1 text-[13px] font-semibold tabular-nums" style={{ color: CORAL, background: "rgba(224,122,98,0.12)" }}>
+                <span className="shrink-0 rounded-lg bg-[var(--t-accent)]/10 px-2.5 py-1 text-sm font-bold tabular-nums text-[var(--t-accent)]">
                   {r.checkIns * reward.amount} {reward.name}
                 </span>
               )}
@@ -563,7 +537,7 @@ function InviteButton() {
     }
   };
   return (
-    <button type="button" onClick={share} className="text-[14px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: copied ? INK : DIM }}>
+    <button type="button" onClick={share} className={`text-sm font-bold underline-offset-4 transition-colors hover:underline ${copied ? "text-ink" : "text-ink-dim"}`}>
       {copied ? "Copied — paste it to another owner" : "Invite another centre"}
     </button>
   );

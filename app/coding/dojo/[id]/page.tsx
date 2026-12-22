@@ -39,5 +39,11 @@ async function Guarded({ params }: { params: Promise<{ id: string }> }) {
   // only a dojo this director owns (getClass checks ownership); anything else is a 404, not someone else's data
   const { id } = await params;
   if (!id || !(await getClass(id, me.id))) notFound();
-  return <DojoDashboard lessons={CODING_LESSONS} />;
+  // the SAME light "field journal" teacher theme the overview uses — one consistent director product. This only
+  // wraps the coding route; the school /teacher side keeps its own app/teacher/layout.tsx, so it's untouched.
+  return (
+    <div data-theme="teacher" className="min-h-dvh">
+      <DojoDashboard lessons={CODING_LESSONS} />
+    </div>
+  );
 }
