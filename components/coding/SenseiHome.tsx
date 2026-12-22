@@ -89,18 +89,19 @@ export function SenseiHome({ lessons }: { lessons: { id: string; title: string }
             </h2>
             <ol className="mt-5 space-y-5">
               {steps.map((s) => (
-                <li key={s.n} className="flex gap-4">
-                  <span className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tabular-nums" style={{ color: CORAL, opacity: 0.85 }}>
-                    {s.n}
-                  </span>
-                  <span>
-                    <span className="block font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
+                <li key={s.n}>
+                  {/* number + heading share a baseline; the description lines up under the heading (ml = number col + gap) */}
+                  <div className="flex items-baseline gap-3">
+                    <span className="w-6 shrink-0 text-right font-[family-name:var(--font-fraunces)] text-2xl font-semibold tabular-nums" style={{ color: CORAL, opacity: 0.85 }}>
+                      {s.n}
+                    </span>
+                    <span className="font-[family-name:var(--font-fraunces)] text-lg font-semibold" style={{ color: INK }}>
                       {s.t}
                     </span>
-                    <span className="mt-1 block text-[15px] leading-relaxed" style={{ color: DIM }}>
-                      {s.d}
-                    </span>
-                  </span>
+                  </div>
+                  <p className="mt-1 ml-9 text-[15px] leading-relaxed" style={{ color: DIM }}>
+                    {s.d}
+                  </p>
                 </li>
               ))}
             </ol>

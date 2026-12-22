@@ -66,6 +66,11 @@ art/__pycache__/
 # throwaway helper scripts
 /scripts/_*
 
+# demo-film render output (frames + mp4) + its logs + your raw screen recordings
+/out/
+/out-render-*.log
+/demo-footage/
+
 # Vercel's local project link
 .vercel/
 
