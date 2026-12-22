@@ -4,6 +4,7 @@ import { useCalmMotion } from "@/lib/useCalmMotion";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "./kit";
 import { Lantern } from "./Lantern";
+import { useVocab } from "./vocab";
 
 /**
  * The live pulse of a class, for the projected screen: Gloam's lantern (lit while students are here),
@@ -33,6 +34,7 @@ export function ClassPulse({
   updatedLabel: string;
   onShowJar: () => void;
 }) {
+  const vocab = useVocab();
   const calm = useCalmMotion();
   const queue =
     waiting > 0
@@ -59,19 +61,19 @@ export function ClassPulse({
                   <span className="font-bold">A class boss fight is on.</span>
                 ) : (
                   <>
-                    Your class has caught <span className="font-bold">{fireflies.toLocaleString()} fireflies</span> by teaching Gloam.
+                    Your {vocab.class} has caught <span className="font-bold">{fireflies.toLocaleString()} fireflies</span> by teaching Gloam.
                   </>
                 )}
               </span>
               <Button variant="quiet" onClick={onShowJar}>
-                Show the class jar
+                Show the {vocab.class} jar
               </Button>
-              <span className="w-full text-xs text-ink-dim">Students only ever see their own jar and this total, never anyone else&apos;s.</span>
+              <span className="w-full text-xs text-ink-dim">{vocab.Students} only ever see their own jar and this total, never anyone else&apos;s.</span>
             </div>
           )}
 
           <p className="mt-2 text-xs text-ink-dim">
-            Candles are Gloam&apos;s AI estimate of each explanation, not marks. Open a student to read their conversation and correct any candle.
+            Candles are Gloam&apos;s AI estimate of each explanation, not marks. Open a {vocab.student} to read their conversation and correct any candle.
             {updatedLabel ? <span className="ml-1">Updated {updatedLabel}.</span> : null}
           </p>
         </div>

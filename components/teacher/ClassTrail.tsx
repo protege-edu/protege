@@ -14,7 +14,7 @@ interface Student {
   finished: boolean;
 }
 
-export function ClassTrail({ concepts, students }: { concepts: { id: string; name: string }[]; students: Student[] }) {
+export function ClassTrail({ concepts, students, student = "student" }: { concepts: { id: string; name: string }[]; students: Student[]; student?: string }) {
   const n = concepts.length;
   const W = 1000;
   const H = 205;
@@ -41,7 +41,7 @@ export function ClassTrail({ concepts, students }: { concepts: { id: string; nam
 
   return (
     <figure className="mt-8">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Class trail: ${summary || "nobody has started yet"}.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${student[0].toUpperCase() + student.slice(1)} trail: ${summary || "nobody has started yet"}.`}>
         <path d={path} fill="none" stroke="var(--t-line)" strokeWidth={10} strokeLinecap="round" />
         <path d={path} fill="none" stroke="var(--t-panel)" strokeWidth={4} strokeDasharray="2 12" strokeLinecap="round" />
         {concepts.map((c, i) => {
@@ -93,7 +93,7 @@ export function ClassTrail({ concepts, students }: { concepts: { id: string; nam
         </text>
       </svg>
       <figcaption className="mt-1 text-sm text-ink-dim">
-        Each orange dot is a student&apos;s Gloam, waiting at the first idea it doesn&apos;t get yet. A red spot means they&apos;re stuck on that idea. Hover a dot to see who it is.
+        Each orange dot is a {student}&apos;s Gloam, waiting at the first idea it doesn&apos;t get yet. A red spot means they&apos;re stuck on that idea. Hover a dot to see who it is.
       </figcaption>
     </figure>
   );

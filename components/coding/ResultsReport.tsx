@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "motion/react";
 import type { CentreReport } from "@/lib/coding/report";
 import { CodingSky } from "./CodingSky";
@@ -45,9 +46,9 @@ export function ResultsReport({ report, date }: { report: CentreReport; date: st
         <header className="flex items-center justify-between print:hidden">
           <Wordmark tone="dark" className="text-[1.4rem]" />
           <div className="flex items-center gap-3">
-            <a href="/coding/dojo" className="text-[13px] font-semibold underline-offset-4 hover:underline" style={{ color: DIM }}>
+            <Link href="/coding/dojo" className="text-[13px] font-semibold underline-offset-4 hover:underline" style={{ color: DIM }}>
               back to your dojo
-            </a>
+            </Link>
             <InkButton onClick={() => window.print()}>Print / save as PDF</InkButton>
           </div>
         </header>

@@ -32,22 +32,45 @@ export function Button({ variant = "primary", className = "", type = "button", .
 
 /* ---------------- the page shell ---------------- */
 
-export function Shell({ children, title, back }: { children: ReactNode; title?: string; back?: { href: string; label: string } }) {
+/**
+ * The teacher page shell. `homeHref`/`signOutHref`/`help` default to the school routes, so the school UI is
+ * unchanged; the coding-centre director passes its own routes so nothing ever sends a director to /teacher.
+ */
+export function Shell({
+  children,
+  title,
+  back,
+  homeHref = "/teacher",
+  signOutHref = "/teacher",
+  help = { href: "/teacher/help", label: "How it works" },
+  navLabel = "Teacher",
+}: {
+  children: ReactNode;
+  title?: string;
+  back?: { href: string; label: string };
+  homeHref?: string;
+  signOutHref?: string;
+  /** the "How it works" link; null hides it (a director doesn't have a teacher help page) */
+  help?: { href: string; label: string } | null;
+  navLabel?: string;
+}) {
   // a full reload, so nothing from this teacher's pages stays in memory (shared computers)
   const signOut = async () => {
     await api("/api/teacher/auth", { method: "DELETE" });
-    window.location.replace("/teacher");
+    window.location.replace(signOutHref);
   };
   return (
     <div className="mx-auto max-w-[1100px] px-5 pb-20 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line py-4">
-        <Link href="/teacher" className="inline-flex min-h-11 items-center text-lg text-ink" aria-label="Protégé, teacher home">
+        <Link href={homeHref} className="inline-flex min-h-11 items-center text-lg text-ink" aria-label="Protégé, home">
           <Wordmark tone="light" />
         </Link>
-        <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Teacher">
-          <Link href="/teacher/help" className="mr-1 min-h-11 content-center rounded-md px-3 font-bold text-ink-dim hover:text-ink">
-            How it works
-          </Link>
+        <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label={navLabel}>
+          {help && (
+            <Link href={help.href} className="mr-1 min-h-11 content-center rounded-md px-3 font-bold text-ink-dim hover:text-ink">
+              {help.label}
+            </Link>
+          )}
           <Button variant="quiet" onClick={signOut} className="border-0">
             Sign out
           </Button>

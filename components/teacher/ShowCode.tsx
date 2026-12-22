@@ -7,6 +7,7 @@ import { InkButton } from "@/components/ui/InkButton";
 import { Cut, useSize } from "@/components/ui/Cut";
 import { LogoMark } from "@/components/ui/Logo";
 import { useCalmMotion } from "@/lib/useCalmMotion";
+import { useVocab } from "./vocab";
 
 export interface RosterEntry {
   id: string;
@@ -35,6 +36,7 @@ export function ShowCode({
   roster: RosterEntry[];
   onClose: () => void;
 }) {
+  const vocab = useVocab();
   const calm = useCalmMotion();
   const [svg, setSvg] = useState<string>("");
   const close = useRef<HTMLButtonElement>(null);
@@ -77,7 +79,7 @@ export function ShowCode({
         <header className="flex items-center justify-between">
           <span className="flex items-center gap-3">
             <LogoMark tone="dark" className="h-12 w-12" />
-            <span className="text-lg font-bold">Join your class</span>
+            <span className="text-lg font-bold">Join your {vocab.class}</span>
           </span>
           <InkButton ref={close} variant="quiet" onClick={onClose}>
             Close
@@ -89,7 +91,7 @@ export function ShowCode({
             <p className="text-[clamp(1rem,min(2vw,3.4vh),1.8rem)] text-[#9fb2a8]">Go to</p>
             <p className={`${go.length > 32 ? "text-[clamp(1.1rem,min(2.3vw,4.4vh),2.2rem)]" : "text-[clamp(1.4rem,min(3.4vw,6vh),3.2rem)]"} font-bold break-words`}>{breakable(go)}</p>
             <p id="show-code-title" className="mt-[3vh] text-[clamp(1rem,min(2vw,3.4vh),1.8rem)] text-[#9fb2a8]">
-              followed by the class code
+              followed by the {vocab.code}
             </p>
             <p
               className="mt-1 text-[clamp(3rem,min(8.5vw,17vh),10rem)] leading-[1.12] font-bold tracking-[0.05em] whitespace-nowrap text-[#f4f1e8]"
@@ -105,7 +107,7 @@ export function ShowCode({
 
         <section aria-labelledby="joined-title" className="mt-[2vh] min-h-[14vh]">
           <h2 id="joined-title" className="text-md font-bold text-[#9fb2a8]" aria-live="polite">
-            {roster.length === 0 ? "Nobody's here yet. Gloam is waiting." : `${roster.length} ${roster.length === 1 ? "student has" : "students have"} joined`}
+            {roster.length === 0 ? "Nobody's here yet. Gloam is waiting." : `${roster.length} ${roster.length === 1 ? `${vocab.student} has` : `${vocab.students} have`} joined`}
           </h2>
           <ul className="mt-3 flex flex-wrap gap-2.5">
             <AnimatePresence>
@@ -161,6 +163,7 @@ function breakable(text: string) {
  * (Google Classroom), so nobody types anything.
  */
 function CopyLink({ link }: { link: string }) {
+  const vocab = useVocab();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard.writeText(link).catch(() => undefined);
@@ -169,10 +172,14 @@ function CopyLink({ link }: { link: string }) {
   return (
     <div className="mt-[2.4vh] flex flex-wrap items-center gap-x-4 gap-y-2">
       <InkButton variant="quiet" onClick={() => void copy()}>
-        {copied ? "Copied" : "Copy link for students"}
+        {copied ? "Copied" : `Copy link for ${vocab.students}`}
       </InkButton>
       <p className="max-w-[46ch] text-sm text-[#9fb2a8]" aria-live="polite">
-        {copied ? "Paste it in Google Classroom (or anywhere students click). It opens with the class code already in." : "Post it once: it's the same link all year."}
+        {copied
+          ? vocab.code === "class code"
+            ? "Paste it in Google Classroom (or anywhere students click). It opens with the class code already in."
+            : `Paste it anywhere ${vocab.students} click. It opens with the ${vocab.code} already in.`
+          : "Post it once: it's the same link all year."}
       </p>
     </div>
   );

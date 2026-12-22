@@ -16,6 +16,35 @@ import { ClassTrail } from "./ClassTrail";
 import { Button, CandleMark, Shell, api, gradeLabel, json } from "./kit";
 import { ClassData } from "./ClassData";
 import { ShowCode } from "./ShowCode";
+import { VocabProvider, schoolVocab, useVocab, type Vocab } from "./vocab";
+
+/**
+ * Config that makes ClassDashboard reusable for BOTH the school teacher and the coding-centre director with the
+ * SAME UI and SAME data. Everything defaults to the school values, so a school render (no config) is unchanged.
+ */
+export interface DashboardConfig {
+  /** user-facing words (student/class/teacher → ninja/dojo/sensei). Default: the school words, byte-for-byte. */
+  vocab?: Vocab;
+  /** where a class/dojo page lives: `${basePath}/<id>?lesson=<id>`. Default "/teacher/classes". */
+  basePath?: string;
+  /** the "all classes / all dojos" page (the Shell back link and the home link). Default "/teacher". */
+  homeHref?: string;
+  /** the back-link label. Default "All classes". */
+  homeLabel?: string;
+  /** a fixed lesson library for the picker (the built-in CODING lessons for a director, who has no custom lessons).
+   *  When set, the picker shows exactly these and skips the teacher lesson/unit library. */
+  lessonLibrary?: { id: string; title: string }[];
+  /** show the "New lessons from your notes" link (school only — a director doesn't draft lessons). Default true. */
+  showNewLessons?: boolean;
+  /** show the GRADE selector (school only — a dojo is fixed senior, a director doesn't pick a grade). Default true. */
+  showGrade?: boolean;
+  /** show the LANGUAGE selector (school only — dojos are English for now). Default true. */
+  showLanguage?: boolean;
+  /** show the "let students use Google" SSO toggle (school only — not for dojos). Default true. */
+  showGoogle?: boolean;
+  /** show the school-year RETENTION / auto-delete date control (school only — board-specific framing). Default true. */
+  showRetention?: boolean;
+}
 
 /** The class itself (no lesson): settings, its lessons, who's in it, and where students go */
 interface Info {
@@ -184,7 +213,11 @@ function challengeLine(s: Data["students"][number]): string | null {
  * The live dashboard: candles per student per idea, who's stuck, and what the class thinks.
  * No grades, no percentages. Refreshes every few seconds during class.
  */
-export function ClassDashboard() {
+export function ClassDashboard(config: DashboardConfig = {}) {
+  const vocab = config.vocab ?? schoolVocab;
+  const basePath = config.basePath ?? "/teacher/classes";
+  const homeHref = config.homeHref ?? "/teacher";
+  const homeLabel = config.homeLabel ?? "All classes";
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const lessonId = useSearchParams().get("lesson") ?? "";
@@ -208,9 +241,9 @@ export function ClassDashboard() {
     // no lesson picked yet (or it was taken away): open the one this class was given most recently
     const pickNew = !lessonId || !res.data.lessons.some((l) => l.id === lessonId);
     const latest = res.data.lessons.find((l) => l.latest) ?? res.data.lessons[0];
-    if (pickNew && latest) router.replace(`/teacher/classes/${id}?lesson=${encodeURIComponent(latest.id)}`);
-    else if (pickNew && lessonId) router.replace(`/teacher/classes/${id}`);
-  }, [id, lessonId, router]);
+    if (pickNew && latest) router.replace(`${basePath}/${id}?lesson=${encodeURIComponent(latest.id)}`);
+    else if (pickNew && lessonId) router.replace(`${basePath}/${id}`);
+  }, [id, lessonId, router, basePath]);
 
   const load = useCallback(async () => {
     if (!lessonId) return;
@@ -249,7 +282,14 @@ export function ClassDashboard() {
   const ackAlert = (id: number) => void change({ ackAlert: id });
 
   return (
-    <Shell back={{ href: "/teacher", label: "All classes" }}>
+    <VocabProvider vocab={vocab}>
+    <Shell
+      back={{ href: homeHref, label: homeLabel }}
+      homeHref={homeHref}
+      signOutHref={homeHref}
+      help={config.basePath ? null : undefined}
+      navLabel={vocab.teacher}
+    >
       {info && info.alerts.some((a) => a.kind === "concern") && <SafetyBanner alerts={info.alerts.filter((a) => a.kind === "concern")} onAck={ackAlert} />}
       {info && info.alerts.some((a) => a.kind === "unkind") && <KindnessFlags flags={info.alerts.filter((a) => a.kind === "unkind")} onAck={ackAlert} />}
       {error && (
@@ -261,6 +301,10 @@ export function ClassDashboard() {
         <ClassHeader
           info={info}
           paused={paused}
+          showGrade={config.showGrade ?? true}
+          showLanguage={config.showLanguage ?? true}
+          showGoogle={config.showGoogle ?? true}
+          showRetention={config.showRetention ?? true}
           onShowCode={() => setShowCode(true)}
           onPause={() => void change({ paused: !paused })}
           onGoogle={(on) => void change({ googleSignIn: on })}
@@ -274,7 +318,9 @@ export function ClassDashboard() {
         <ClassLessons
           info={info}
           lessonId={lessonId}
-          onShow={(lid) => router.replace(`/teacher/classes/${id}?lesson=${encodeURIComponent(lid)}`)}
+          library={config.lessonLibrary}
+          showNewLessons={config.showNewLessons ?? true}
+          onShow={(lid) => router.replace(`${basePath}/${id}?lesson=${encodeURIComponent(lid)}`)}
           onChange={async (body) => {
             const res = await api(`/api/teacher/classes/${id}`, json("POST", body));
             if (!res.ok) return setError(res.error);
@@ -305,7 +351,7 @@ export function ClassDashboard() {
               <section aria-labelledby="stuck-title">
                 <div className="flex items-center justify-between gap-3">
                   <h2 id="stuck-title" className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">
-                    What the class gets stuck on
+                    What the {vocab.class} gets stuck on
                   </h2>
                   <button type="button" onClick={() => setShowClassRead((v) => !v)} aria-expanded={showClassRead} className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-ink-dim transition hover:bg-[rgb(var(--t-line)/0.4)] hover:text-ink">
                     {showClassRead ? "hide" : "show"}
@@ -313,7 +359,7 @@ export function ClassDashboard() {
                 </div>
                 {showClassRead && (
                   <>
-                <p className="mt-0.5 text-sm text-ink-dim">The specific wrong idea each student held — with their own words. No grading.</p>
+                <p className="mt-0.5 text-sm text-ink-dim">The specific wrong idea each {vocab.student} held — with their own words. No grading.</p>
                 <ul className="mt-4 space-y-5">
                   {data.misconceptions.map((c) => (
                     <li key={c.conceptId}>
@@ -328,7 +374,7 @@ export function ClassDashboard() {
                           return (
                             <li key={h.id} className="rounded-md border border-dashed border-[#e0a08f]/55 bg-[#e0a08f]/[0.08] px-3 py-2.5">
                               <span className="text-sm text-ink">
-                                <span className="font-bold text-[#d98b78]">{h.students}</span> {h.students === 1 ? "student" : "students"} confuse <span className="font-bold">{h.label}</span>
+                                <span className="font-bold text-[#d98b78]">{h.students}</span> {h.students === 1 ? vocab.student : vocab.students} confuse <span className="font-bold">{h.label}</span>
                               </span>
                               {h.samples.length > 0 && (
                                 <ul className="mt-1.5 space-y-0.5">
@@ -340,7 +386,7 @@ export function ClassDashboard() {
                                 </ul>
                               )}
                               <div className="mt-2 flex flex-wrap items-center gap-2.5">
-                                {lots && <span className="text-xs font-bold text-ink-dim">A lot of the class.</span>}
+                                {lots && <span className="text-xs font-bold text-ink-dim">A lot of the {vocab.class}.</span>}
                                 {canFix && (
                                   <button type="button" onClick={() => toggleFix(fixKey)} aria-expanded={fixOpen} className="rounded-md border border-[#d98b78]/60 px-2.5 py-1 text-xs font-bold text-[#c27862] transition hover:bg-[#e0a08f]/15">
                                     {fixOpen ? "hide the clear-up" : "how to clear it up"}
@@ -388,7 +434,7 @@ export function ClassDashboard() {
             <section aria-labelledby="thinks">
               <div className="flex items-center justify-between gap-3">
                 <h2 id="thinks" className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">
-                  What the class thinks
+                  What the {vocab.class} thinks
                 </h2>
                 <button type="button" onClick={() => setShowClassRead((v) => !v)} aria-expanded={showClassRead} className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-ink-dim transition hover:bg-[rgb(var(--t-line)/0.4)] hover:text-ink">
                   {showClassRead ? "hide" : "show"}
@@ -400,10 +446,10 @@ export function ClassDashboard() {
                   <li key={i.conceptId} className="text-md text-ink">
                     <span className="mb-1 block text-xs font-bold text-ink-dim">{name(i.conceptId)}</span>
                     <span className="font-bold">
-                      {i.count} of {i.total} students
+                      {i.count} of {i.total} {vocab.students}
                     </span>{" "}
                     said: &ldquo;{i.text}&rdquo;
-                    {i.count / Math.max(1, i.total) >= 0.4 && <span className="mt-1 block text-sm text-ink-dim">That&apos;s a lot of the class. Worth a quick whole-class discussion.</span>}
+                    {i.count / Math.max(1, i.total) >= 0.4 && <span className="mt-1 block text-sm text-ink-dim">That&apos;s a lot of the {vocab.class}. Worth a quick whole-{vocab.class} discussion.</span>}
                   </li>
                 ))}
               </ul>
@@ -412,20 +458,20 @@ export function ClassDashboard() {
             </Sheet>
           )}
 
-          <ClassTrail concepts={data.lesson.concepts} students={data.students} />
+          <ClassTrail concepts={data.lesson.concepts} students={data.students} student={vocab.student} />
 
           <Sheet seed="roster" tone="day" className="mt-8 p-5">
             <section aria-labelledby="roster-title">
               <h2 id="roster-title" className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">
-                Every student
+                Every {vocab.student}
               </h2>
-              <div tabIndex={0} role="region" aria-label="Every student's candles" className="mt-4 overflow-x-auto">
+              <div tabIndex={0} role="region" aria-label={`Every ${vocab.student}'s candles`} className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[640px] border-collapse text-left">
-                  <caption className="sr-only">Each student&apos;s progress, one candle per idea</caption>
+                  <caption className="sr-only">Each {vocab.student}&apos;s progress, one candle per idea</caption>
                   <thead>
                     <tr className="border-b-2 border-line">
                       <th scope="col" className="py-3 pr-4 text-sm font-bold text-ink-dim">
-                        Student
+                        {vocab.Student}
                       </th>
                       {data.lesson.concepts.map((c) => (
                         <th key={c.id} scope="col" className="px-2 py-3 text-center text-sm font-bold text-ink">
@@ -509,7 +555,7 @@ export function ClassDashboard() {
           }}
         />
       )}
-      {info && <ClassData classId={id} className={info.class.name} lessonId={lessonId} />}
+      {info && <ClassData classId={id} className={info.class.name} lessonId={lessonId} homeHref={homeHref} />}
       <AnimatePresence>
         {showJar && data && info && (
           <ClassJar
@@ -543,6 +589,7 @@ export function ClassDashboard() {
         )}
       </AnimatePresence>
     </Shell>
+    </VocabProvider>
   );
 }
 
@@ -567,6 +614,7 @@ function Transcript({
   onClose: () => void;
   onRemoved: () => void;
 }) {
+  const vocab = useVocab();
   const [msgs, setMsgs] = useState<{ from: string; text: string }[] | null>(null);
   const [timeline, setTimeline] = useState<ConceptTimeline[]>([]);
   const [access, setAccessState] = useState<Access | null>(null);
@@ -661,10 +709,10 @@ function Transcript({
             </>
           ) : (
             <Button variant="danger" onClick={() => setConfirmRemove(true)}>
-              Remove from class
+              Remove from {vocab.class}
             </Button>
           )}
-          {confirmRemove && <p className="w-full text-sm text-ink-dim">This deletes everything {student.nickname} taught Gloam in this class. It can&apos;t be undone.</p>}
+          {confirmRemove && <p className="w-full text-sm text-ink-dim">This deletes everything {student.nickname} taught Gloam in this {vocab.class}. It can&apos;t be undone.</p>}
           {note && (
             <p role="status" className="w-full text-sm text-ink">
               {note}
@@ -766,6 +814,10 @@ function GrowthTimeline({ timeline }: { timeline: ConceptTimeline[] }) {
 function ClassHeader({
   info,
   paused,
+  showGrade = true,
+  showLanguage = true,
+  showGoogle = true,
+  showRetention = true,
   onShowCode,
   onPause,
   onGoogle,
@@ -776,6 +828,14 @@ function ClassHeader({
 }: {
   info: Info;
   paused: boolean;
+  /** school only — a dojo is fixed senior, so a director never picks a grade */
+  showGrade?: boolean;
+  /** school only — dojos are English for now */
+  showLanguage?: boolean;
+  /** school only — the Google SSO toggle isn't for dojos */
+  showGoogle?: boolean;
+  /** school only — the board-specific school-year auto-delete framing */
+  showRetention?: boolean;
   onShowCode: () => void;
   onPause: () => void;
   onGoogle: (on: boolean) => void;
@@ -784,6 +844,7 @@ function ClassHeader({
   onGrade: (grade: number) => void;
   onDeleteOn: (when: number | null) => void;
 }) {
+  const vocab = useVocab();
   // a grade that changes the size of the secret key waits for the teacher to say yes
   const [grade, setGrade] = useState<number | null>(null);
   const withKeys = info.roster.filter((r) => r.hasKey).length;
@@ -798,30 +859,30 @@ function ClassHeader({
         <div>
           <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight text-ink">{info.class.name}</h1>
           <p className="mt-1 text-md text-ink-dim">
-            {gradeLabel(info.class.grade)}, class code <span className="font-bold tracking-wider text-ink">{info.class.code}</span>
+            {gradeLabel(info.class.grade)}, {vocab.code} <span className="font-bold tracking-wider text-ink">{info.class.code}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={onShowCode}>Show the code</Button>
           <Button variant="quiet" onClick={onPause}>
-            {paused ? "Wake the class up" : "Pause the class"}
+            {paused ? `Wake the ${vocab.class} up` : `Pause the ${vocab.class}`}
           </Button>
         </div>
       </div>
 
       {paused && (
         <p role="status" className="mt-4 rounded-md border border-dashed border-line bg-panel px-4 py-3 text-sm text-ink">
-          <span className="font-bold">The class is paused.</span> Gloam is asleep for everyone, and students can&apos;t teach until you wake the class up.
+          <span className="font-bold">The {vocab.class} is paused.</span> Gloam is asleep for everyone, and {vocab.students} can&apos;t teach until you wake the {vocab.class} up.
         </p>
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-line py-3 text-sm">
-        {info.google && (
+        {showGoogle && info.google && (
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-ink">
             <input type="checkbox" checked={info.class.googleSignIn} onChange={(e) => onGoogle(e.target.checked)} className="h-5 w-5 accent-[var(--t-accent)]" />
             <span>
-              <span className="font-bold">Let students use Google</span>
-              <span className="block text-xs text-ink-dim">Only if your school allows it. Protégé only learns it&apos;s the same account, never a name or email.</span>
+              <span className="font-bold">Let {vocab.students} use Google</span>
+              <span className="block text-xs text-ink-dim">{vocab.theTeacher === "the teacher" ? "Only if your school allows it." : "Only if your centre allows it."} Protégé only learns it&apos;s the same account, never a name or email.</span>
             </span>
           </label>
         )}
@@ -832,35 +893,39 @@ function ClassHeader({
             <span className="block text-xs text-ink-dim">Gloam&apos;s notebook, the rival, the boss and fireflies. Switch off for plain teaching only.</span>
           </span>
         </label>
-        <label className="flex items-center gap-2 font-bold text-ink">
-          Grade
-          <select value={grade ?? info.class.grade} onChange={(e) => pickGrade(Number(e.target.value))} className="min-h-11 rounded-md border border-line bg-panel px-3 font-normal">
-            {Array.from({ length: 13 }, (_, g) => (
-              <option key={g} value={g}>
-                {gradeLabel(g)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 font-bold text-ink">
-          Language
-          <select value={info.class.language} onChange={(e) => onLanguage(e.target.value as "en" | "fr")} className="min-h-11 rounded-md border border-line bg-panel px-3 font-normal">
-            <option value="en">English</option>
-            <option value="fr">Français</option>
-          </select>
-        </label>
+        {showGrade && (
+          <label className="flex items-center gap-2 font-bold text-ink">
+            Grade
+            <select value={grade ?? info.class.grade} onChange={(e) => pickGrade(Number(e.target.value))} className="min-h-11 rounded-md border border-line bg-panel px-3 font-normal">
+              {Array.from({ length: 13 }, (_, g) => (
+                <option key={g} value={g}>
+                  {gradeLabel(g)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {showLanguage && (
+          <label className="flex items-center gap-2 font-bold text-ink">
+            Language
+            <select value={info.class.language} onChange={(e) => onLanguage(e.target.value as "en" | "fr")} className="min-h-11 rounded-md border border-line bg-panel px-3 font-normal">
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+            </select>
+          </label>
+        )}
         <span className="text-ink-dim">
-          {info.roster.length} {info.roster.length === 1 ? "student" : "students"}
+          {info.roster.length} {info.roster.length === 1 ? vocab.student : vocab.students}
         </span>
       </div>
 
-      {grade !== null && (
+      {showGrade && grade !== null && (
         <div role="alertdialog" aria-labelledby="grade-change" className="mt-4 rounded-md border border-dashed border-line bg-panel px-4 py-3 text-sm text-ink">
           <p id="grade-change">
             <span className="font-bold">
               {gradeLabel(grade)} uses a {keySize(grade)}-picture secret key, not {keySize(info.class.grade)}.
             </span>{" "}
-            {withKeys === 1 ? "Your student" : `Your ${withKeys} students`} will pick a new key the next time they join. What they taught Gloam stays.
+            {withKeys === 1 ? `Your ${vocab.student}` : `Your ${withKeys} ${vocab.students}`} will pick a new key the next time they join. What they taught Gloam stays.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
@@ -877,10 +942,12 @@ function ClassHeader({
           </div>
         </div>
       )}
-      <p className="mt-2 text-xs text-ink-dim">
-        <span className="font-bold text-ink">{styleForGrade(info.class.grade).label}:</span> {styleForGrade(info.class.grade).teacherBlurb}
-      </p>
-      <DeleteDate when={info.class.deleteOn} rule={info.retention} onChange={onDeleteOn} />
+      {showGrade && (
+        <p className="mt-2 text-xs text-ink-dim">
+          <span className="font-bold text-ink">{styleForGrade(info.class.grade).label}:</span> {styleForGrade(info.class.grade).teacherBlurb}
+        </p>
+      )}
+      {showRetention && <DeleteDate when={info.class.deleteOn} rule={info.retention} onChange={onDeleteOn} />}
     </div>
   );
 }
@@ -897,17 +964,38 @@ interface LibraryLesson {
  * The class's lessons, in the order its students see them: show any one's progress below, move them,
  * take one away (what students taught Gloam stays), and add more (one lesson, or a whole unit's approved ones).
  */
-function ClassLessons({ info, lessonId, onShow, onChange }: { info: Info; lessonId: string; onShow: (lessonId: string) => void; onChange: (body: object) => Promise<void> }) {
-  const [library, setLibrary] = useState<LibraryLesson[] | null>(null);
+function ClassLessons({
+  info,
+  lessonId,
+  onShow,
+  onChange,
+  library: fixedLibrary,
+  showNewLessons = true,
+}: {
+  info: Info;
+  lessonId: string;
+  onShow: (lessonId: string) => void;
+  onChange: (body: object) => Promise<void>;
+  /** a fixed lesson list for the picker (the built-in CODING lessons for a director). When set, no library fetch. */
+  library?: { id: string; title: string }[];
+  showNewLessons?: boolean;
+}) {
+  const vocab = useVocab();
+  // a director's library is fixed (the built-in CODING lessons, no units); a teacher's comes from their account
+  const injected = fixedLibrary
+    ? fixedLibrary.map((l) => ({ id: l.id, title: l.title, status: "approved", unitId: null, position: null }))
+    : null;
+  const [library, setLibrary] = useState<LibraryLesson[] | null>(injected);
   const [units, setUnits] = useState<{ id: string; title: string }[]>([]);
   const [pick, setPick] = useState("");
   const [working, setWorking] = useState(false);
   useEffect(() => {
+    if (fixedLibrary) return; // directors use the fixed library — no teacher lesson/unit fetch
     void Promise.all([api<LibraryLesson[]>("/api/teacher/lessons"), api<{ id: string; title: string }[]>("/api/teacher/units")]).then(([l, u]) => {
       if (l.ok) setLibrary(l.data);
       if (u.ok) setUnits(u.data);
     });
-  }, [info.lessons.length]);
+  }, [info.lessons.length, fixedLibrary]);
 
   const here = new Set(info.lessons.map((l) => l.id));
   const free = (library ?? []).filter((l) => l.status === "approved" && !here.has(l.id));
@@ -932,11 +1020,11 @@ function ClassLessons({ info, lessonId, onShow, onChange }: { info: Info; lesson
         <h2 id="class-lessons" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
           Lessons
         </h2>
-        <p className="text-sm text-ink-dim">Students see these in this order and can play any of them.</p>
+        <p className="text-sm text-ink-dim">{vocab.Students} see these in this order and can play any of them.</p>
       </div>
       {info.lessons.length === 0 ? (
         <p className="mt-3 rounded-md border border-dashed border-line px-4 py-4 text-sm text-ink">
-          <span className="font-bold">No lessons yet.</span> Add one below, and students see it as soon as they join.
+          <span className="font-bold">No lessons yet.</span> Add one below, and {vocab.students} see it as soon as they join.
         </p>
       ) : (
         <ol className="mt-3 divide-y divide-line rounded-md border border-line bg-panel">
@@ -993,7 +1081,7 @@ function ClassLessons({ info, lessonId, onShow, onChange }: { info: Info; lesson
       )}
       {info.lessons.some((l) => l.dueAt != null) && (
         <p className="mt-2 text-xs text-ink-dim">
-          A deadline is a gentle nudge, never a lock — students can always still finish. If one slips by, Gloam quietly lets them know it was waiting.
+          A deadline is a gentle nudge, never a lock — {vocab.students} can always still finish. If one slips by, Gloam quietly lets them know it was waiting.
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -1024,15 +1112,17 @@ function ClassLessons({ info, lessonId, onShow, onChange }: { info: Info; lesson
               )}
             </select>
             <Button onClick={add} disabled={working || !chosen}>
-              Add to class
+              Add to {vocab.class}
             </Button>
           </>
         ) : (
           <p className="text-sm text-ink-dim">{info.lessons.length ? "Every approved lesson is already here." : "You don't have an approved lesson yet."}</p>
         )}
-        <Link href="/teacher/lessons/new" className="min-h-11 content-center px-1 text-sm font-bold text-ink-dim underline underline-offset-4 hover:text-ink">
-          New lessons from your notes
-        </Link>
+        {showNewLessons && (
+          <Link href="/teacher/lessons/new" className="min-h-11 content-center px-1 text-sm font-bold text-ink-dim underline underline-offset-4 hover:text-ink">
+            New lessons from your notes
+          </Link>
+        )}
       </div>
     </section>
   );
@@ -1043,13 +1133,14 @@ function ClassLessons({ info, lessonId, onShow, onChange }: { info: Info; lesson
  * change these themselves. Only this teacher sees them here: never in summaries, the spreadsheet or exports.
  */
 function AccessSettings({ nickname, access, onChange }: { nickname: string; access: Access; onChange: (patch: Partial<Access>) => void }) {
+  const vocab = useVocab();
   const box = "h-6 w-6 accent-[var(--t-accent)]";
   const select = "min-h-11 rounded-md border border-line bg-bg px-2 font-normal";
   return (
     <details className="border-b border-line px-5 py-3 text-sm">
       <summary className="min-h-11 cursor-pointer content-center font-bold text-ink">Ways to play for {nickname}</summary>
       <p className="mt-1 text-xs text-ink-dim">
-        Switch on what helps (for example from a student&apos;s learning plan). {nickname} can still change them. This shows only what you switch on here, never what {nickname} picks for
+        Switch on what helps (for example from a {vocab.student}&apos;s learning plan). {nickname} can still change them. This shows only what you switch on here, never what {nickname} picks for
         themselves, and nobody else sees it.
       </p>
       <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -1103,6 +1194,8 @@ function AccessSettings({ nickname, access, onChange }: { nickname: string; acce
  * shouldn't be kept longer than it's useful, so the teacher always sees the date and can change it.
  */
 function DeleteDate({ when, rule, onChange }: { when: string | null; rule: Info["retention"]; onChange: (when: number | null) => void }) {
+  const vocab = useVocab();
+  const school = vocab.theTeacher === "the teacher"; // the school flow keeps every word exactly as it was
   const [editing, setEditing] = useState(false);
   const day = when ? new Date(when) : null;
   const [pick, setPick] = useState(day ? day.toISOString().slice(0, 10) : "");
@@ -1113,12 +1206,12 @@ function DeleteDate({ when, rule, onChange }: { when: string | null; rule: Info[
       <span>
         {day ? (
           <>
-            This class and its students&apos; work will be deleted by itself on <span className="font-bold text-ink">{nice(day)}</span>.
+            This {vocab.class} and its {vocab.students}&apos; work will be deleted by itself on <span className="font-bold text-ink">{nice(day)}</span>.
           </>
         ) : rule === "after-a-year" ? (
-          "This class and its students' work are deleted a year after the class was last used (unless your school board sets a different time)."
+          `This ${vocab.class} and its ${vocab.students}' work are deleted a year after the ${vocab.class} was last used${school ? " (unless your school board sets a different time)" : ""}.`
         ) : (
-          "This class and its students' work are kept until you delete them."
+          `This ${vocab.class} and its ${vocab.students}' work are kept until you delete them.`
         )}
       </span>
       {editing ? (
@@ -1146,7 +1239,7 @@ function DeleteDate({ when, rule, onChange }: { when: string | null; rule: Info[
               setEditing(false);
             }}
           >
-            {rule === "after-a-year" ? "Use the school's rule" : "Keep until I delete it"}
+            {rule === "after-a-year" ? (school ? "Use the school's rule" : "Use the default rule") : "Keep until I delete it"}
           </Button>
         </span>
       ) : (

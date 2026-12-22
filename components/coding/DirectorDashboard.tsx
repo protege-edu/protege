@@ -109,16 +109,22 @@ export function DirectorDashboard({
               <Sheet key={d.id} tone="night" radius={22} seed={d.id} className="w-full" bodyClassName="p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <DojoName id={d.id} name={d.name} onRenamed={refresh} />
-                  {d.code && (
-                    <span className="inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2" style={{ borderColor: "rgba(224,122,98,0.35)", background: "rgba(224,122,98,0.12)" }}>
-                      <span className="text-[11px] font-semibold tracking-widest uppercase" style={{ color: "rgba(224,122,98,0.8)" }}>
-                        Dojo code
+                  <div className="flex items-center gap-3">
+                    {/* the SAME rich per-dojo dashboard a school teacher gets for a class, worded for coding centre */}
+                    <Link href={`/coding/dojo/${d.id}`} className="text-[13px] font-semibold underline-offset-4 transition-colors hover:underline" style={{ color: CORAL }}>
+                      Open dojo →
+                    </Link>
+                    {d.code && (
+                      <span className="inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2" style={{ borderColor: "rgba(224,122,98,0.35)", background: "rgba(224,122,98,0.12)" }}>
+                        <span className="text-[11px] font-semibold tracking-widest uppercase" style={{ color: "rgba(224,122,98,0.8)" }}>
+                          Dojo code
+                        </span>
+                        <span className="font-[family-name:var(--font-fraunces)] text-base tracking-wide tabular-nums" style={{ color: CORAL }}>
+                          {d.code}
+                        </span>
                       </span>
-                      <span className="font-[family-name:var(--font-fraunces)] text-base tracking-wide tabular-nums" style={{ color: CORAL }}>
-                        {d.code}
-                      </span>
-                    </span>
-                  )}
+                    )}
+                  </div>
                 </div>
 
                 {d.ninjas.length === 0 ? (

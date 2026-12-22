@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { Button, api } from "./kit";
+import { useVocab } from "./vocab";
 
 /**
  * Privacy and the class's data, at the bottom of the class page: exactly what Protégé keeps,
  * a spreadsheet of progress (nicknames only), and deleting the whole class.
  */
-export function ClassData({ classId, className, lessonId }: { classId: string; className: string; lessonId: string }) {
+export function ClassData({ classId, className, lessonId, homeHref = "/teacher" }: { classId: string; className: string; lessonId: string; homeHref?: string }) {
+  const vocab = useVocab();
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +18,7 @@ export function ClassData({ classId, className, lessonId }: { classId: string; c
   const remove = async () => {
     const res = await api(`/api/teacher/classes/${classId}`, { method: "DELETE" });
     if (!res.ok) return setError(res.error);
-    window.location.replace("/teacher");
+    window.location.replace(homeHref);
   };
 
   return (
@@ -25,8 +27,8 @@ export function ClassData({ classId, className, lessonId }: { classId: string; c
         Privacy and your data
       </h2>
       <p className="mt-2 max-w-[68ch] text-sm text-ink-dim">
-        For each student, Protégé keeps their nickname, their secret pictures (scrambled, like a password), what they said to Gloam and what Gloam said back, and which ideas they taught it. No real names,
-        emails or photos. Only you can see your class.
+        For each {vocab.student}, Protégé keeps their nickname, their secret pictures (scrambled, like a password), what they said to Gloam and what Gloam said back, and which ideas they taught it. No real names,
+        emails or photos. Only you can see your {vocab.class}.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {lessonId && (
@@ -39,17 +41,17 @@ export function ClassData({ classId, className, lessonId }: { classId: string; c
         )}
         {!confirming && (
           <Button variant="danger" onClick={() => setConfirming(true)}>
-            Delete this class
+            Delete this {vocab.class}
           </Button>
         )}
       </div>
       {confirming && (
         <div className="mt-4 max-w-[60ch] rounded-md border border-[#e3b9b9] bg-[#fbf1f1] p-4">
           <p className="text-sm text-ink">
-            This deletes <span className="font-bold">{className}</span>, every student in it, and everything they taught Gloam. It can&apos;t be undone. Download the spreadsheet first if you want to keep a record.
+            This deletes <span className="font-bold">{className}</span>, every {vocab.student} in it, and everything they taught Gloam. It can&apos;t be undone. Download the spreadsheet first if you want to keep a record.
           </p>
           <label htmlFor="confirm-delete" className="mt-3 block text-sm font-bold text-ink">
-            Type the class name to confirm
+            Type the {vocab.class} name to confirm
           </label>
           <input
             id="confirm-delete"
@@ -65,7 +67,7 @@ export function ClassData({ classId, className, lessonId }: { classId: string; c
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="danger" disabled={!matches} onClick={() => void remove()}>
-              Delete the class forever
+              Delete the {vocab.class} forever
             </Button>
             <Button
               variant="quiet"
