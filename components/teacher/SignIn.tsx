@@ -216,26 +216,63 @@ export function Field({
   type?: string;
   autoComplete?: string;
 }) {
+  const isPassword = type === "password";
+  const [show, setShow] = useState(false);
+  const inputType = isPassword ? (show ? "text" : "password") : type;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-bold text-ink">
         {label}
       </label>
-      <input
-        id={id}
-        type={type}
-        value={value}
-        autoComplete={autoComplete}
-        onChange={(e) => onChange(e.target.value)}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="min-h-12 rounded-md border border-line bg-panel px-3 text-md text-ink transition-colors focus:border-[var(--t-focus)] focus:outline-none"
-      />
+      <div className="relative">
+        <input
+          id={id}
+          type={inputType}
+          value={value}
+          autoComplete={autoComplete}
+          onChange={(e) => onChange(e.target.value)}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className={`min-h-12 w-full rounded-md border border-line bg-panel px-3 text-md text-ink transition-colors focus:border-[var(--t-focus)] focus:outline-none ${isPassword ? "pr-12" : ""}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShow((s) => !s)}
+            aria-label={show ? "Hide password" : "Show password"}
+            aria-pressed={show}
+            title={show ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-md text-ink-dim transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-focus)]"
+          >
+            {show ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+        )}
+      </div>
       {hint && (
         <p id={`${id}-hint`} className="text-xs text-ink-dim">
           {hint}
         </p>
       )}
     </div>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a3 3 0 0 0 4.2 4.2" />
+      <path d="M9.9 4.6A10.9 10.9 0 0 1 12 4.4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3.2 4.2" />
+      <path d="M6.1 6.1A18.5 18.5 0 0 0 2 11.4s3.5 7 10 7a10.9 10.9 0 0 0 3-.4" />
+    </svg>
   );
 }
 

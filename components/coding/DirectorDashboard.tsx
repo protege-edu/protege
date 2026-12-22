@@ -224,7 +224,8 @@ function DojoDeskHeader({ name, ninjas, dojos, active }: { name: string; ninjas:
     return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   });
   const lit = ninjas > 0;
-  const firstName = ((name ?? "").trim().split(/\s+/)[0] || "").replace(/[.,]+$/, "");
+  // the WHOLE name the director typed, exactly as entered (spaces, titles like "Mr. Test", anything) — just trimmed + length-capped
+  const shownName = (name ?? "").trim().replace(/\s+/g, " ").slice(0, 48);
 
   let pulse: string;
   if (dojos === 0) pulse = "Your desk is ready. Make a dojo, put its code on the laptops, and your first ninjas will arrive.";
@@ -238,7 +239,7 @@ function DojoDeskHeader({ name, ninjas, dojos, active }: { name: string; ninjas:
           <div className="min-w-0 flex-1">
             <h1 className="font-[family-name:var(--font-fraunces)] text-2xl leading-tight font-semibold tracking-tight text-ink sm:text-3xl">
               {greeting}
-              {firstName ? <>, {firstName}</> : ""}.
+              {shownName ? <>, {shownName}</> : ""}.
             </h1>
             <p className="mt-2 max-w-[54ch] text-md leading-relaxed text-ink-dim">{pulse}</p>
           </div>

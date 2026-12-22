@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/request";
 import { bad, requireTeacher } from "@/lib/teacher/api";
-import { currentTeacher, landingFor, signIn, signInAs, signUpDirector } from "@/lib/teacher/auth";
+import { currentTeacher, landingFor, recover, signIn, signInAs, signUpDirector } from "@/lib/teacher/auth";
 import { createDojo, renameDojo, setNinjaAI } from "@/lib/teacher/dojo";
 import { setReward } from "@/lib/teacher/rewards";
 import { newStaffCode } from "@/lib/teacher/schools";
@@ -32,6 +32,8 @@ const Body = z.discriminatedUnion("action", [
     dojoName: z.string().trim().max(60).optional(),
   }),
   z.object({ action: z.literal("signin"), email, password: z.string().min(1, "Type your password.").max(200) }),
+  // forgot your password: email + the recovery code shown at sign-up + a new password (just like the school flow)
+  z.object({ action: z.literal("recover"), email, code: z.string().trim().min(6, "Type your recovery code.").max(40), password }),
   z.object({ action: z.literal("new-dojo"), name: z.string().trim().min(1, "Give the dojo a name.").max(60) }),
   z.object({ action: z.literal("rename-dojo"), dojoId: z.string().min(1), name: z.string().trim().min(1, "Give the dojo a name.").max(60) }),
   z.object({ action: z.literal("new-sensei-code") }),
@@ -63,6 +65,14 @@ export async function POST(request: Request) {
     await signInAs(r.teacher.id, request);
     // role-based landing: a school teacher who signs in here is sent to the teacher dashboard, never shown dojos
     return Response.json({ director: r.teacher.kind === "centre" ? r.teacher : null, land: landingFor(r.teacher) });
+  }
+
+  if (b.action === "recover") {
+    // email + recovery code + a new password → signs them in + hands back a FRESH recovery code (each works once)
+    const r = await recover(b.email, b.code, b.password);
+    if (!r.ok) return bad(r.error, 401);
+    await signInAs(r.teacher.id, request);
+    return Response.json({ director: r.teacher.kind === "centre" ? r.teacher : null, recoveryCode: r.recoveryCode, land: landingFor(r.teacher) });
   }
 
   // everything below needs a signed-in director

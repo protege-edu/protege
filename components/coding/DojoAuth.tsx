@@ -22,7 +22,7 @@ const INK = "#d3ddd6";
 const DIM = "#9fb2a8";
 const CORAL = "#e07a62";
 
-type Mode = "signup" | "signin";
+type Mode = "signup" | "signin" | "recover";
 
 async function post<T>(body: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {
@@ -41,9 +41,16 @@ export function DojoAuth() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ dojoId: string; recoveryCode: string } | null>(null);
+  const [recovered, setRecovered] = useState<{ recoveryCode: string; land: string } | null>(null);
+
+  const swap = (m: Mode) => {
+    setError(null);
+    setMode(m);
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -56,6 +63,13 @@ export function DojoAuth() {
       setDone({ dojoId: r.data.dojoId, recoveryCode: r.data.recoveryCode });
       return;
     }
+    if (mode === "recover") {
+      const r = await post<{ recoveryCode: string; land: string }>({ action: "recover", email, code, password });
+      setBusy(false);
+      if (!r.ok) return setError(r.error);
+      setRecovered({ recoveryCode: r.data.recoveryCode, land: r.data.land || "/coding/dojo" });
+      return;
+    }
     const r = await post<{ land: string }>({ action: "signin", email, password });
     setBusy(false);
     if (!r.ok) return setError(r.error);
@@ -64,6 +78,7 @@ export function DojoAuth() {
   };
 
   if (done) return <FirstDojo recoveryCode={done.recoveryCode} onContinue={() => router.replace("/coding/dojo")} />;
+  if (recovered) return <NewRecoveryCode recoveryCode={recovered.recoveryCode} onContinue={() => router.replace(recovered.land)} />;
 
   return (
     <Scene>
@@ -80,6 +95,10 @@ export function DojoAuth() {
             <>
               set up your <span style={{ color: CORAL }}>dojo</span>.
             </>
+          ) : mode === "recover" ? (
+            <>
+              forgot your <span style={{ color: CORAL }}>password</span>?
+            </>
           ) : (
             <>
               welcome <span style={{ color: CORAL }}>back</span>.
@@ -89,7 +108,9 @@ export function DojoAuth() {
         <p className="mt-4 max-w-[48ch] text-[1.02rem] leading-relaxed" style={{ color: DIM }}>
           {mode === "signup"
             ? "One minute, free, no code to enter. You get a dojo and its join code right away — put it on the laptops and ninjas start checking in."
-            : "Sign in to see every ninja's belt and level."}
+            : mode === "recover"
+              ? "Use the recovery code you saved when you set up your dojo, and pick a new password."
+              : "Sign in to see every ninja's belt and level."}
         </p>
 
         <Sheet tone="night" radius={22} seed="dojo-auth" className="mt-8 w-full max-w-[460px]" bodyClassName="p-5 sm:p-7">
@@ -102,7 +123,16 @@ export function DojoAuth() {
                 </>
               )}
               <Field id="email" label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
-              <Field id="password" label="Password" type="password" hint={mode === "signup" ? "At least 8 characters." : undefined} value={password} onChange={setPassword} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+              {mode === "recover" && <Field id="code" label="Recovery code" placeholder="ABCD-EFGH-JKLM" hint="The code you saved when you set up your dojo." value={code} onChange={setCode} autoComplete="off" />}
+              <Field
+                id="password"
+                label={mode === "recover" ? "New password" : "Password"}
+                type="password"
+                hint={mode === "signin" ? undefined : "At least 8 characters."}
+                value={password}
+                onChange={setPassword}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              />
 
               {error && (
                 <p role="alert" className="text-sm font-semibold" style={{ color: "#ffb4b4" }}>
@@ -111,14 +141,21 @@ export function DojoAuth() {
               )}
 
               <InkButton type="submit" size="lg" disabled={busy} className="mt-1 w-full">
-                {busy ? "One moment…" : mode === "signup" ? "Set up my dojo" : "Sign in"}
+                {busy ? "One moment…" : mode === "signup" ? "Set up my dojo" : mode === "recover" ? "Set my new password" : "Sign in"}
               </InkButton>
             </motion.form>
           </AnimatePresence>
 
-          <button type="button" onClick={() => (setError(null), setMode(mode === "signup" ? "signin" : "signup"))} className="mt-5 text-sm font-semibold underline-offset-4 hover:underline" style={{ color: DIM }}>
-            {mode === "signup" ? "Already have a dojo? Sign in" : "New here? Set up your dojo"}
-          </button>
+          <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+            <button type="button" onClick={() => swap(mode === "signup" ? "signin" : "signup")} className="font-semibold underline-offset-4 hover:underline" style={{ color: DIM }}>
+              {mode === "signup" ? "Already have a dojo? Sign in" : "New here? Set up your dojo"}
+            </button>
+            {mode === "signin" && (
+              <button type="button" onClick={() => swap("recover")} className="font-semibold underline-offset-4 hover:underline" style={{ color: DIM }}>
+                Forgot your password?
+              </button>
+            )}
+          </div>
         </Sheet>
       </motion.section>
 
@@ -168,6 +205,47 @@ function FirstDojo({ recoveryCode, onContinue }: { recoveryCode: string; onConti
           </label>
           <InkButton size="lg" className="mt-4 w-full" disabled={!saved} onClick={onContinue}>
             See my dojo code
+          </InkButton>
+        </Sheet>
+      </motion.section>
+    </Scene>
+  );
+}
+
+/** After a successful recovery: the password is reset and they're signed in — save the FRESH recovery code, then → dashboard. */
+function NewRecoveryCode({ recoveryCode, onContinue }: { recoveryCode: string; onContinue: () => void }) {
+  const [saved, setSaved] = useState(false);
+  return (
+    <Scene>
+      <header className="flex items-center justify-between">
+        <Wordmark tone="dark" className="text-[1.5rem]" />
+        <span className="text-[13px] font-medium tracking-wide" style={{ color: DIM }}>
+          for coding centres
+        </span>
+      </header>
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }} className="mt-14 sm:mt-20 max-w-[460px]">
+        <h1 className="voice text-[2.1rem] leading-[1.08] sm:text-[2.6rem]" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800, ["--slant" as string]: -3, color: INK }}>
+          you&apos;re back <span style={{ color: CORAL }}>in</span>.
+        </h1>
+        <p className="mt-4 text-[1.02rem] leading-relaxed" style={{ color: DIM }}>
+          Your new password is set. Here&apos;s a fresh recovery code — the old one no longer works, so save this one somewhere safe.
+        </p>
+        <Sheet tone="night" radius={22} seed="new-recovery" className="mt-8 w-full" bodyClassName="p-5 sm:p-7">
+          <p className="text-sm font-semibold" style={{ color: INK }}>
+            New recovery code
+          </p>
+          <p className="mt-1 text-sm" style={{ color: DIM }}>
+            Shown only once. It gets you back in if you forget your password again.
+          </p>
+          <p className="mt-4 rounded-md border border-dashed px-4 py-4 text-center font-mono text-xl font-bold tracking-[0.12em] select-all" style={{ borderColor: "rgba(224,122,98,0.4)", color: CORAL }}>
+            {recoveryCode}
+          </p>
+          <label className="mt-5 flex min-h-11 cursor-pointer items-center gap-3 text-sm" style={{ color: INK }}>
+            <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="h-5 w-5" style={{ accentColor: CORAL }} />
+            I&apos;ve saved it somewhere safe
+          </label>
+          <InkButton size="lg" className="mt-4 w-full" disabled={!saved} onClick={onContinue}>
+            Go to my dojo
           </InkButton>
         </Sheet>
       </motion.section>

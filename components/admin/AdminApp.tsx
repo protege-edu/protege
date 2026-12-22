@@ -60,6 +60,7 @@ const Code = ({ children }: { children: React.ReactNode }) => <code className="r
 
 function Gate({ onIn }: { onIn: () => void }) {
   const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
@@ -86,14 +87,39 @@ function Gate({ onIn }: { onIn: () => void }) {
         </div>
         <div className="rounded-2xl border border-[#26332e] bg-[#0e1413] p-6 shadow-2xl">
           <label className="block text-xs font-bold uppercase tracking-wide text-[#7d8d84]">Admin password</label>
-          <input
-            type="password"
-            value={pw}
-            autoFocus
-            onChange={(e) => setPw(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submit()}
-            className="mt-2 w-full rounded-lg border border-[#2a3832] bg-[#070a09] px-3 py-2.5 text-[#e8efe9] outline-none focus:border-[#d6ee8a]"
-          />
+          <div className="relative mt-2">
+            <input
+              type={show ? "text" : "password"}
+              value={pw}
+              autoFocus
+              onChange={(e) => setPw(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+              className="w-full rounded-lg border border-[#2a3832] bg-[#070a09] px-3 py-2.5 pr-11 text-[#e8efe9] outline-none focus:border-[#d6ee8a]"
+            />
+            <button
+              type="button"
+              onClick={() => setShow((s) => !s)}
+              aria-label={show ? "Hide password" : "Show password"}
+              aria-pressed={show}
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center text-[#7d8d84] transition-colors hover:text-[#e8efe9]"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {show ? (
+                  <>
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 10.6a3 3 0 0 0 4.2 4.2" />
+                    <path d="M9.9 4.6A10.9 10.9 0 0 1 12 4.4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3.2 4.2" />
+                    <path d="M6.1 6.1A18.5 18.5 0 0 0 2 11.4s3.5 7 10 7a10.9 10.9 0 0 0 3-.4" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                )}
+              </svg>
+            </button>
+          </div>
           {err && <p className="mt-2 text-sm text-[#e58f8f]">{err}</p>}
           <button onClick={submit} disabled={busy || !pw} className="mt-4 w-full rounded-lg bg-[#d6ee8a] py-2.5 font-bold text-[#0a1005] transition hover:brightness-105 disabled:opacity-40">
             {busy ? "…" : "Enter"}
