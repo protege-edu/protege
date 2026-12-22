@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { mayTeach } from "@/lib/ai/allowance";
 import { liveAIAllowedForStyle } from "@/lib/policy/ai-age";
+import { ninjaLiveAIAllowed } from "@/lib/policy/ninja-ai";
 import { localTurn } from "@/lib/companion/local-turn";
 import { seedFrom } from "@/lib/companion/read";
 import { voice } from "@/lib/ai/companion";
@@ -82,7 +83,13 @@ export async function POST(request: Request) {
   // schools is limited to ~13+. These classes run the PRE-GENERATED engine (lib/companion/local-turn.ts): the
   // teacher generated + approved every concept, belief and line offline; the turn is judged + spoken by plain code,
   // so NOTHING goes to Claude. No AI allowance is spent (there's no AI cost), so a young kid can keep playing.
-  if (!liveAIAllowedForStyle(lesson.ageStyle)) {
+  // CODING-CENTRE (default-safe): a signed-in centre NINJA reaches live Gloam only with recorded consent; without
+  // it (the default) they get the scripted engine. Guests/practice + school students fall through to the age-style
+  // gate above, unchanged. (lib/policy/ninja-ai.ts — closes the gap where a senior-style coding lesson would hand
+  // an under-13 ninja live AI regardless of age/consent. See CODING-CENTRE.md BUILD 1.)
+  const ninjaGate = await ninjaLiveAIAllowed(session.studentId, session.classId);
+  const liveAllowed = ninjaGate === null ? liveAIAllowedForStyle(lesson.ageStyle) : ninjaGate;
+  if (!liveAllowed) {
     const history = session.messages.flatMap((m) => (m.from === "student" || m.from === "gloam" ? [{ from: m.from, text: m.text, about: m.about }] : []));
     const out = await localTurn({ lesson, understanding: session.understanding, history, message: parsed.data.message, pasted: parsed.data.pasted, seed: seedFrom(session.id, session.messages.length) });
     const saved = await recordTurn({
