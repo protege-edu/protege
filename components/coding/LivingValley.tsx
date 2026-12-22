@@ -154,6 +154,16 @@ export function LivingValley({ preset = "coding", className = "", fireflies = 10
         />
       ))}
 
+      {/* a faint star field twinkling in the upper night sky (deterministic positions, opacity-only keyframe) */}
+      {!calm &&
+        tier !== "low" &&
+        Array.from({ length: tier === "high" ? 16 : 9 }).map((_, i) => {
+          const x = (i * 61 + 7) % 97;
+          const y = 2 + ((i * 37) % 30);
+          const s = 1 + (i % 3) * 0.6;
+          return <span key={`star${i}`} className="pointer-events-none absolute rounded-full" style={{ left: `${x}%`, top: `${y}%`, width: s, height: s, background: "#eaf2ff", opacity: 0.5, animation: `lv-twinkle ${3 + (i % 4)}s ease-in-out ${i * 0.4}s infinite` }} />;
+        })}
+
       {/* god-ray light shafts — soft angled beams that breathe (opacity only). High tier only. */}
       {!calm &&
         godRays &&
@@ -193,7 +203,7 @@ export function LivingValley({ preset = "coding", className = "", fireflies = 10
       {Array.from({ length: flyN }).map((_, i) => (
         <span key={`ff${i}`} className="pointer-events-none absolute rounded-full" style={{ left: `${6 + ((i * 37) % 88)}%`, top: `${44 + ((i * 23) % 42)}%`, width: 3, height: 3, background: P.ff, filter: "blur(0.5px)", animation: `lv-fly ${6 + (i % 5)}s ease-in-out ${i * 0.5}s infinite` }} />
       ))}
-      <style>{`@keyframes lv-fly{0%,100%{transform:translate3d(0,0,0);opacity:.15}50%{transform:translate3d(8px,-22px,0);opacity:.85}}@keyframes lv-mote{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:.6}85%{opacity:.6}100%{transform:translate3d(-40px,-60px,0);opacity:0}}`}</style>
+      <style>{`@keyframes lv-fly{0%,100%{transform:translate3d(0,0,0);opacity:.15}50%{transform:translate3d(8px,-22px,0);opacity:.85}}@keyframes lv-mote{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:.6}85%{opacity:.6}100%{transform:translate3d(-40px,-60px,0);opacity:0}}@keyframes lv-twinkle{0%,100%{opacity:.25}50%{opacity:.85}}`}</style>
     </div>
   );
 }
