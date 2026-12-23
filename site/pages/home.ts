@@ -161,6 +161,7 @@ ${bar}
         <div class="d-steps">
           ${t.desk.steps.map((st, i) => `<div class="d-beat${i === 0 ? " is-on" : ""}" data-step="${i}"><h3>${st.h}</h3><p>${st.p}</p></div>`).join("\n          ")}
         </div>
+        <p class="desk-note">${t.desk.note}</p>
       </div>
       <div class="laptop">
         <img class="peeker" src="${up}img/gloam-curious.webp" alt="" width="220" height="276" loading="lazy">

@@ -83,6 +83,7 @@ const en = {
     student: "Student",
     levels: { steady: "explained well", flicker: "getting there", smolder: "just started", unlit: "not yet" },
     thinks: "<b>What the class thinks:</b> 9 students said Earth is closer to the sun in summer.",
+    note: "The screen shown is a simplified preview, not the app's exact design.",
   },
   worlds: {
     title: "One idea, every grade.",
@@ -234,6 +235,7 @@ const fr: SiteCopy = {
     student: "Élève",
     levels: { steady: "bien expliquée", flicker: "presque", smolder: "à peine commencée", unlit: "pas encore" },
     thinks: "<b>Ce que pense la classe :</b> 9 élèves ont dit que la Terre est plus près du soleil en été.",
+    note: "L'écran montré est un aperçu simplifié, pas le design exact de l'application.",
   },
   worlds: {
     title: "Une idée, toutes les années.",

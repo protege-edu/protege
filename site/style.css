@@ -1151,6 +1151,14 @@ html:not(.js) .say-static {
 .d-steps {
   display: grid;
 }
+.desk-note {
+  margin: min(22px, 2.8vh) 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: currentColor;
+  opacity: 0.55;
+  max-width: 46ch;
+}
 .d-beat {
   grid-area: 1 / 1;
   opacity: 0;
