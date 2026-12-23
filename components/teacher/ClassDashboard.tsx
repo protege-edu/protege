@@ -1031,7 +1031,9 @@ function ClassLessons({
         <h2 id="class-lessons" className="font-[family-name:var(--font-fraunces)] text-xl font-semibold text-ink">
           Lessons
         </h2>
-        <p className="text-sm text-ink-dim">{vocab.Students} see these in this order and can play any of them.</p>
+        <p className="text-sm text-ink-dim">
+          {readOnly ? `Built in — nothing to add or set up. ${vocab.Students} can play any of them, in belt order.` : `${vocab.Students} see these in this order and can play any of them.`}
+        </p>
       </div>
       {info.lessons.length === 0 ? (
         <p className="mt-3 rounded-md border border-dashed border-line px-4 py-4 text-sm text-ink">

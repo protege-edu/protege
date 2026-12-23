@@ -13,7 +13,7 @@ import { getUnit } from "@/lib/teacher/units";
 import { classBossForTeacher, endClassBoss, startClassBoss } from "@/lib/student/class-boss";
 import { acknowledgeAlert, openAlerts } from "@/lib/teacher/alerts";
 import { canSee, getApprovedLesson, getLessonRow } from "@/lib/teacher/lessons";
-import { CODING_LESSONS } from "@/lib/lesson";
+import { BUILT_IN, CODING_LESSONS } from "@/lib/lesson";
 
 /** The live dashboard for one class and one lesson: ?lesson=<id> (no lesson: just the class) */
 export async function GET(request: Request, ctx: RouteContext<"/api/teacher/classes/[id]">) {
@@ -40,8 +40,12 @@ export async function GET(request: Request, ctx: RouteContext<"/api/teacher/clas
     // overdue: how many students are past each lesson's deadline without finishing (quiet, never an alarm)
     return Response.json({ class: cls, lessons, roster, google: googleEnabled(), join: joinPlaces(request), retention: retentionRule(), alerts: await openAlerts(id), overdue: await overdueCounts(id) });
   }
+  // a built-in lesson (a dojo's belt curriculum) isn't a DB row, so getLessonRow is null for it — resolve it via
+  // getApprovedLesson (which knows BUILT_IN) so the per-lesson progress board actually loads for a dojo, instead of
+  // showing "Pick an approved lesson". A drafted lesson still needs the teacher's own approved row.
   const row = await getLessonRow(lessonId);
-  const lesson = row && canSee(row, me.id) ? await getApprovedLesson(lessonId) : null;
+  const mayView = lessonId in BUILT_IN || (row !== null && canSee(row, me.id));
+  const lesson = mayView ? await getApprovedLesson(lessonId) : null;
   if (!lesson) return bad("Pick an approved lesson to see the dashboard.", 404);
   return Response.json({
     line: queueStats(),
