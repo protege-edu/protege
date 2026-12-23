@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { keepsakeSvg } from "@/lib/keepsake/art";
 import type { AgeStyle } from "@/lib/age-styles";
@@ -156,6 +156,17 @@ export function ChapterCard({ style, chapter, total, beat, episode }: { style: A
 /** Gloam's lantern grew: everything this student has taught, across lessons, made it brighter */
 export function LevelUpCard({ style, level, line, onDone }: { style: AgeStyle; level: number | null; line: string; onDone: () => void }) {
   const calm = useCalmMotion();
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
+  // ONE dismiss timer per level-up, cleaned up on unmount/change — not re-armed on every animation-settle (which
+  // could yank the pride card away early). ~4.7s so the student reads it (the enter spring is ~0.5s).
+  useEffect(() => {
+    if (level === null) return;
+    const t = setTimeout(() => onDoneRef.current(), calm ? 2600 : 4700);
+    return () => clearTimeout(t);
+  }, [level, calm]);
   return (
     <AnimatePresence onExitComplete={() => undefined}>
       {level !== null && (
@@ -168,7 +179,6 @@ export function LevelUpCard({ style, level, line, onDone }: { style: AgeStyle; l
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={calm ? undefined : { opacity: 0, y: -10 }}
           transition={{ type: "spring", stiffness: 220, damping: 20 }}
-          onAnimationComplete={() => setTimeout(onDone, 4200)}
         >
           <Sheet seed="level-up" className="px-5 py-4 text-center">
             <p className="text-xs font-bold text-[var(--color-lantern)]">{style.copy.levelUpTitle}</p>
