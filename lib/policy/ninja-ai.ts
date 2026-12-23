@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { classes, students, teachers } from "@/lib/db/schema";
+import { liveAIAllowedForGrade } from "./ai-age";
 
 /**
  * COMPLIANCE GATE for a CODING-CENTRE ninja — default-safe (coding-centre — see CODING-CENTRE.md "BUILD 1",
@@ -23,13 +24,16 @@ import { classes, students, teachers } from "@/lib/db/schema";
 export async function ninjaLiveAIAllowed(studentId: string, classId: string | null): Promise<boolean | null> {
   if (!classId) return null; // practice/guest with no class → normal gate
   const row = await db
-    .select({ kind: teachers.kind, access: students.access })
+    .select({ kind: teachers.kind, access: students.access, grade: classes.grade })
     .from(students)
     .innerJoin(classes, eq(students.classId, classes.id))
     .innerJoin(teachers, eq(classes.teacherId, teachers.id))
     .where(eq(students.id, studentId))
     .get();
   if (!row || row.kind !== "centre") return null; // not a centre ninja → use the normal age-style gate, unchanged
+  // the AGE FLOOR beats consent: a ninja under the 13+ line NEVER reaches a live model, even if a sensei toggles
+  // consent — this makes the code match the family-note promise ("the littlest ninjas are always the prepared Gloam").
+  if (!liveAIAllowedForGrade(row.grade)) return false;
   const access = row.access as { aiConsent?: boolean } | null;
   return access?.aiConsent === true; // default-safe: scripted Gloam unless consent is explicitly recorded
 }

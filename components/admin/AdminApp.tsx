@@ -208,7 +208,7 @@ function Dashboard({ data, onRefresh }: { data: AdminStats; onRefresh: () => voi
         {/* teachers + top students */}
         <section className="mt-5 grid gap-4 lg:grid-cols-2">
           <Panel title="Teachers" hint="newest signups first">
-            <Table head={["Name", "School", "Classes", "Students", "Joined"]} rows={data.teachers.map((t) => [<span key="n">{t.name}{t.owner ? " 👑" : ""}<br /><span className="text-xs text-[#7d8d84]">{t.email}</span></span>, t.school, t.classes, t.students, when(t.joinedAt)])} />
+            <Table head={["Name", "School", "Classes", "Students", "Joined"]} rows={data.teachers.map((t) => [<span key="n">{t.name}{t.owner ? <span className="ml-1 text-xs font-bold text-[#d6ee8a]">(owner)</span> : null}<br /><span className="text-xs text-[#7d8d84]">{t.email}</span></span>, t.school, t.classes, t.students, when(t.joinedAt)])} />
           </Panel>
           <Panel title="Every student" hint="all of them, most active first · minutes + days = the engagement read">
             <Table
@@ -234,7 +234,7 @@ function Dashboard({ data, onRefresh }: { data: AdminStats; onRefresh: () => voi
             <ul className="divide-y divide-[#1a2420]">
               {data.recent.map((r, i) => (
                 <li key={i} className="flex items-center gap-3 py-2 text-sm">
-                  <span className="text-base">{r.kind === "teacher" ? "🧑‍🏫" : r.kind === "finish" ? "✨" : "🙋"}</span>
+                  <span className="w-16 shrink-0 text-xs font-bold uppercase tracking-wide text-[#7d8d84]">{r.kind === "teacher" ? "teacher" : r.kind === "finish" ? "finished" : "student"}</span>
                   <span className="flex-1 text-[#cdd9d1]">{r.text}</span>
                   <span className="shrink-0 text-xs text-[#7d8d84]">{when(r.at)}</span>
                 </li>
