@@ -54,11 +54,11 @@ export function BeltPath({ lessons }: { lessons: { id: string; title: string }[]
         </motion.section>
 
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} className="mt-12 space-y-5">
-          {BELTS.map((belt) => (
+          {BELTS.map((belt, i) => (
             <Sheet key={belt.name} tone="night" radius={22} seed={belt.name} className="w-full" bodyClassName="p-5 sm:p-7">
               <div className="flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={belt.icon} alt="" aria-hidden="true" className="h-16 w-auto shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]" />
+                <img src={belt.icon} alt="" aria-hidden="true" style={{ animationDelay: `${i * 0.4}s`, willChange: "transform" }} className="belt-float h-16 w-auto shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]" />
                 <div>
                   <h2 className="font-[family-name:var(--font-fraunces)] text-xl font-semibold" style={{ color: INK }}>
                     {belt.name}

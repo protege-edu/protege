@@ -339,6 +339,16 @@ h2,
   .candle-flame, .candle-glow { animation: none; }
 }
 
+/* a gentle idle float for the painted belt heads, so they're alive on the living belt page (transform-only) */
+@keyframes belt-float {
+  0%, 100% { transform: translateY(0) rotate(-1.1deg); }
+  50% { transform: translateY(-5px) rotate(1.1deg); }
+}
+.belt-float { animation: belt-float 4.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .belt-float { animation: none; }
+}
+
 /* A slow drift for fog layers. Cheap: transform only. */
 @keyframes drift {
   from {
