@@ -53,8 +53,9 @@ export function ClassTrail({ concepts, students, student = "student" }: { concep
               {/* the shrine: a stone with this idea's candle; brighter the more students lit it */}
               {count > 0 && <circle cx={x} cy={y - 24} r={10 + Math.min(14, count * 2)} fill="var(--color-lantern)" opacity={0.18} />}
               <path d={`M${x - 15} ${y + 8} Q ${x - 16} ${y - 10} ${x - 9} ${y - 14} L ${x + 9} ${y - 14} Q ${x + 16} ${y - 10} ${x + 15} ${y + 8} Z`} fill="#6f8279" />
-              <rect x={x - 3.5} y={y - 30} width={7} height={16} rx={2} fill={count ? "#f3e5c7" : "#cfd6cf"} stroke="#8d9a93" strokeWidth={0.8} />
-              {count > 0 && <path d={`M${x} ${y - 44} C ${x + 5} ${y - 37}, ${x + 4.5} ${y - 32}, ${x} ${y - 31} C ${x - 4.5} ${y - 32}, ${x - 5} ${y - 37}, ${x} ${y - 44} Z`} fill="var(--color-lantern)" />}
+              {/* the GPU-painted wax candle on the shrine; its painted flame flickers (layer trick, transform-only) */}
+              <image href="/art/fx/candle-body.webp" x={x - 5} y={y - 31} width={10} height={17} preserveAspectRatio="xMidYMax meet" style={count ? undefined : { filter: "grayscale(0.7) brightness(0.92)", opacity: 0.8 }} />
+              {count > 0 && <image href="/art/fx/flame.webp" x={x - 4} y={y - 47} width={8} height={16} preserveAspectRatio="xMidYMax meet" className="candle-flame" style={{ transformBox: "fill-box", transformOrigin: "center bottom" }} />}
               {/* the idea's name, confined to its own column (HTML wraps) so it never collides with a neighbour */}
               <foreignObject x={Math.max(2, Math.min(W - labelW - 2, x - labelW / 2))} y={y + 14} width={labelW} height={H - (y + 14) - 2} style={{ overflow: "visible" }}>
                 <div className="text-center leading-[1.15]">
