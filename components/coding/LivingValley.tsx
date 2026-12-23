@@ -190,6 +190,15 @@ export function LivingValley({ preset = "coding", className = "", fireflies = 10
         />
       ))}
 
+      {/* baked VOLUMETRIC fog — a seamless tileable wisp texture (art/fog_texture.py) drifting as a composited
+          transform (loops exactly one tile, so no seam). Richer than gradients; gated above the low tier. */}
+      {!calm && tier !== "low" && (
+        <>
+          <div className="pointer-events-none absolute inset-x-[-50%] bottom-[6%] h-[48%] w-[200%]" style={{ backgroundImage: "url(/art/fx/fog.webp)", backgroundRepeat: "repeat-x", backgroundSize: "1024px 100%", opacity: 0.4, animation: "lv-fogdrift 60s linear infinite", willChange: "transform" }} />
+          <div className="pointer-events-none absolute inset-x-[-50%] bottom-[16%] h-[36%] w-[200%]" style={{ backgroundImage: "url(/art/fx/fog.webp)", backgroundRepeat: "repeat-x", backgroundSize: "1536px 100%", opacity: 0.26, animation: "lv-fogdrift2 96s linear infinite", willChange: "transform" }} />
+        </>
+      )}
+
       {/* the depth fade, as a static (composited-once) gradient instead of a per-frame mask */}
       <div className="absolute inset-0" style={{ background: "linear-gradient(to top, transparent 0%, transparent 46%, rgba(11,19,16,0.55) 86%, #0b1310 100%)" }} />
       {/* warm/cool breath low on the horizon */}
@@ -203,7 +212,7 @@ export function LivingValley({ preset = "coding", className = "", fireflies = 10
       {Array.from({ length: flyN }).map((_, i) => (
         <span key={`ff${i}`} className="pointer-events-none absolute rounded-full" style={{ left: `${6 + ((i * 37) % 88)}%`, top: `${44 + ((i * 23) % 42)}%`, width: 3, height: 3, background: P.ff, filter: "blur(0.5px)", animation: `lv-fly ${6 + (i % 5)}s ease-in-out ${i * 0.5}s infinite` }} />
       ))}
-      <style>{`@keyframes lv-fly{0%,100%{transform:translate3d(0,0,0);opacity:.15}50%{transform:translate3d(8px,-22px,0);opacity:.85}}@keyframes lv-mote{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:.6}85%{opacity:.6}100%{transform:translate3d(-40px,-60px,0);opacity:0}}@keyframes lv-twinkle{0%,100%{opacity:.25}50%{opacity:.85}}`}</style>
+      <style>{`@keyframes lv-fly{0%,100%{transform:translate3d(0,0,0);opacity:.15}50%{transform:translate3d(8px,-22px,0);opacity:.85}}@keyframes lv-mote{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:.6}85%{opacity:.6}100%{transform:translate3d(-40px,-60px,0);opacity:0}}@keyframes lv-twinkle{0%,100%{opacity:.25}50%{opacity:.85}}@keyframes lv-fogdrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-1024px,0,0)}}@keyframes lv-fogdrift2{from{transform:translate3d(0,0,0)}to{transform:translate3d(1536px,0,0)}}`}</style>
     </div>
   );
 }
