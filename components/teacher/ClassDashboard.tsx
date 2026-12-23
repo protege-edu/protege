@@ -230,6 +230,9 @@ export function ClassDashboard(config: DashboardConfig = {}) {
   const [info, setInfo] = useState<Info | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // last-good snapshots: a transient REFRESH failure keeps the live view instead of flashing a red banner over it
+  const infoRef = useRef<Info | null>(null);
+  const dataRef = useRef<Data | null>(null);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [open, setOpen] = useState<Data["students"][number] | null>(null);
   const [showCode, setShowCode] = useState(false);
@@ -242,7 +245,11 @@ export function ClassDashboard(config: DashboardConfig = {}) {
 
   const loadInfo = useCallback(async () => {
     const res = await api<Info>(`/api/teacher/classes/${id}`);
-    if (!res.ok) return setError(res.error);
+    if (!res.ok) {
+      if (!infoRef.current) setError(res.error); // a refresh blip keeps the last-good roster + settings
+      return;
+    }
+    infoRef.current = res.data;
     setInfo(res.data);
     // no lesson picked yet (or it was taken away): open the one this class was given most recently
     const pickNew = !lessonId || !res.data.lessons.some((l) => l.id === lessonId);
@@ -254,11 +261,20 @@ export function ClassDashboard(config: DashboardConfig = {}) {
   const load = useCallback(async () => {
     if (!lessonId) return;
     const res = await api<Data>(`/api/teacher/classes/${id}?lesson=${encodeURIComponent(lessonId)}`);
-    if (!res.ok) return setError(res.error);
+    if (!res.ok) {
+      if (!dataRef.current) setError(res.error); // a refresh blip keeps the last-good board instead of a red banner
+      return;
+    }
+    dataRef.current = res.data;
     setError(null);
     setData(res.data);
     setUpdated(new Date());
   }, [id, lessonId]);
+
+  // a new lesson starts fresh: a failed FIRST load of it should surface, not keep the previous lesson's board
+  useEffect(() => {
+    dataRef.current = null;
+  }, [lessonId]);
 
   useEffect(() => {
     void Promise.resolve().then(load);
