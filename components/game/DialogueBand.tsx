@@ -183,7 +183,10 @@ export function DialogueBand({
   const autoRead = access.readAloud === "auto" && lastGloam?.kind === "gloam" && lastGloam.fresh ? lastGloam : null;
   useEffect(() => {
     if (autoRead) readAloud(autoRead.text, style);
-  }, [autoRead, style]);
+    // re-read ONLY when a new line appears (its id), not on every re-render or `style` object-identity change —
+    // which was restarting the voice mid-sentence for kids who rely on read-aloud.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRead?.id]);
 
   // Grow with the text, up to about 4 lines
   useEffect(() => {
