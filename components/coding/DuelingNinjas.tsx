@@ -119,7 +119,7 @@ export function DuelingNinjas() {
             draggable: false,
             style: { transform: `scale(${(1.02 + L.depth * 0.02).toFixed(3)})`, willChange: calm ? undefined : "transform" } as React.CSSProperties,
           };
-          // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+          // eslint-disable-next-line @next/next/no-img-element
           return i === 0 ? <img key={L.src} {...common} alt="" className="block h-auto w-full select-none" /> : <img key={L.src} {...common} alt="" className="absolute inset-0 h-full w-full select-none object-cover" />;
         })}
 
