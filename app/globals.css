@@ -321,6 +321,24 @@ h2,
   letter-spacing: 0;
 }
 
+/* The understanding candle's flame (painted flame overlaid on the painted wax, animated with transforms only —
+   the layer trick, never an SVG). A quick lively flicker + a slow warm glow pulse. Still under reduced motion. */
+@keyframes candle-flicker {
+  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.92; }
+  25% { transform: scaleY(1.09) scaleX(0.95); opacity: 1; }
+  50% { transform: scaleY(0.93) scaleX(1.04); opacity: 0.84; }
+  75% { transform: scaleY(1.05) scaleX(0.98); opacity: 0.97; }
+}
+@keyframes candle-glow {
+  0%, 100% { opacity: 0.45; transform: translateX(-50%) scale(1); }
+  50% { opacity: 0.8; transform: translateX(-50%) scale(1.14); }
+}
+.candle-flame { transform-origin: bottom center; animation: candle-flicker 0.42s ease-in-out infinite; }
+.candle-glow { animation: candle-glow 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .candle-flame, .candle-glow { animation: none; }
+}
+
 /* A slow drift for fog layers. Cheap: transform only. */
 @keyframes drift {
   from {

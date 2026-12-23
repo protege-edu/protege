@@ -128,27 +128,36 @@ export const useTeacher = () => useContext(TeacherContext);
 /* ---------------- candle mark (dashboard) ---------------- */
 
 const LEVEL_WORDS = ["not lit", "a spark", "flickering", "lit"];
+// how big the painted flame is at each understanding level (none when unlit, up to full when it's "lit")
+const FLAME_AT = [0, 0.42, 0.72, 1];
 
-/** A small drawn candle: the same four states students see, so teachers read progress the same way */
+/**
+ * The understanding candle: a GPU-painted wax candle (candle-body.webp) with a GPU-painted flame (flame.webp)
+ * overlaid and animated with the layer trick — the flame flickers via transforms/opacity (never an SVG), sized by
+ * level, over a soft warm glow. Unlit until taught (dim + grey). The same four states students see.
+ */
 export function CandleMark({ level, stuck = false, size = 28 }: { level: number; stuck?: boolean; size?: number }) {
-  const flame = [0, 0, 0.6, 1][level] ?? 0;
+  const lit = level > 0;
+  const flame = FLAME_AT[level] ?? 0;
+  const w = Math.round(size * 0.64);
   return (
-    <svg viewBox="0 0 24 40" width={size * 0.6} height={size} role="img" aria-label={`${LEVEL_WORDS[level] ?? "not lit"}${stuck ? ", stuck" : ""}`}>
-      {level === 3 && <circle cx="12" cy="12" r="11" fill="#f4b740" opacity="0.25" />}
-      <rect x="7" y="18" width="10" height="20" rx="2" fill={level > 0 ? "#efe4c8" : "#c9d0c4"} stroke={level > 0 ? "#c9b98f" : "#aab3a5"} />
-      <line x1="12" y1="18" x2="12" y2="14.5" stroke="#3a3a3a" strokeWidth="1.4" strokeLinecap="round" />
-      {level === 1 && <circle cx="12" cy="14" r="1.8" fill="#c8682a" />}
+    <span className="relative inline-block align-middle" style={{ width: w, height: size }} role="img" aria-label={`${LEVEL_WORDS[level] ?? "not lit"}${stuck ? ", stuck" : ""}`}>
+      {/* the painted wax candle; dim + grey until the idea has been taught */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/art/fx/candle-body.webp" alt="" draggable={false} className="absolute bottom-0 left-1/2 h-[64%] w-auto -translate-x-1/2 select-none" style={{ filter: lit ? "none" : "grayscale(0.75) brightness(0.92)", opacity: lit ? 1 : 0.8 }} />
       {flame > 0 && (
-        <path
-          transform={`translate(12 15) scale(${flame}) translate(-12 -15)`}
-          d="M12 3 C 16 8 16.5 11 15.2 13.6 C 14.3 15.4 9.7 15.4 8.8 13.6 C 7.5 11 8 8 12 3 Z"
-          fill="#f4b740"
-          stroke="#d08a1c"
-          strokeWidth="0.6"
-        />
+        <>
+          {/* warm glow behind the flame */}
+          <span aria-hidden className="candle-glow absolute left-1/2 rounded-full" style={{ bottom: "48%", width: w * 1.5 * flame, height: w * 1.5 * flame, transform: "translateX(-50%)", background: "radial-gradient(circle, rgba(244,183,64,0.55), transparent 68%)" }} />
+          {/* the painted flame, sized by level, flickering from its base (transform-origin bottom) */}
+          <span aria-hidden className="absolute left-1/2" style={{ bottom: "60%", height: "48%", transform: `translateX(-50%) scale(${flame})`, transformOrigin: "bottom center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/art/fx/flame.webp" alt="" draggable={false} className="candle-flame block h-full w-auto select-none" />
+          </span>
+        </>
       )}
-      {stuck && <circle cx="20" cy="36" r="3.4" fill="#c8682a" stroke="#f1f4ee" strokeWidth="1.2" />}
-    </svg>
+      {stuck && <span aria-hidden className="absolute bottom-0 right-0 rounded-full" style={{ width: Math.round(size * 0.28), height: Math.round(size * 0.28), background: "#e07a62", border: "1.5px solid #f1f4ee" }} />}
+    </span>
   );
 }
 
