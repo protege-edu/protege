@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { beltForLesson } from "@/lib/coding/belts";
 import { useCalmMotion } from "@/lib/useCalmMotion";
-import { chime, levelUp } from "@/lib/sound";
+import { swish } from "@/lib/sound";
 import { CodingSky } from "./CodingSky";
 import { Wordmark } from "@/components/ui/Logo";
 import { InkButton } from "@/components/ui/InkButton";
@@ -87,15 +87,16 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
       router.push(target);
       return;
     }
-    // a quick, classy celebration before Gloam opens — a warm light bloom + a soft chime (restrained, not cartoon)
+    // a NEUTRAL transition before Gloam opens — a soft light bloom + a quiet swish, NOT a celebration. The real
+    // "you earned it" (RewardBurst + level-up) is reserved for genuinely finishing the teach, so a tap-and-skip
+    // never fakes the reward.
     setCelebrating(true);
     try {
-      levelUp();
-      chime();
+      swish();
     } catch {
       /* audio is best-effort; never block the check-in */
     }
-    setTimeout(() => router.push(target), 820);
+    setTimeout(() => router.push(target), 680);
   };
 
   return (
