@@ -2,14 +2,19 @@ import "server-only";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { safetyAlerts, students } from "@/lib/db/schema";
+import { openField, sealField } from "@/lib/auth/crypto";
 
 /**
  * A student's message tripped the safety check (danger, abuse, bullying, or self/other harm). Record it so the
  * teacher is told right away. Never throws — a failure here must not stop the student from getting Gloam's reply.
+ *
+ * The verbatim words are the most sensitive text in the product (a child in possible danger), so they're ENCRYPTED
+ * AT REST (sealField, AES-256-GCM, same as the memory moat) — a stolen DB without APP_SECRET can't read them.
  */
 async function record(classId: string, studentId: string, sessionId: string | null, message: string, kind: "concern" | "unkind") {
   try {
-    await db.insert(safetyAlerts).values({ classId, studentId, sessionId, kind, message: message.slice(0, 1000), createdAt: new Date() }).run();
+    const sealed = await sealField(message.slice(0, 1000));
+    await db.insert(safetyAlerts).values({ classId, studentId, sessionId, kind, message: sealed, createdAt: new Date() }).run();
   } catch {
     // logging must never break the turn
   }
@@ -37,7 +42,8 @@ export async function openAlerts(classId: string): Promise<SafetyAlert[]> {
     .where(and(eq(safetyAlerts.classId, classId), isNull(safetyAlerts.acknowledgedAt)))
     .orderBy(desc(safetyAlerts.id))
     .all();
-  return rows.map((r) => ({ id: r.id, kind: r.kind, nickname: r.nickname, message: r.message, at: r.at.toISOString() }));
+  // decrypt the sealed words; fall back to the raw value for any pre-encryption (legacy plaintext) row
+  return Promise.all(rows.map(async (r) => ({ id: r.id, kind: r.kind, nickname: r.nickname, message: (await openField(r.message)) ?? r.message, at: r.at.toISOString() })));
 }
 
 /** A teacher marks an alert seen (it stays in the data for the record, just off the "needs attention" list) */

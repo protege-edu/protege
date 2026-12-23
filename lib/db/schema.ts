@@ -304,7 +304,8 @@ export const safetyAlerts = sqliteTable("safety_alerts", {
   sessionId: text("session_id").references(() => teachSessions.id),
   /** "concern" = possible danger (urgent), "unkind" = mean about a classmate (low priority) */
   kind: text("kind", { enum: ["concern", "unkind"] }).notNull().default("concern"),
-  /** what the student wrote (so the teacher sees exactly what happened) */
+  /** what the student wrote (so the teacher sees exactly what happened) — ENCRYPTED AT REST (AES-256-GCM, sealField);
+   *  this is the most sensitive text in the product, so a stolen DB without APP_SECRET can't read it. See lib/teacher/alerts.ts */
   message: text("message").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   /** when a teacher marked it seen (null: still needs attention) */
