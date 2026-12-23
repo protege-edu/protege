@@ -46,6 +46,7 @@ const dyslexic = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.protegedu.com"),
   title: "Protégé",
   description: "Teach Gloam something it doesn't get yet.",
   // the raster favicons (built from site/img/mark.svg) so Google + browsers show the Protégé mark, not a globe.
@@ -56,6 +57,20 @@ export const metadata: Metadata = {
       { url: "/img/icon-192.png", type: "image/png", sizes: "192x192" },
     ],
     apple: "/img/apple-touch-icon.png",
+  },
+  // so a shared/pasted link shows a painted card instead of a dead text-only preview
+  openGraph: {
+    title: "Protégé — the student is the teacher",
+    description: "Students teach a confused little creature, Gloam, the thing it doesn't get yet. Zero grading, a clear picture of every student.",
+    siteName: "Protégé",
+    type: "website",
+    images: [{ url: "/img/valley.webp", alt: "Gloam's painted valley at night" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Protégé — the student is the teacher",
+    description: "Students teach a confused little creature, Gloam, the thing it doesn't get yet.",
+    images: ["/img/valley.webp"],
   },
 };
 
