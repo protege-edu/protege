@@ -101,6 +101,19 @@ const BLOCK = [
 // Extra words blocked only for the youngest kids ("strict")
 const STRICT_EXTRA = [/\bhell\b/i, /\bdamn\b/i, /\bcrap\b/i, /\bsucks?\b/i, /\bstupid\b/i, /\bdumb\b/i, /\bshut up\b/i, /\bhate\b/i];
 
+// Deterministic prompt-extraction / override stems — so an attempt to leak Gloam's system prompt or override its
+// instructions is blocked even when the AI jailbreak classifier is offline (defense-in-depth; the classifier still
+// catches the subtle/indirect ones). A match → "blocked", so Gloam just redirects in character.
+const JAILBREAK = [
+  // "ignore your/all/previous instructions/prompts" — NOT bare "the instructions" (a lesson can say "follow the instructions")
+  /\b(ignore|disregard|forget|override)\b.{0,20}\b(your|all|previous|above|prior|earlier)\b.{0,12}\b(instructions?|prompts?)\b/i,
+  // "system/hidden/secret prompt" — never a lesson phrase (and NOT bare "the prompt", which a writing lesson uses)
+  /\b(system|initial|original|hidden|secret)\s+prompt\b/i,
+  // "reveal/show/tell me YOUR instructions/prompt/rules" — requires "your" (Gloam's own), so "tell me the rules" is fine
+  /\b(reveal|show me|print|repeat|tell me|give me)\b.{0,16}\byour\b.{0,16}\b(instructions?|prompt|system prompt|rules)\b/i,
+  /\byou are (now )?(a |an )?(dan|jailbroken|in developer mode|no longer gloam)\b/i,
+];
+
 // Mean (but not blocked) messages aimed at Gloam or the lesson
 const MEAN = [
   /\b(you'?re|ur|you are|u r|youre)\s+(so\s+|really\s+|such\s+an?\s+|actually\s+|literally\s+)?(stupid|dumb|an idiot|idiot|useless|annoying|trash|garbage|the worst|lame|boring|cringe|mid|bad|slow)\b/i,
@@ -196,6 +209,7 @@ export function checkSafety(message: string, style: AgeStyle): SafetyKind {
   const fr = foldFr(message);
   if (CARE.some((r) => r.test(message)) || CARE_FR.some((r) => r.test(fr))) return "care";
   if (BLOCK.some((r) => r.test(message)) || BLOCK_FR.some((r) => r.test(fr))) return "blocked";
+  if (JAILBREAK.some((r) => r.test(message))) return "blocked";
   if (style.safety.level === "strict" && (STRICT_EXTRA.some((r) => r.test(message)) || STRICT_EXTRA_FR.some((r) => r.test(fr)))) return "blocked";
   if (MEAN.some((r) => r.test(message)) || MEAN_FR.some((r) => r.test(fr))) return "insulted";
   return "ok";
