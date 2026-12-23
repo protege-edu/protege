@@ -53,7 +53,7 @@ export function CodingPrivacy() {
           Protégé at your centre — privacy, in plain language
         </h1>
         <p className="mt-5 text-lg leading-relaxed print:text-neutral-800" style={{ color: DIM }}>
-          Protégé is where a kid teaches a confused cartoon creature called Gloam the idea they just coded — they explain it in their own words, and Gloam asks questions until it gets it. Here&apos;s exactly what Protégé does and doesn&apos;t keep. Because a coding centre is a private business, Canada&apos;s{" "}
+          Protégé is where a kid teaches a confused, curious little creature called Gloam the idea they just coded — they explain it in their own words, and Gloam asks questions until it gets it. Here&apos;s exactly what Protégé does and doesn&apos;t keep. Because a coding centre is a private business, Canada&apos;s{" "}
           <span className="print:text-black" style={{ color: INK }}>
             PIPEDA
           </span>{" "}

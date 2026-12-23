@@ -108,9 +108,10 @@ interface Data {
 /** A student may be in danger: the loudest thing on the dashboard, with their nickname and exact words. */
 /** Low-priority: a student was unkind about a classmate. Quiet, not the red safety banner. */
 export function KindnessFlags({ flags, onAck }: { flags: { id: number; nickname: string; message: string; at: string }[]; onAck: (id: number) => void }) {
+  const vocab = useVocab();
   return (
     <section aria-label="Kindness heads-up" className="mt-6 rounded-lg border border-line bg-chip/60 px-4 py-3">
-      <p className="text-sm font-bold text-ink-dim">Heads up (not urgent): a student was unkind about someone.</p>
+      <p className="text-sm font-bold text-ink-dim">Heads up (not urgent): a {vocab.student} was unkind about someone.</p>
       <ul className="mt-2 space-y-2">
         {flags.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -140,6 +141,7 @@ function endOfDayMs(value: string): number | null {
 
 /** Set, change or clear a lesson's deadline for this class, with a quiet "N behind" once it's passed. */
 function LessonDeadline({ due, overdue, disabled, onSet }: { due: number | null; overdue: number; disabled: boolean; onSet: (ms: number | null) => void }) {
+  const vocab = useVocab();
   return (
     <span className="flex flex-wrap items-center gap-2">
       <label className="flex items-center gap-1.5 text-xs font-bold text-ink-dim">
@@ -165,7 +167,7 @@ function LessonDeadline({ due, overdue, disabled, onSet }: { due: number | null;
       )}
       {overdue > 0 && (
         <span className="rounded-full bg-[var(--t-warn)]/15 px-2 py-0.5 text-xs font-bold text-[var(--t-warn)]">
-          {overdue} {overdue === 1 ? "student" : "students"} behind
+          {overdue} {overdue === 1 ? vocab.student : vocab.students} behind
         </span>
       )}
     </span>
@@ -173,10 +175,11 @@ function LessonDeadline({ due, overdue, disabled, onSet }: { due: number | null;
 }
 
 export function SafetyBanner({ alerts, onAck }: { alerts: { id: number; nickname: string; message: string; at: string }[]; onAck: (id: number) => void }) {
+  const vocab = useVocab();
   return (
-    <section aria-label="Students who may need help" className="mt-6 overflow-hidden rounded-lg border-2 border-[#b4472e] bg-[#2a1512]">
+    <section aria-label={`${vocab.students} who may need help`} className="mt-6 overflow-hidden rounded-lg border-2 border-[#b4472e] bg-[#2a1512]">
       <div className="flex items-center gap-2 bg-[#b4472e] px-4 py-2 text-sm font-bold text-[#fff4e2]">
-        <span aria-hidden="true">●</span> A student may need help right now
+        <span aria-hidden="true">●</span> A {vocab.student} may need help right now
       </div>
       <ul className="divide-y divide-[#5a2a22]">
         {alerts.map((a) => (

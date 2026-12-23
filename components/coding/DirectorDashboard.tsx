@@ -151,7 +151,7 @@ export function DirectorDashboard({
 
                 {d.ninjas.length === 0 ? (
                   <p className="mt-5 text-md leading-relaxed text-ink-dim">
-                    No ninjas yet. They join at <span className="font-bold text-ink">protegedu.com/join</span> with the dojo code
+                    No ninjas yet. They join at <span className="font-bold text-ink">protegedu.com/j</span> with the dojo code
                     {d.code ? (
                       <>
                         {" "}
