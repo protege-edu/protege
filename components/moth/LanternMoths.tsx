@@ -81,17 +81,15 @@ export function LanternMoths({ moths, gloam, lowercase }: { moths: { species: st
             key={`${i}:${m.species}:${m.seed}`}
             className="absolute"
             style={{ left: px, top: py, width: size, height: size, transition: calm ? undefined : "left 0.7s cubic-bezier(0.22,1,0.36,1), top 0.7s cubic-bezier(0.22,1,0.36,1)", willChange: calm ? undefined : "transform" }}
-            initial={calm ? { opacity: 0 } : { opacity: 0, x: fromX, y: fromY, scale: 0.18 }}
-            animate={
-              calm || !isNew
-                ? { opacity: 1, x: 0, y: 0, scale: 1 }
-                : { opacity: [0, 1, 1], x: [fromX, fromX * 0.34 + side * 22, 0], y: [fromY, fromY * 0.3 - 16, 0], scale: [0.2, 0.74, 1] }
-            }
+            initial={calm ? { opacity: 0 } : { opacity: 0, x: fromX, y: fromY, scale: 0.42 }}
+            animate={calm || !isNew ? { opacity: 1, x: 0, y: 0, scale: 1 } : { opacity: 1, x: 0, y: 0, scale: 1 }}
             transition={
               calm
                 ? { duration: 0.2, delay }
                 : isNew
-                  ? { duration: 2.5, delay, ease: [0.18, 0.72, 0.2, 1], opacity: { duration: 0.7, delay } }
+                  ? // one slow, STEADY glide from the night to the lantern (near-constant speed, no segments), while
+                    // the wings flap the whole way. It grows a touch as it nears, and only eases at the very end to settle.
+                    { duration: 3.8, delay, ease: [0.35, 0.05, 0.25, 1], opacity: { duration: 1.1, delay }, scale: { duration: 3.8, delay, ease: "easeIn" } }
                   : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
             }
           >
