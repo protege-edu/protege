@@ -4,7 +4,7 @@ import { clientIp, forbidden, limit, sameOrigin, tooMany } from "@/lib/auth/requ
 import { createSession, findSession, forBrowser, getSession } from "@/lib/companion/session";
 import { db } from "@/lib/db/client";
 import { classLessons, students } from "@/lib/db/schema";
-import { DEFAULT_LESSON_ID } from "@/lib/lesson";
+import { BUILT_IN, DEFAULT_LESSON_ID } from "@/lib/lesson";
 import { currentStudent, maySeeStudent } from "@/lib/student/auth";
 import { gameOn } from "@/lib/game/config";
 import { classBossView } from "@/lib/game/class-boss";
@@ -42,7 +42,11 @@ export async function POST(request: Request) {
   const lessonId = body.success ? (body.data.lessonId ?? DEFAULT_LESSON_ID) : DEFAULT_LESSON_ID;
   try {
     const student = await currentStudent();
-    const assigned = student && await db.select().from(classLessons).where(and(eq(classLessons.classId, student.classId), eq(classLessons.lessonId, lessonId))).get();
+    // a built-in lesson (the coding-centre's belt curriculum, the demo) is a public approved blueprint that never
+    // lives in class_lessons, so bind a signed-in student's own session to it directly — otherwise a centre ninja's
+    // session orphaned to a throwaway practice student (no belt/level/check-in progress, and the AI-consent gate,
+    // which keys off the class, was bypassed). Still only ever binds to the student's OWN id.
+    const assigned = student && (lessonId in BUILT_IN || (await db.select().from(classLessons).where(and(eq(classLessons.classId, student.classId), eq(classLessons.lessonId, lessonId))).get()));
     if (student && assigned) {
       const existing = body.success && body.data.fresh ? null : await findSession(student.id, lessonId);
       return Response.json(await withClassBoss(existing ?? (await createSession(lessonId, student.id, student.classId))));
