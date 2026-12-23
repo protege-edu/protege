@@ -136,7 +136,7 @@ const FLAME_AT = [0, 0.42, 0.72, 1];
  * overlaid and animated with the layer trick — the flame flickers via transforms/opacity (never an SVG), sized by
  * level, over a soft warm glow. Unlit until taught (dim + grey). The same four states students see.
  */
-export function CandleMark({ level, stuck = false, size = 28 }: { level: number; stuck?: boolean; size?: number }) {
+export function CandleMark({ level, stuck = false, size = 28, still = false }: { level: number; stuck?: boolean; size?: number; still?: boolean }) {
   const lit = level > 0;
   const flame = FLAME_AT[level] ?? 0;
   const w = Math.round(size * 0.64);
@@ -147,12 +147,13 @@ export function CandleMark({ level, stuck = false, size = 28 }: { level: number;
       <img src="/art/fx/candle-body.webp" alt="" draggable={false} className="absolute bottom-0 left-1/2 h-[64%] w-auto -translate-x-1/2 select-none" style={{ filter: lit ? "none" : "grayscale(0.75) brightness(0.92)", opacity: lit ? 1 : 0.8 }} />
       {flame > 0 && (
         <>
-          {/* warm glow behind the flame */}
-          <span aria-hidden className="candle-glow absolute left-1/2 rounded-full" style={{ bottom: "48%", width: w * 1.5 * flame, height: w * 1.5 * flame, transform: "translateX(-50%)", background: "radial-gradient(circle, rgba(244,183,64,0.55), transparent 68%)" }} />
-          {/* the painted flame, sized by level, flickering from its base (transform-origin bottom) */}
+          {/* warm glow behind the flame — dropped in `still` (dense grids): a glow per cell is the costly part */}
+          {!still && <span aria-hidden className="candle-glow absolute left-1/2 rounded-full" style={{ bottom: "48%", width: w * 1.5 * flame, height: w * 1.5 * flame, transform: "translateX(-50%)", background: "radial-gradient(circle, rgba(244,183,64,0.55), transparent 68%)" }} />}
+          {/* the painted flame, sized by level. It flickers from its base — but NOT in `still`, so a 30x5 class grid
+              isn't running 150 fast flicker loops at once on a Chromebook; the detail view keeps the living flame. */}
           <span aria-hidden className="absolute left-1/2" style={{ bottom: "60%", height: "48%", transform: `translateX(-50%) scale(${flame})`, transformOrigin: "bottom center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/fx/flame.webp" alt="" draggable={false} className="candle-flame block h-full w-auto select-none" />
+            <img src="/art/fx/flame.webp" alt="" draggable={false} className={`${still ? "" : "candle-flame "}block h-full w-auto select-none`} />
           </span>
         </>
       )}

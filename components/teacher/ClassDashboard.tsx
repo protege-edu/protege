@@ -521,7 +521,7 @@ export function ClassDashboard(config: DashboardConfig = {}) {
                         {data.lesson.concepts.map((c) => (
                           <td key={c.id} className="px-2 py-2 text-center">
                             <span className="inline-flex justify-center">
-                              <CandleMark level={s.understanding[c.id] ?? 0} stuck={s.stuck.includes(c.id)} size={40} />
+                              <CandleMark level={s.understanding[c.id] ?? 0} stuck={s.stuck.includes(c.id)} size={40} still />
                             </span>
                           </td>
                         ))}
@@ -668,9 +668,31 @@ function Transcript({
     else setNote(res.error);
   };
   const close = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLElement>(null);
   useEffect(() => {
     close.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // a real modal: Escape closes, and Tab is trapped inside the panel so focus can't wander onto the page behind it
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      if (e.key !== "Tab") return;
+      const root = dialog.current;
+      if (!root) return;
+      const items = Array.from(root.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (active && !root.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     void api<{ messages: { from: string; text: string }[]; access: Access; timeline: ConceptTimeline[] }>(`/api/teacher/classes/${classId}/students/${student.id}?lesson=${encodeURIComponent(lessonId)}`).then((r) => {
       setMsgs(r.ok ? r.data.messages : []);
@@ -684,7 +706,7 @@ function Transcript({
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-[rgb(29_52_39/0.35)]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <section role="dialog" aria-modal="true" aria-labelledby="t-title" className="flex h-full w-full max-w-[480px] flex-col border-l border-line bg-panel">
+      <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="t-title" className="flex h-full w-full max-w-[480px] flex-col border-l border-line bg-panel">
         <header className="flex items-center justify-between border-b border-line px-5 py-3">
           <h2 id="t-title" className="font-[family-name:var(--font-fraunces)] text-lg font-semibold text-ink">
             {student.nickname} and Gloam

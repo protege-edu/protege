@@ -39,6 +39,27 @@ const ORG_JSONLD = JSON.stringify({
     sameAs: ["https://www.linkedin.com/in/vedh-sonawane", "https://github.com/vedh-sonawane"],
   },
 });
+// SoftwareApplication: tells search engines what Protégé IS (a free-to-start educational web app), so a result can
+// show the right kind of rich card. No price claim — pricing is B2B2C (teachers never pay; a board may), so stating
+// a single price would be misleading. Matches the home page, which describes exactly this product.
+const SOFTWARE_JSONLD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Protégé",
+  url: SITE,
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Web browser (Chromebook, laptop, tablet)",
+  description: "A classroom app where students learn by teaching Gloam, a confused, funny AI companion. Nothing to install; students use only a nickname.",
+  inLanguage: ["en", "fr"],
+  isAccessibleForFree: true,
+  publisher: { "@type": "Organization", name: "Protégé", url: SITE },
+  featureList: [
+    "Students teach the lesson to an AI companion instead of taking a quiz",
+    "Teachers bring their own notes; the lesson is drafted and teacher-approved",
+    "A live dashboard shows what each student explained and where they're stuck",
+    "No student names or emails; nicknames only; data kept in Canada",
+  ],
+});
 // The project's contact address for pilot requests. SET THIS to a project email (a free gmail, NOT a personal one)
 // and the "Request a pilot" button goes live on the homepage. Left empty on purpose so nothing fake ever ships.
 const CONTACT_EMAIL = process.env.PROTEGE_CONTACT_EMAIL ?? "";
@@ -134,7 +155,7 @@ function page({
 <link rel="preload" href="${up}fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}style.css">
 <script type="module" src="${up}js/main.js"></script>
-${kind === "home" ? `<script type="application/ld+json">${ORG_JSONLD}</script>` : ""}
+${kind === "home" ? `<script type="application/ld+json">${ORG_JSONLD}</script><script type="application/ld+json">${SOFTWARE_JSONLD}</script>` : ""}
 </head>
 <body data-page="${kind}" data-root="${up}">
 <a class="skip" href="#main">${t.skip}</a>
