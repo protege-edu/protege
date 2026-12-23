@@ -7,6 +7,8 @@ import { beltForLesson } from "@/lib/coding/belts";
 import { useCalmMotion } from "@/lib/useCalmMotion";
 import { swish } from "@/lib/sound";
 import { CodingSky } from "./CodingSky";
+import { Stage } from "@/components/game/Stage";
+import { getAgeStyle } from "@/lib/age-styles";
 import { Wordmark } from "@/components/ui/Logo";
 import { InkButton } from "@/components/ui/InkButton";
 import { Sheet } from "@/components/ui/Sheet";
@@ -67,6 +69,10 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
   const level = Math.max(0, Math.min(last, signedIn ? dbLevel : localLevel));
   const current = lessons[level];
   const belt = beltForLesson(current.id);
+  // THE RELATIONSHIP (the moat): the copy says "teach it to Gloam", so Gloam is actually HERE — the real painted
+  // senior rig in its dim night valley, lantern a low ember, waiting to be lit by what the ninja explains. A framed
+  // vignette (not a full game screen), so the lobby stays clean. Reduced-motion safe (the valley holds still).
+  const gloamStyle = getAgeStyle("senior");
 
   const save = (n: number) => {
     const clamped = Math.max(0, Math.min(last, n));
@@ -112,6 +118,31 @@ export function NinjaCheckin({ lessons, signedIn = false, initialLevel = 0, ninj
         </header>
 
         <div className="flex flex-1 flex-col justify-center">
+        {/* Gloam, in its dim valley, waiting — a framed window into the world the ninja teaches */}
+        <motion.div
+          aria-hidden="true"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, ease: "easeOut" }}
+          className="relative mb-8 h-[clamp(176px,30vh,272px)] w-full overflow-hidden rounded-[22px]"
+          style={{ border: "1px solid rgba(211,221,214,0.1)", boxShadow: "inset 0 -44px 64px -34px rgba(6,11,9,0.92), 0 20px 50px -28px rgba(0,0,0,0.6)" }}
+        >
+          <Stage
+            style={gloamStyle}
+            mood="curious"
+            brightness={0.2}
+            concepts={[]}
+            understanding={{}}
+            flash={null}
+            typingTick={0}
+            eurekaTick={0}
+            focus={0.5}
+            groundAt={0.86}
+            gloamScale={0.82}
+            showCandles={false}
+            journey={{ talking: false, waiting: true, level: 1, levels: [], stop: 0 }}
+          />
+        </motion.div>
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }}>
           <h1 className="voice text-[2.3rem] leading-[1.04] sm:text-[3rem]" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 800, ["--slant" as string]: -3, color: INK }}>
             <span className="block">{ninjaName ? `nice work, ${ninjaName}.` : "nice work, ninja."}</span>
