@@ -42,13 +42,13 @@ The Institution authorizes these sub-processors. Each is bound to data-protectio
 
 | Sub-processor | Role | Data it handles | Location |
 |---|---|---|---|
-| **Turso** | Database | All stored Protégé data (nicknames, explanations, progress, teacher accounts) | **Canada** [confirm region] |
-| **Vercel** | App & website hosting | Serves the app; processes requests in transit | [region] |
+| **Turso** | Database | All stored Protégé data (nicknames, explanations, progress, teacher accounts) | **Canada (Montreal, aws-ca-central-1)** |
+| **Vercel** | App & website hosting | Serves the app; processes requests in transit | **Canada (Montreal, yul1)** |
 | **Anthropic** (Claude API) | The AI ("Gloam's brain") | Only de-identified lesson explanations — never a nickname or identifier | United States |
 
 ## 7. Data location and cross-border transfer
 
-Stored personal information is kept in **Canada** [confirm]. The only cross-border processing is the transfer of **de-identified** lesson text to the AI sub-processor in the United States to generate Gloam's reply; because that text carries no identifier, no student is identifiable from it. The Institution has assessed and accepted this arrangement [Institution to confirm in its PIA]. If the Institution requires all processing in Canada, the Operator will [state the option, e.g. a Canadian model endpoint, if available].
+Stored personal information is kept in **Canada (Montreal)**. The only cross-border processing is the transfer of **de-identified** lesson text to the AI sub-processor in the United States to generate Gloam's reply; because that text carries no identifier, no student is identifiable from it. The Institution has assessed and accepted this arrangement [Institution to confirm in its PIA]. If the Institution requires all processing in Canada, the Operator will [state the option, e.g. a Canadian model endpoint, if available].
 
 ## 8. Security
 

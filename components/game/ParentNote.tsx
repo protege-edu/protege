@@ -12,7 +12,7 @@ import { Wordmark } from "@/components/ui/Logo";
  */
 export function ParentNote({ lessonTitle, recap, onClose }: { lessonTitle: string; recap: RecapItem[]; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#060b09]/85 p-4 print:static print:bg-white print:p-0" role="dialog" aria-label="Parent note">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#060b09]/85 p-4 print:static print:bg-white print:p-0" role="dialog" aria-label="Family note">
       <motion.div
         initial={{ opacity: 0, y: 18, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
