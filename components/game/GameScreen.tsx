@@ -93,10 +93,13 @@ export function GameScreen({ lesson, account = "preview", access = null, reward 
   const walkingNow = useRef(false);
   const stepTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => void (stepTimer.current && clearInterval(stepTimer.current)), []);
-  // if Gloam is already at the overlook (a finished lesson, reopened), open the journal anyway
+  // The finale journal is driven by Gloam's REAL arrival at the overlook (onWalking(false) → finaleArrived
+  // below). This effect is only the backstop: if Gloam is already there (a finished lesson reopened, or
+  // reduced-motion snapped it in place) arrival never fires, so open soon; the walking branch is pure insurance
+  // in case an arrival callback is ever lost — kept well above the longest finale walk, but never a long freeze.
   useEffect(() => {
     if (s.phase !== "ending" || finaleArrived) return;
-    const t = setTimeout(() => setFinaleArrived(true), walkingNow.current ? 9000 : 1400);
+    const t = setTimeout(() => setFinaleArrived(true), walkingNow.current ? 3500 : 1400);
     return () => clearTimeout(t);
   }, [s.phase, finaleArrived]);
   const [chapter, setChapter] = useState<number | null>(null);

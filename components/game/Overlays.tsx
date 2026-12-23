@@ -342,10 +342,16 @@ export function EndingPanel({
   const calm = useCalmMotion();
   const first = useRef<HTMLButtonElement>(null);
   const [noteOpen, setNoteOpen] = useState(false);
-  // coding-centre: the "you earned it" screen shows once when the ending (a genuine completion) first appears
+  // coding-centre: the "you earned it" screen shows once when the ending (a genuine completion) first appears.
+  // ONE THING AT A TIME: while it's up, the recap journal below is NOT mounted, so its staggered reveal doesn't
+  // play unseen behind the full-screen burst — the journal animates in fresh the moment the reward is dismissed.
   const [showReward, setShowReward] = useState(!!reward);
-  useEffect(() => first.current?.focus({ preventScroll: true }), []);
+  // focus the recap's first button once the journal is actually on screen (the reward burst holds focus until then)
+  useEffect(() => {
+    if (!showReward) first.current?.focus({ preventScroll: true });
+  }, [showReward]);
   const toGo = gloam.next === null ? null : gloam.next - gloam.light;
+  if (showReward && reward) return <RewardBurst reward={reward} onClose={() => setShowReward(false)} />;
   return (
     <motion.section
       aria-labelledby="ending-title"
@@ -429,7 +435,6 @@ export function EndingPanel({
         </div>
       </Sheet>
       {noteOpen && lessonTitle && <ParentNote lessonTitle={lessonTitle} recap={recap} onClose={() => setNoteOpen(false)} />}
-      {showReward && reward && <RewardBurst reward={reward} onClose={() => setShowReward(false)} />}
     </motion.section>
   );
 }
