@@ -117,7 +117,9 @@ export function ClassJar({
                 <stop offset="100%" stopColor={FIREFLY} stopOpacity="0" />
               </radialGradient>
             </defs>
-            <ellipse cx="50" cy="75" rx="70" ry="64" fill="url(#jar-glow)" />
+            {/* the GPU-painted glass jar, behind the light + fireflies so they glow inside the glass */}
+            <image href="/art/fx/jar.webp" x="11" y="1" width="78" height="128" preserveAspectRatio="xMidYMid meet" />
+            <ellipse cx="50" cy="80" rx="64" ry="54" fill="url(#jar-glow)" />
             <g clipPath="url(#jar-inside)">
               {dots.map((d, i) => (
                 <motion.circle
@@ -132,10 +134,6 @@ export function ClassJar({
                 />
               ))}
             </g>
-            {/* glass, a cork and a highlight, hand-drawn */}
-            <path d="M30 22 C14 32 8 46 8 70 C8 104 26 124 50 124 C74 124 92 104 92 70 C92 46 86 32 70 22 Z" fill="rgb(214 238 138 / 0.05)" stroke="#9fb2a8" strokeWidth="1.8" strokeLinejoin="round" />
-            <path d="M33 10 h34 v12 h-34 z" fill="#8a6b4a" stroke="#5e4630" strokeWidth="1.2" />
-            <path d="M18 50 C15 60 15 72 17 82" fill="none" stroke="rgb(255 255 255 / 0.3)" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </div>
 
