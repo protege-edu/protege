@@ -18,27 +18,31 @@ export const FIREFLY = "#d6ee8a";
 export function Jar({ style, count, caught, gloam }: { style: AgeStyle; count: number; caught: { n: number; key: number } | null; gloam: GloamBox | null }) {
   const calm = useCalmMotion();
   const ui = gameUi(style.id, style.language);
-  // a few glowing dots inside the jar, more as it fills (up to 7)
-  const dots = Math.min(7, Math.ceil(count / 12));
+  // glowing fireflies inside the glass, more as it fills (up to 8)
+  const dots = Math.min(8, Math.ceil(count / 10));
   return (
     <span className="pointer-events-auto relative flex items-center gap-1.5" role="status" aria-label={ui.jar(count)}>
-      <svg viewBox="0 0 28 34" width="24" height="30" aria-hidden="true">
-        {/* a hand-drawn glass jar with a cork */}
-        <path d="M9 3.5h10v4H9z" fill="#8a6b4a" />
-        <path d="M8.5 7.5c-3 2.4-5 5.6-5 10.5 0 7.5 4.6 12.5 10.5 12.5s10.5-5 10.5-12.5c0-4.9-2-8.1-5-10.5z" fill="rgb(214 238 138 / 0.08)" stroke="var(--t-ink-dim)" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M7.2 13.5c-.8 2-1 4-.6 6" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.2" strokeLinecap="round" />
+      {/* the GPU-painted glass jar; fireflies glow inside it (in front of the semi-transparent glass) */}
+      <span className="relative inline-block h-[34px] w-auto" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/art/fx/jar.webp" alt="" draggable={false} className="block h-full w-auto select-none" />
         {Array.from({ length: dots }, (_, i) => (
-          <motion.circle
+          <span
             key={i}
-            cx={9 + ((i * 5) % 11)}
-            cy={26 - ((i * 7) % 12)}
-            r="1.6"
-            fill={FIREFLY}
-            animate={calm ? undefined : { opacity: [0.45, 1, 0.45] }}
-            transition={{ duration: 1.6 + i * 0.3, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute rounded-full"
+            style={{
+              left: `${30 + ((i * 19) % 40)}%`,
+              top: `${44 + ((i * 23) % 42)}%`,
+              width: 2.6,
+              height: 2.6,
+              background: FIREFLY,
+              boxShadow: `0 0 5px 1.5px ${FIREFLY}`,
+              animation: calm ? undefined : `jar-fly ${2.2 + (i % 4) * 0.7}s ease-in-out ${i * 0.35}s infinite`,
+            }}
           />
         ))}
-      </svg>
+      </span>
+      <style>{`@keyframes jar-fly{0%,100%{transform:translate3d(0,0,0);opacity:.4}50%{transform:translate3d(${2}px,-4px,0);opacity:1}}`}</style>
       <motion.span key={count} className="text-sm font-bold tabular-nums text-ink" initial={calm ? false : { scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 400, damping: 16 }}>
         {count}
       </motion.span>
