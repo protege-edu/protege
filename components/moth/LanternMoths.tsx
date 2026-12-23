@@ -72,18 +72,28 @@ export function LanternMoths({ moths, gloam, lowercase }: { moths: { species: st
         // read in render; it lags behind moths.length while a new batch is still flying in.
         const isNew = i >= settled;
         const delay = calm ? 0 : isNew ? 1.6 + (i - settled) * 0.9 : 0;
+        // Once a moth has SETTLED it must never re-run its flight: its animate target is a fixed perch (x:0,y:0),
+        // so when Gloam shifts and the perch (left/top) recomputes, the moth just glides to the new spot (the CSS
+        // transition on left/top) and keeps fluttering — it does not fly in from the night again. Only a NEW moth
+        // (i >= settled) plays the fly-in, and that path is a smooth decelerating arc (ease-out), not hard segments.
         return (
           <motion.div
             key={`${i}:${m.species}:${m.seed}`}
             className="absolute"
-            style={{ left: px, top: py, width: size, height: size }}
+            style={{ left: px, top: py, width: size, height: size, transition: calm ? undefined : "left 0.7s cubic-bezier(0.22,1,0.36,1), top 0.7s cubic-bezier(0.22,1,0.36,1)", willChange: calm ? undefined : "transform" }}
             initial={calm ? { opacity: 0 } : { opacity: 0, x: fromX, y: fromY, scale: 0.18 }}
             animate={
-              calm
+              calm || !isNew
                 ? { opacity: 1, x: 0, y: 0, scale: 1 }
-                : { opacity: [0, 1, 1, 1], x: [fromX, fromX * 0.62 + side * 14, fromX * 0.22 - side * 18, 0], y: [fromY, fromY * 0.55 - 10, fromY * 0.18 + 8, 0], scale: [0.18, 0.5, 0.82, 1] }
+                : { opacity: [0, 1, 1], x: [fromX, fromX * 0.34 + side * 22, 0], y: [fromY, fromY * 0.3 - 16, 0], scale: [0.2, 0.74, 1] }
             }
-            transition={calm ? { duration: 0.2, delay } : { duration: 2.6, delay, ease: [0.33, 0, 0.3, 1], times: [0, 0.4, 0.78, 1] }}
+            transition={
+              calm
+                ? { duration: 0.2, delay }
+                : isNew
+                  ? { duration: 2.5, delay, ease: [0.18, 0.72, 0.2, 1], opacity: { duration: 0.7, delay } }
+                  : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
+            }
           >
             <MothArt species={m.species} seed={m.seed} size={size} fast={!calm && i >= settled} flutter={(calm || i < settled) && i >= moths.length - animated} />
           </motion.div>
