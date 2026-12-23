@@ -22,7 +22,9 @@ export function ParentNote({ lessonTitle, recap, onClose }: { lessonTitle: strin
         {/* header: a little lantern + the mark + today */}
         <div className="flex items-center justify-between border-b border-[#e4dcc6] pb-4">
           <span className="flex items-center gap-2.5 text-lg text-[#1f3a33]">
-            <Lantern />
+            {/* the GPU-painted lantern (not a flat SVG) — the brand mark on a surface families actually keep */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/art/teacher/lantern.webp" alt="" draggable={false} className="h-7 w-auto select-none" />
             <Wordmark tone="light" mark={false} />
           </span>
           <span className="text-xs font-bold tracking-wide text-[#9a8f73] uppercase">Today&rsquo;s learning</span>
@@ -36,8 +38,10 @@ export function ParentNote({ lessonTitle, recap, onClose }: { lessonTitle: strin
         <ol className="mt-5 space-y-4">
           {recap.map((r) => (
             <li key={r.id} className="flex gap-3">
-              <span className="mt-0.5 shrink-0 text-[#e0a92e]" aria-hidden="true">
-                <Flame />
+              {/* the painted flame = this idea, lit (understanding), not a gold SVG used as a bullet */}
+              <span className="mt-0.5 shrink-0" aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/art/fx/flame.webp" alt="" draggable={false} className="h-[18px] w-auto select-none" />
               </span>
               <span>
                 <span className="block font-[family-name:var(--font-fraunces)] text-[15px] font-semibold text-[#1f3a33]">{r.name}</span>
@@ -79,22 +83,4 @@ export function ParentNote({ lessonTitle, recap, onClose }: { lessonTitle: strin
 function starter(idea: string) {
   const i = idea.toLowerCase();
   return `can you teach me what ${i} is?`;
-}
-
-function Lantern() {
-  return (
-    <svg width="20" height="26" viewBox="0 0 20 26" aria-hidden="true">
-      <path d="M6 7 Q 10 5 14 7 L 15 16 Q 10 18 5 16 Z" fill="#20433c" />
-      <path d="M10 8 C 13 11 13 14 11.5 15.6 C 10.6 16.6 9.4 16.6 8.5 15.6 C 7 14 7 11 10 8 Z" fill="#f4b740" />
-      <path d="M5 7 Q 10 3 15 7 Z" fill="#1f4a42" />
-      <path d="M10 5 C 8 2 12 1 11 -1" fill="none" stroke="#3a6a60" strokeWidth="1.6" strokeLinecap="round" transform="translate(0 2)" />
-    </svg>
-  );
-}
-function Flame() {
-  return (
-    <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true">
-      <path d="M7 1 C 11 6 11 10 9 13 C 8 14.5 6 14.5 5 13 C 3 10 3 6 7 1 Z" fill="#f4b740" stroke="#e0a92e" strokeWidth="0.6" />
-    </svg>
-  );
 }

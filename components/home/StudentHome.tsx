@@ -339,16 +339,28 @@ function DueChip({ dueAt, now, lang }: { dueAt: number; now: number; lang: "en" 
   );
 }
 
-/** One small candle per idea in a lesson: lit ones glow (gold = understanding), the rest wait */
+/** One small candle per idea in a lesson: lit ones glow (gold = understanding), the rest wait.
+ *  The SAME GPU-painted candle used on the teacher trail/dashboard (candle-body.webp + flame.webp, layer trick),
+ *  so a student sees the exact candle their teacher does — never a separate hand-drawn SVG. */
 function Wicks({ lit, total }: { lit: number; total: number }) {
   return (
     <span className="flex items-end gap-1" aria-hidden="true">
-      {Array.from({ length: total }, (_, i) => (
-        <svg key={i} viewBox="0 0 10 18" width="9" height="16">
-          {i < lit && <path d="M5 1 C 7.4 4 7.6 5.6 6.8 7 C 6.2 8 3.8 8 3.2 7 C 2.4 5.6 2.6 4 5 1 Z" fill="var(--color-lantern)" />}
-          <rect x="3" y="8" width="4" height="9" rx="1" fill={i < lit ? "#efe4c8" : "var(--t-line)"} />
-        </svg>
-      ))}
+      {Array.from({ length: total }, (_, i) => {
+        const isLit = i < lit;
+        return (
+          <span key={i} className="relative inline-block" style={{ width: 11, height: 18 }}>
+            {/* the painted wax candle; dim + grey until the idea has been taught */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/art/fx/candle-body.webp" alt="" draggable={false} className="absolute bottom-0 left-1/2 h-[62%] w-auto -translate-x-1/2 select-none" style={{ filter: isLit ? "none" : "grayscale(0.75) brightness(0.9)", opacity: isLit ? 1 : 0.75 }} />
+            {isLit && (
+              <span className="absolute left-1/2" style={{ bottom: "58%", height: "48%", transform: "translateX(-50%)", transformOrigin: "bottom center" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/art/fx/flame.webp" alt="" draggable={false} className="candle-flame block h-full w-auto select-none" />
+              </span>
+            )}
+          </span>
+        );
+      })}
     </span>
   );
 }

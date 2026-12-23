@@ -102,14 +102,22 @@ export function GettingStarted({ classes, onAddClass, onDone }: { classes: Class
   );
 }
 
-/** A small candle: lit when the step is done, a spark on the step you're on */
+/** A neutral checklist mark: a filled accent check when the step is done, a ring on the step you're on, a faint
+ *  ring for the rest. Deliberately NOT a candle/flame — gold is reserved for a student's understanding, never for
+ *  ticking off a setup step. */
 function Tick({ done, current }: { done: boolean; current: boolean }) {
   return (
-    <svg viewBox="0 0 24 32" width="20" height="27" aria-label={done ? "done" : current ? "next" : "not yet"} role="img" className="mt-0.5 shrink-0">
-      <rect x="7" y="13" width="10" height="17" rx="2" fill={done ? "#efe4c8" : "#c9d0c4"} stroke={done ? "#c9b98f" : "#aab3a5"} />
-      <line x1="12" y1="13" x2="12" y2="9.5" stroke="#3a3a3a" strokeWidth="1.4" strokeLinecap="round" />
-      {done && <path d="M12 1 C 16 6 16.5 9 15.2 11.6 C 14.3 13.4 9.7 13.4 8.8 11.6 C 7.5 9 8 6 12 1 Z" fill="#f4b740" stroke="#d08a1c" strokeWidth="0.6" />}
-      {current && !done && <circle cx="12" cy="9" r="2" fill="#c8682a" />}
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-label={done ? "done" : current ? "next" : "not yet"} role="img" className="mt-0.5 shrink-0">
+      {done ? (
+        <>
+          <circle cx="12" cy="12" r="10" fill="var(--color-accent)" />
+          <path d="M7.4 12.4 L10.5 15.4 L16.6 8.7" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : current ? (
+        <circle cx="12" cy="12" r="9" fill="none" stroke="var(--color-accent)" strokeWidth="2.4" />
+      ) : (
+        <circle cx="12" cy="12" r="9" fill="none" stroke="var(--t-line)" strokeWidth="2" opacity="0.6" />
+      )}
     </svg>
   );
 }
