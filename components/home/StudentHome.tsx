@@ -99,8 +99,13 @@ export function StudentHome({ home }: { home: Home }) {
       : recalled && home.metGloam && t.helloMemory
         ? t.helloMemory(home.nickname, recalled)
         : hellos[level % hellos.length];
-    const show = setTimeout(() => setLine(home.paused ? null : greeting), calm ? 0 : 1200);
-    const hide = setTimeout(() => setLine(null), over ? 11000 : 7000);
+    // stay up long enough to actually READ (and for read-aloud to finish speaking) — the memory-hook greeting is a
+    // whole sentence, so scale the on-screen time to its length (gentle reading pace) with a floor that keeps a
+    // short level-hello feeling exactly as unhurried as before. Overdue lines linger a little longer still.
+    const showDelay = calm ? 0 : 1200;
+    const readMs = Math.max(over ? 9800 : 5800, greeting.length * 65);
+    const show = setTimeout(() => setLine(home.paused ? null : greeting), showDelay);
+    const hide = setTimeout(() => setLine(null), showDelay + readMs);
     if (!home.metGloam) void fetch("/api/me", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metGloam: true }) });
     return () => {
       clearTimeout(show);

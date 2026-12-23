@@ -250,15 +250,25 @@ function FireflyRitual({ calm, onPass }: { calm: boolean; onPass: () => void }) 
         catch the firefly {NEED} times to light your way in. {caught > 0 ? `(${caught}/${NEED})` : ""}
       </p>
       <div className="relative mx-auto mt-3 h-40 w-full max-w-[22rem] overflow-hidden rounded-xl border border-[var(--t-line)]/30 bg-[#060b09]/40">
-        <motion.button
-          type="button"
-          onClick={catchIt}
-          aria-label="Catch the firefly"
-          className="absolute left-1/2 top-1/2 h-8 w-8 cursor-pointer rounded-full"
-          style={{ background: "radial-gradient(circle, #fff3c2 0%, var(--color-lantern) 45%, transparent 72%)", marginLeft: -16, marginTop: -16 }}
-          animate={calm ? { x: pos.x, y: pos.y } : { x: [pos.x, pos.x + 22, pos.x - 18, pos.x + 10, pos.x], y: [pos.y, pos.y - 14, pos.y + 12, pos.y - 6, pos.y], opacity: [0.9, 1, 0.85, 1, 0.9] }}
-          transition={calm ? { type: "spring", stiffness: 300, damping: 24 } : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-        />
+        {/* position (the dart to a new spot) is a clean spring on the PARENT; the ambient bob is a separate,
+            continuous loop on the CHILD around its own origin — so catching the firefly never restarts or
+            fights the wobble (the two used to share x/y and interfere on every catch) */}
+        <motion.div
+          className="absolute left-1/2 top-1/2 h-8 w-8"
+          style={{ marginLeft: -16, marginTop: -16 }}
+          animate={{ x: pos.x, y: pos.y }}
+          transition={{ type: "spring", stiffness: 300, damping: 24 }}
+        >
+          <motion.button
+            type="button"
+            onClick={catchIt}
+            aria-label="Catch the firefly"
+            className="h-8 w-8 cursor-pointer rounded-full"
+            style={{ background: "radial-gradient(circle, #fff3c2 0%, var(--color-lantern) 45%, transparent 72%)" }}
+            animate={calm ? undefined : { x: [0, 22, -18, 10, 0], y: [0, -14, 12, -6, 0], opacity: [0.9, 1, 0.85, 1, 0.9] }}
+            transition={calm ? undefined : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+          />
+        </motion.div>
       </div>
     </>
   );

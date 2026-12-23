@@ -325,14 +325,15 @@ export function useTeachSession(lesson: ClientLesson, style: AgeStyle, test = fa
     };
   }, [lesson.id, applySession]);
 
-  // Rotate the thinking lines while the AI works (only while one is showing)
+  // Rotate the thinking lines while the AI works (only while an ordinary one is showing). A re-arming timeout
+  // keyed on the current line (not a fixed-cadence interval), so every line gets its full beat and the countdown
+  // resets whenever the line changes — a line set mid-cycle (or an escalation just before the reply) never flickers
+  // away after a fraction of a second. Clicking/almost lines are left alone (they stay until the reply lands).
   useEffect(() => {
-    if (status !== "thinking") return;
-    const t = setInterval(() => {
-      setThinking((cur) => (cur === null || style.lines.clicking.includes(cur) || style.lines.almost.includes(cur) ? cur : pickLine(style.lines.thinking, fill, [cur])));
-    }, 2600);
-    return () => clearInterval(t);
-  }, [status, style, fill]);
+    if (status !== "thinking" || thinking === null || style.lines.clicking.includes(thinking) || style.lines.almost.includes(thinking)) return;
+    const t = setTimeout(() => setThinking(pickLine(style.lines.thinking, fill, [thinking])), 2600);
+    return () => clearTimeout(t);
+  }, [status, style, fill, thinking]);
 
   // ---------- flow ----------
   const start = useCallback(() => {
