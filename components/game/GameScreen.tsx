@@ -172,17 +172,21 @@ export function GameScreen({ lesson, account = "preview", access = null, reward 
   const rem = useRem();
   const ceiling = s.phase === "teach" || s.phase === "intro" ? rem * 5 : 12;
 
-  // Story beats float over the scene for a few seconds
+  // Story beats float over the scene for a few seconds. Keyed on the entry's stable id + text, NOT the entry
+  // object: other turns remap the entries array (e.g. flipping `fresh`), which makes a new object for the same
+  // logical entry — keying on identity would re-fire this and reset the 6.5s timer mid-caption.
   const lastEntry = s.entries[s.entries.length - 1];
+  const storyText = lastEntry?.kind === "story" ? lastEntry.text : null;
+  const storyId = lastEntry?.kind === "story" ? lastEntry.id : null;
   useEffect(() => {
-    if (s.phase !== "teach" || lastEntry?.kind !== "story") return;
-    const show = setTimeout(() => setCaption(lastEntry.text), 0);
+    if (s.phase !== "teach" || storyText == null) return;
+    const show = setTimeout(() => setCaption(storyText), 0);
     const hide = setTimeout(() => setCaption(null), 6500);
     return () => {
       clearTimeout(show);
       clearTimeout(hide);
     };
-  }, [lastEntry, s.phase]);
+  }, [storyId, storyText, s.phase]);
 
   // Escape pauses while teaching
   useEffect(() => {

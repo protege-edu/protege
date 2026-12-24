@@ -484,8 +484,12 @@ export function JoinScreen({ initialCode, googleFor, guess = "en", coding = fals
             )}
 
             {step.k === "welcome" && (
-              <div>
+              <div className="flex flex-col items-start gap-5">
                 <Title>{step.nickname}</Title>
+                {/* don't trap an eager student behind the ~3s auto-redirect: let them go to their Gloam now */}
+                <InkButton size="lg" onClick={() => router.replace("/me")}>
+                  {style.copy.toMyGloam}
+                </InkButton>
               </div>
             )}
           </motion.section>
