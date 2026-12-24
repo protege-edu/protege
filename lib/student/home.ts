@@ -3,7 +3,8 @@ import { and, desc, eq } from "drizzle-orm";
 import { styleForGrade } from "@/lib/age-styles";
 import { levelFor, type GloamLevel } from "@/lib/companion/level";
 import { db } from "@/lib/db/client";
-import { classLessons, classes, gloams, students, teachSessions } from "@/lib/db/schema";
+import { classLessons, classes, gloams, students, teachers, teachSessions } from "@/lib/db/schema";
+import { CODING_LESSONS } from "@/lib/lesson";
 import type { AccessPatch } from "@/lib/access/settings";
 import { TRICKS, type TrickName } from "@/lib/gloam-rig/brain";
 import { classLessonList } from "@/lib/teacher/classes";
@@ -15,6 +16,8 @@ import { studentAccessParts } from "./access";
 export interface StudentHome {
   nickname: string;
   className: string;
+  /** this is a coding-centre DOJO (owner is a centre director), so the home reads in dojo words, not school words */
+  centre: boolean;
   ageStyle: string;
   language: "en" | "fr";
   metGloam: boolean;
@@ -48,8 +51,13 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
   if (!c) return null;
   const g = await db.select().from(gloams).where(eq(gloams.studentId, studentId)).get();
   const level = levelFor(g?.light ?? 0);
-  // in the order the teacher set (a unit's lessons in order)
-  const assigned = await classLessonList(c.id);
+  // CODING-CENTRE: a dojo belongs to a centre director (teachers.kind 'centre'). Its lessons are the BUILT-IN coding
+  // belt lessons (never classLessons rows), so a ninja's home must source those — otherwise it shows an empty home,
+  // the "unconnected" feeling. The `centre` flag also lets the home read in dojo words. Same owner check classPreview uses.
+  const owner = c.teacherId ? await db.select({ kind: teachers.kind }).from(teachers).where(eq(teachers.id, c.teacherId)).get() : null;
+  const centre = owner?.kind === "centre";
+  // in the order the teacher set (a unit's lessons in order); a dojo's "unit" is the built-in coding belt path
+  const assigned = centre ? CODING_LESSONS.map((l) => ({ id: l.id, dueAt: null as number | null })) : await classLessonList(c.id);
   const sessions = await db.select().from(teachSessions).where(eq(teachSessions.studentId, studentId)).orderBy(desc(teachSessions.updatedAt)).all();
 
   const ids = [...new Set([...assigned.map((a) => a.id), ...sessions.map((x) => x.lessonId)])];
@@ -118,6 +126,7 @@ export async function studentHome(studentId: string): Promise<StudentHome | null
     classLight,
     nickname: s.nickname,
     className: c.name,
+    centre,
     ageStyle: styleForGrade(c.grade).id,
     language: c.language === "fr" ? "fr" : "en",
     metGloam: !!s.metGloamAt,
