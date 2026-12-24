@@ -1,5 +1,8 @@
 # If something goes wrong: breach response for Protégé
 
+**To report a suspected breach or security problem with Protégé, email
+[privacy@protegedu.com](mailto:privacy@protegedu.com)** (or use the steps in [SECURITY.md](../../SECURITY.md)).
+
 A plan the board can adopt into its own privacy-breach protocol. From January 1, 2027, MFIPPA (as amended by
 Bill 97) requires institutions to:
 - report a breach that poses a **real risk of significant harm** to the Information and Privacy Commissioner

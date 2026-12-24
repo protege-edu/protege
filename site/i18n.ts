@@ -28,7 +28,7 @@ const en = {
     gloam: "i'm ready. probably. type the code.",
   },
   foot: { wake: "Wake Gloam up", sleeping: "Gloam is asleep. Shh." , mumbles: ["mm. five more minutes.", "i was dreaming about the tilt. it was beautiful.", "is it morning. it's not morning.", "teach me something tomorrow. i'll be confused. promise."] },
-  footer: { license: "Free software under the", noTrackers: "No trackers anywhere in Protégé.", security: "Security", source: "Source code" },
+  footer: { license: "Free software under the", noTrackers: "No trackers anywhere in Protégé.", security: "Security", contact: "Contact", source: "Source code" },
   cta: { teacher: "Open Protégé", student: "Join a class", try: "Try it — no sign-up" },
   contact: {
     title: "Thinking about a pilot?",
@@ -42,7 +42,7 @@ const en = {
     label: "How Protégé works: a student teaches Gloam",
     h1: "The student is the teacher.",
     lede: "Gloam is confused about your lesson. Your students explain it, in their own words, until it gets it. They learn by teaching, and you see exactly what they understand.",
-    note: "It's a website, so there's nothing to install. Teachers sign up with their school's staff code, and students join on any Chromebook with a class code.",
+    note: "It's a website, so there's nothing to install. Teachers start their own class free — no code needed — and students join on any Chromebook with a class code.",
     wrongH: "It starts out wrong.",
     wrongP: "Confidently. Every lesson begins with Gloam believing the mistakes your students really make, so they have something to fix.",
     teachH: "Students set it straight.",
@@ -123,11 +123,11 @@ const en = {
     title: "Wake Gloam up in class.",
     lede: "It's a website, so there's nothing to download or install, for you or your students.",
     steps: [
-      ["Sign up.", "With your school's staff code. Ask your principal for it, or a teacher at your school who already uses Protégé."],
+      ["Sign up.", "Start your own class — free for you, no code needed. Have a school staff code? Add it to connect your school."],
       ["Add a lesson.", "Bring your notes. Gloam drafts the lesson, then you check it and approve it."],
       ["Show the code.", "Students go to <span class=\"url\">protegedu.com/j/</span> followed by the code, like /j/GLOW-42. They pick a nickname and secret pictures, and they're in."],
     ] as [string, string][],
-    others: (guide: string) => `No staff code yet? Your school has to be added first. <a href="${guide}">The guide</a> explains how, for teachers and for whoever runs Protégé.`,
+    others: (guide: string) => `Want your whole school connected? <a href="${guide}">The guide</a> explains how, for teachers and for whoever runs Protégé.`,
   },
   boards: {
     title: "For school boards",
@@ -180,7 +180,7 @@ const fr: SiteCopy = {
     gloam: "je suis prêt. probablement. tape le code.",
   },
   foot: { wake: "Réveiller Gloam", sleeping: "Gloam dort. Chut.", mumbles: ["mm. cinq minutes encore.", "je rêvais à l'inclinaison. c'était beau.", "c'est le matin? c'est pas le matin.", "apprends-moi quelque chose demain. je vais être mêlé. promis."] },
-  footer: { license: "Logiciel libre sous la", noTrackers: "Aucun traceur, nulle part dans Protégé.", security: "Sécurité", source: "Code source" },
+  footer: { license: "Logiciel libre sous la", noTrackers: "Aucun traceur, nulle part dans Protégé.", security: "Sécurité", contact: "Nous joindre", source: "Code source" },
   cta: { teacher: "Ouvrir Protégé", student: "Rejoindre une classe", try: "Essayer — sans compte" },
   contact: {
     title: "Envie d'un essai en classe?",
@@ -194,7 +194,7 @@ const fr: SiteCopy = {
     label: "Comment fonctionne Protégé : une élève enseigne à Gloam",
     h1: "L'élève devient le prof.",
     lede: "Gloam ne comprend rien à votre leçon. Vos élèves la lui expliquent, dans leurs mots, jusqu'à ce qu'il comprenne. Ils apprennent en enseignant, et vous voyez exactement ce qu'ils ont compris.",
-    note: "C'est un site Web, donc rien à installer. Le personnel enseignant s'inscrit avec le code du personnel de son école, et les élèves se joignent sur n'importe quel Chromebook avec un code de classe.",
+    note: "C'est un site Web, donc rien à installer. Le personnel enseignant crée sa propre classe gratuitement — sans code — et les élèves se joignent sur n'importe quel Chromebook avec un code de classe.",
     wrongH: "Il commence par se tromper.",
     wrongP: "Avec assurance. Chaque leçon commence avec Gloam qui croit aux erreurs que vos élèves font vraiment, pour qu'ils aient quelque chose à corriger.",
     teachH: "Les élèves le corrigent.",
@@ -275,11 +275,11 @@ const fr: SiteCopy = {
     title: "Réveillez Gloam en classe.",
     lede: "C'est un site Web : rien à télécharger ni à installer, ni pour vous ni pour vos élèves.",
     steps: [
-      ["Inscrivez-vous.", "Avec le code du personnel de votre école. Demandez-le à votre direction, ou à un collègue de votre école qui utilise déjà Protégé."],
+      ["Inscrivez-vous.", "Créez votre propre classe — gratuit pour vous, sans code. Vous avez un code du personnel de votre école? Ajoutez-le pour relier votre école."],
       ["Ajoutez une leçon.", "Apportez vos notes. Gloam prépare la leçon, puis vous la vérifiez et l'approuvez."],
       ["Affichez le code.", "Les élèves vont sur <span class=\"url\">protegedu.com/fr/j/</span> suivi du code, comme /fr/j/GLOW-42. Ils choisissent un surnom et des images secrètes, et c'est parti."],
     ],
-    others: (guide) => `Pas encore de code du personnel? Votre école doit d'abord être ajoutée. <a href="${guide}">Le guide</a> explique comment, pour le personnel enseignant et pour la personne qui gère Protégé.`,
+    others: (guide) => `Vous voulez relier toute votre école? <a href="${guide}">Le guide</a> explique comment, pour le personnel enseignant et pour la personne qui gère Protégé.`,
   },
   boards: {
     title: "Pour les conseils scolaires",

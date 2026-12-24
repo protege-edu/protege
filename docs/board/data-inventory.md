@@ -5,6 +5,9 @@ deleted. This document covers version 0.6, the hosted version. It is written fro
 (`lib/db/schema.ts`), so if this document and the code ever disagree, the code is right and this document has
 a bug.
 
+**Requests about a student's information** — to see, correct, or delete it, or to ask how it's handled — go to
+**[privacy@protegedu.com](mailto:privacy@protegedu.com)**.
+
 **All of this is personal information.** Students use nicknames, not real names. But a class-scoped
 nickname, plus what a student writes and how well they explained each idea, is still information about an
 identifiable student (MFIPPA; the Ontario Ministry's EDSTA guidance names "academic work" and

@@ -83,3 +83,6 @@ visits, so it can deliver the pages and block attacks.
 
 Ask your teacher or school. Schools can find everything their privacy officer needs in the
 [school board pack](board/README.html).
+
+For a privacy or data request — to see, correct, or delete a student's information, or to ask how data is
+handled — email **[privacy@protegedu.com](mailto:privacy@protegedu.com)**.

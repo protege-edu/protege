@@ -126,6 +126,9 @@ export function CodingHome({ lessons, jrLessons = [] }: { lessons: { id: string;
           <button type="button" onClick={go("/coding/privacy")} className="underline-offset-4 hover:underline">
             Nicknames only · data in Canada · no family emails
           </button>
+          <a href="mailto:hello@protegedu.com" className="underline-offset-4 hover:underline">
+            hello@protegedu.com
+          </a>
         </footer>
       </div>
       <div className="relative z-10 mt-6 w-full">

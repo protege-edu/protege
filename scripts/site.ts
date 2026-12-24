@@ -60,9 +60,10 @@ const SOFTWARE_JSONLD = JSON.stringify({
     "No student names or emails; nicknames only; data kept in Canada",
   ],
 });
-// The project's contact address for pilot requests. SET THIS to a project email (a free gmail, NOT a personal one)
-// and the "Request a pilot" button goes live on the homepage. Left empty on purpose so nothing fake ever ships.
-const CONTACT_EMAIL = process.env.PROTEGE_CONTACT_EMAIL ?? "";
+// The project's GENERAL contact address (questions, schools, coding centres) — powers the homepage "Request a pilot"
+// block and the footer "Contact" link. A project address on the domain, never a personal inbox. Override with the env
+// var if a particular instance uses a different address. Privacy/data requests go to privacy@ (on the privacy pages).
+const CONTACT_EMAIL = process.env.PROTEGE_CONTACT_EMAIL ?? "hello@protegedu.com";
 // (the join page is /j in English, /fr/j in French)
 const links = (lang: Lang): Links => {
   const fr = lang === "fr" ? "/fr" : "";
@@ -163,7 +164,7 @@ ${body.includes("<!--BAR-->") ? body.replace("<!--BAR-->", bar) : `${bar}\n${bod
 ${bare ? "" : `<footer class="night-foot">
   <div class="foot-sky" aria-hidden="true"><span class="stars"></span><span class="stars far"></span><img class="foot-far" src="${up}art/senior/valley-0-dark.webp" alt="" loading="lazy"><img class="foot-near" src="${up}art/senior/valley-2-dark.webp" alt="" loading="lazy"><span class="fly"></span><span class="fly"></span><span class="fly"></span><span class="fly"></span><span class="fly"></span></div>
   <div class="foot-gloam"><button class="sleeper" type="button" aria-label="${t.foot.wake}" data-mumbles="${esc(JSON.stringify(t.foot.mumbles))}"><img class="asleep" src="${up}img/gloam-asleep.webp" alt="" loading="lazy" width="220" height="276"><img class="awake" src="${up}img/gloam-sheepish.webp" alt="" loading="lazy" width="220" height="276"></button><p class="mumble voice" aria-live="polite"></p></div>
-  <div class="wrap foot-row"><span>Protégé ${pkg.version}. ${t.footer.license} <a href="${repoUrl}/blob/main/LICENSE">GNU AGPL v3</a>. ${t.footer.noTrackers}</span><span class="foot-links"><a href="${local("guide.html")}">${t.nav.guide}</a><a href="${local("privacy.html")}">${t.nav.privacy}</a><a href="${up}board/accessibility.html">${t.nav.access}</a><a href="${up}board/README.html">${t.nav.boards}</a><a href="${up}board/security.html">${t.footer.security}</a><a href="${repoUrl}">${t.footer.source}</a></span></div>
+  <div class="wrap foot-row"><span>Protégé ${pkg.version}. ${t.footer.license} <a href="${repoUrl}/blob/main/LICENSE">GNU AGPL v3</a>. ${t.footer.noTrackers}</span><span class="foot-links"><a href="${local("guide.html")}">${t.nav.guide}</a><a href="${local("privacy.html")}">${t.nav.privacy}</a><a href="${up}board/accessibility.html">${t.nav.access}</a><a href="${up}board/README.html">${t.nav.boards}</a><a href="${up}board/security.html">${t.footer.security}</a><a href="mailto:hello@protegedu.com">${t.footer.contact}</a><a href="${repoUrl}">${t.footer.source}</a></span></div>
 </footer>`}
 </body>
 </html>

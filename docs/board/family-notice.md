@@ -61,7 +61,8 @@ mistakes is cleared soon after. Messages sent to the AI are kept by Anthropic on
 your child's nickname. [Board to confirm.]
 
 **Your rights.** You can ask to see the information about your child, to correct it, or to have it deleted,
-and you can ask questions or make a complaint: contact **[name, role, email, phone]**. You may also contact
+and you can ask questions or make a complaint: contact your school, or Protégé's privacy team at
+**[privacy@protegedu.com](mailto:privacy@protegedu.com)**. You may also contact
 the Information and Privacy Commissioner of Ontario. If you would rather your child not use Protégé, ask
 their teacher about another way to do the same learning.
 
@@ -119,7 +120,7 @@ sont conservés par Anthropic seulement dans la mesure permise par ses condition
 enfant. [À confirmer par le conseil.]
 
 **Vos droits.** Vous pouvez demander à voir les renseignements sur votre enfant, à les corriger ou à les
-faire effacer, et poser des questions ou porter plainte : communiquez avec **[nom, rôle, courriel,
-téléphone]**. Vous pouvez aussi communiquer avec le Commissaire à l'information et à la protection de la vie
-privée de l'Ontario. Si vous préférez que votre enfant n'utilise pas Protégé, demandez à son enseignante ou
+faire effacer, et poser des questions ou porter plainte : communiquez avec votre école, ou avec l'équipe de la
+protection de la vie privée de Protégé à **[privacy@protegedu.com](mailto:privacy@protegedu.com)**. Vous pouvez
+aussi communiquer avec le Commissaire à l'information et à la protection de la vie privée de l'Ontario. Si vous préférez que votre enfant n'utilise pas Protégé, demandez à son enseignante ou
 enseignant une autre façon de faire le même apprentissage.

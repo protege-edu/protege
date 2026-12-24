@@ -136,7 +136,7 @@ export function CodingPrivacy() {
 
         <Section title="How long, and your rights">
           <p>
-            Information is deleted on a schedule once a centre stops using it. A parent can ask to see what Protégé keeps about their child, to correct it, or to have it deleted — just ask the centre, which can do it in the centre tools. Questions or a complaint can also go to the Office of the Privacy Commissioner of Canada.
+            Information is deleted on a schedule once a centre stops using it. A parent can ask to see what Protégé keeps about their child, to correct it, or to have it deleted — just ask the centre, which can do it in the centre tools, or email Protégé at <span className="print:text-black" style={{ color: INK }}>privacy@protegedu.com</span>. Questions or a complaint can also go to the Office of the Privacy Commissioner of Canada.
           </p>
         </Section>
 

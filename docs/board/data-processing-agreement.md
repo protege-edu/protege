@@ -7,7 +7,7 @@ This agreement governs the processing of personal information when the Board use
 ## 1. The parties and their roles
 
 - **The Board / School ("the Institution"):** [legal name, address, contact]. The Institution is the **controller** (under MFIPPA, the "institution" with custody and control of the records). It decides what lessons are taught and which students use Protégé.
-- **The Operator ("the Processor"):** [legal name, address, contact]. The Operator runs the hosted Protégé service on the Institution's behalf and processes personal information only on the Institution's documented instructions.
+- **The Operator ("the Processor"):** [legal name, address]; privacy / data-protection contact: **[privacy@protegedu.com](mailto:privacy@protegedu.com)**. The Operator runs the hosted Protégé service on the Institution's behalf and processes personal information only on the Institution's documented instructions.
 
 The Operator is a **processor/service provider**: it does not own the student information, does not decide the purposes of processing, and may not use the information for its own purposes.
 

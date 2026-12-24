@@ -89,3 +89,7 @@ visiteurs, pour pouvoir livrer les pages et bloquer les attaques.
 
 Adressez-vous à votre enseignant ou à votre école. Les écoles trouveront tout ce dont leur responsable de la vie
 privée a besoin dans la [trousse pour les conseils scolaires](board/README.html) (en anglais).
+
+Pour une demande concernant la vie privée ou les données — consulter, corriger ou supprimer les
+renseignements d'un élève, ou savoir comment les données sont traitées — écrivez à
+**[privacy@protegedu.com](mailto:privacy@protegedu.com)**.

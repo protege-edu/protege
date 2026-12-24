@@ -3,6 +3,9 @@
 For a board's IT security review or vendor questionnaire. Version 0.6, the hosted version. Every statement here
 can be checked in the public code; the file to look at is named.
 
+**To report a security problem, email [privacy@protegedu.com](mailto:privacy@protegedu.com)** (details in
+[SECURITY.md](../../SECURITY.md)).
+
 ## Architecture
 
 - **The app** (Next.js on Node) runs on **Vercel** (functions in Montreal, region `yul1`) at

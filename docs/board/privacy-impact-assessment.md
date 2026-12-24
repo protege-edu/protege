@@ -1,5 +1,8 @@
 # Privacy impact assessment: Protégé (draft for school boards)
 
+**Privacy contact for Protégé:** **[privacy@protegedu.com](mailto:privacy@protegedu.com)** (data requests,
+privacy questions, and breach reports).
+
 This is a **pre-filled draft**. The facts about how Protégé works are filled in. The parts only a school board
 can decide are marked **[Board to complete]**, and the parts only whoever operates the service can answer are
 marked **[Operator to complete]**. It follows the shape of an Ontario MFIPPA privacy impact assessment (written

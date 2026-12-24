@@ -2,9 +2,9 @@
 
 Protégé is used with students, so security problems are fixed first.
 
-**Please report privately**, not in a public issue: use GitHub's **"Report a vulnerability"** button on the
-**Security** tab of the Protégé repository. Include what you found, how to reproduce it, and what someone
-could do with it. You'll get a reply within a week.
+**Please report privately**, not in a public issue: email **[privacy@protegedu.com](mailto:privacy@protegedu.com)**,
+or use GitHub's **"Report a vulnerability"** button on the **Security** tab of the Protégé repository. Include what
+you found, how to reproduce it, and what someone could do with it. You'll get a reply within a week.
 
 Please don't test against a school's real Protégé, or access anyone's data. Run your own copy (see the
 README); it's free.

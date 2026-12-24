@@ -34,5 +34,11 @@ sent to any company. That is no longer how Protégé works. These documents desc
 board that approved an earlier version should review it again, starting with the
 [privacy impact assessment](privacy-impact-assessment.md).
 
+## Contact
+
+General questions — for a school, a board, or a coding centre — go to **[hello@protegedu.com](mailto:hello@protegedu.com)**.
+Privacy and data requests (to see, correct, or delete a student's information, or to report a concern or a breach)
+go to **[privacy@protegedu.com](mailto:privacy@protegedu.com)**.
+
 *These documents explain how the software works. They are not legal advice. The board's privacy officer and
 counsel decide how they apply.*
