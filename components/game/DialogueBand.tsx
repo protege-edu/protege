@@ -162,7 +162,9 @@ export function DialogueBand({
   const studentAfterGloam = lastStudent && s.entries.indexOf(lastStudent) > lastIndex;
   const neverTaught = !s.entries.some((e) => e.kind === "student");
   const canSend = s.status === "ready" && !s.moment;
-  const ready = canSend && draft.trim().length > 0;
+  // Gloam is mid-thought or mid-animation now, but WILL be ready again on its own (it's thinking, or a big
+  // moment is playing). A message sent now is held, not dropped, then fired the instant Gloam is ready.
+  const busy = s.status === "thinking" || !!s.moment;
   const access = useAccess(style);
   const lang = style.language ?? "en";
   const voiceReady = useVoiceReady(lang);
@@ -205,13 +207,42 @@ export function DialogueBand({
 
   // How much of the draft arrived by pasting (own words light candles; pasted ones don't)
   const pastedChars = useRef(0);
-  const send = () => {
-    const pasted = pastedChars.current >= 80 && pastedChars.current >= draft.trim().length * 0.6;
-    if (ready && s.teach(draft, pasted)) {
+  // a message sent while Gloam was busy is HELD here, then fired the instant Gloam is ready — so nothing a
+  // student typed while Gloam walked or thought is ever silently dropped (the box stays filled until it lands).
+  const pending = useRef(false);
+  const [held, setHeld] = useState(false);
+  const teach = s.teach;
+  const doTeach = () => {
+    const clean = draft.trim();
+    if (!clean) {
+      pending.current = false;
+      setHeld(false);
+      return;
+    }
+    const pasted = pastedChars.current >= 80 && pastedChars.current >= clean.length * 0.6;
+    if (teach(draft, pasted)) {
       setDraft("");
       pastedChars.current = 0;
+      pending.current = false;
+      setHeld(false);
     }
   };
+  const send = () => {
+    if (!draft.trim()) return;
+    if (canSend) doTeach();
+    // Gloam's busy (thinking / mid-moment): hold it and send it the moment it's ready. The box keeps the text
+    // so the student sees it wasn't lost; the hint line tells them it's queued.
+    else if (busy) {
+      pending.current = true;
+      setHeld(true);
+    }
+    // offline/paused: the speech panel shows a retry — leave the draft exactly as typed (never dropped)
+  };
+  // fire the held message as soon as Gloam is ready again (re-runs when readiness or the draft changes)
+  useEffect(() => {
+    if (canSend && pending.current) doTeach();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canSend, draft]);
 
   const speech = (
     <div aria-live="polite">
@@ -364,13 +395,15 @@ export function DialogueBand({
                   style={{ outline: "none" }}
                 />
                 {showMic && !bigMic && <MicButton style={style} onText={heard} disabled={!canSend} />}
-                <InkButton type="submit" disabled={!ready}>
+                {/* pressable whenever there's text and Gloam will take it (now, or held until it's ready) — so the
+                    button never looks dead mid-animation and the message is never dropped */}
+                <InkButton type="submit" disabled={!draft.trim() || !(canSend || busy)}>
                   {style.copy.sendButton}
                 </InkButton>
               </div>
             </Sheet>
             <div className="mt-2 flex items-center justify-between gap-3 px-1 text-xs text-ink-dim">
-              <span>{neverTaught ? style.copy.firstHint : style.copy.inputHint}</span>
+              <span>{held ? style.copy.heldHint : neverTaught ? style.copy.firstHint : style.copy.inputHint}</span>
               <span className="flex shrink-0 items-center gap-3">
                 {draft.length > MAX - 80 && <span>{style.copy.charsLeft(MAX - draft.length)}</span>}
                 <InkButton type="button" variant="ghost" onClick={onOpenLog} className="!px-2 !text-xs">

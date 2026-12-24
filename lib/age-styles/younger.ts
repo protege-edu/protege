@@ -52,6 +52,7 @@ const storybookCopy = (big: boolean): AgeStyle["copy"] => ({
   sendButton: big ? "Tell Gloam" : "Teach Gloam",
   inputHint: big ? "" : "Press Enter to send. Shift+Enter adds a new line.",
   firstHint: big ? "Is Gloam right? Tell it why!" : "Not sure how to start? Tell Gloam if its theory is right, and why.",
+  heldHint: big ? "Gloam's thinking! Your message is coming right up." : "Gloam's still thinking — I'll send that in a sec.",
   log: "Conversation",
   pause: "Pause",
   resume: "Keep going",

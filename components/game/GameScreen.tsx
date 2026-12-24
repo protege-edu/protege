@@ -47,7 +47,7 @@ function useWide() {
  * The whole game: title → intro → teaching → ending, plus pause, help and the conversation log.
  * Everything visual and every word comes from the lesson's age style.
  */
-export function GameScreen({ lesson, account = "preview", access = null, reward = null }: { lesson: ClientLesson; account?: Account; access?: { own: AccessPatch | null; accommodations: AccessPatch | null } | null; reward?: Reward | null }) {
+export function GameScreen({ lesson, account = "preview", access = null, reward = null, scripted = false }: { lesson: ClientLesson; account?: Account; access?: { own: AccessPatch | null; accommodations: AccessPatch | null } | null; reward?: Reward | null; scripted?: boolean }) {
   const router = useRouter();
   const style = getAgeStyle(lesson.ageStyle, lesson.language);
   const test = useTestMode();
@@ -313,6 +313,7 @@ export function GameScreen({ lesson, account = "preview", access = null, reward 
                 onHelp={() => setOverlay("help")}
                 onGo={(href) => router.push(href)}
                 gloam={gloamBox}
+                scripted={scripted}
                 wordsRef={wide ? undefined : wordsRef}
               />}
           </AnimatePresence>
@@ -398,7 +399,7 @@ export function GameScreen({ lesson, account = "preview", access = null, reward 
           />
         )}
         {overlay === "access" && <WaysToPlay key="access" style={style} onClose={() => setOverlay("pause")} />}
-        {overlay === "help" && <HelpDialog key="help" style={style} lesson={lesson} onClose={() => setOverlay(null)} />}
+        {overlay === "help" && <HelpDialog key="help" style={style} lesson={lesson} scripted={scripted} onClose={() => setOverlay(null)} />}
         {overlay === "log" && <LogDrawer key="log" style={style} entries={s.entries} onClose={() => setOverlay(null)} />}
         {overlay === "map" && world && <TrailMap key="map" style={style} world={world} concepts={lesson.concepts} levels={levels} stop={walkLit} onClose={() => setOverlay(null)} />}
       </AnimatePresence>

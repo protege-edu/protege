@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -404,13 +404,25 @@ function RewardsPanel({ reward, onSaved }: { reward: Reward; onSaved: () => void
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
 
   const save = async (next?: Partial<{ on: boolean; name: string; amount: string }>) => {
+    const nextOn = next?.on ?? on;
+    const nextAmount = Math.max(0, Math.floor(Number(next?.amount ?? amount) || 0));
+    // "On" must never silently become "off". The server stores rewards as off when the amount is 0, so a
+    // director who turns rewards on but hasn't typed an amount yet would quietly save them back to off. Block
+    // that save and ask for an amount instead — the toggle stays on, nothing is persisted as off.
+    if (nextOn && nextAmount < 1) {
+      setErr("Add an amount (how much each check-in is worth) so rewards stay on.");
+      setSaved(false);
+      amountRef.current?.focus();
+      return;
+    }
     const body = {
       action: "reward" as const,
-      on: next?.on ?? on,
+      on: nextOn,
       name: (next?.name ?? name).trim(),
-      amount: Math.max(0, Math.floor(Number(next?.amount ?? amount) || 0)),
+      amount: nextAmount,
     };
     setBusy(true);
     setErr(null);
@@ -479,8 +491,13 @@ function RewardsPanel({ reward, onSaved }: { reward: Reward; onSaved: () => void
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wide uppercase text-ink-dim">Per check-in</span>
             <input
+              ref={amountRef}
               value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
+              onChange={(e) => {
+                const next = e.target.value.replace(/[^0-9]/g, "");
+                setAmount(next);
+                if (Number(next) > 0) setErr(null);
+              }}
               onBlur={() => void save()}
               inputMode="numeric"
               placeholder="5"

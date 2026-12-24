@@ -40,6 +40,7 @@ export function TitleScreen({
   onHelp,
   onGo,
   gloam,
+  scripted = false,
   wordsRef,
 }: {
   style: AgeStyle;
@@ -52,6 +53,8 @@ export function TitleScreen({
   onGo: (href: string) => void;
   /** where Gloam stands: on wide screens the words and buttons stop before it (they never cover the star) */
   gloam?: GloamBox | null;
+  /** the scripted (no-live-AI) path: say "computer character", not "an AI" (lib/policy/ai-age.ts) */
+  scripted?: boolean;
   /** narrow screens: tells the game where the words start, so Gloam stands above them */
   wordsRef?: (el: HTMLElement | null) => (() => void) | undefined;
 }) {
@@ -111,9 +114,10 @@ export function TitleScreen({
             </>
           )}
         </motion.div>
-        {/* students always know they're talking to an AI, and who reads what they write */}
+        {/* students always know what Gloam is, and who reads what they write — and on the scripted (no-live-AI)
+            path it's honestly a "computer character", never "an AI" (nothing goes to a live model) */}
         <motion.p {...rise(0.85)} className="mt-6 max-w-[48ch] text-xs text-ink-dim">
-          {style.copy.about.aiNote}
+          {scripted ? style.copy.about.scriptedAiNote : style.copy.about.aiNote}
         </motion.p>
       </div>
       {/* a quiet way in for teachers; students won't need it */}
@@ -221,7 +225,9 @@ export function PauseMenu({
   );
 }
 
-export function HelpDialog({ style, lesson, onClose }: { style: AgeStyle; lesson: ClientLesson; onClose: () => void }) {
+export function HelpDialog({ style, lesson, scripted = false, onClose }: { style: AgeStyle; lesson: ClientLesson; scripted?: boolean; onClose: () => void }) {
+  // on the scripted path nothing goes to a live model, so the "what Gloam is" lines say so (never "its brain is Claude")
+  const aboutLines = scripted ? style.copy.about.scriptedLines : style.copy.about.lines;
   return (
     <Modal onClose={onClose} label={style.copy.howItWorksTitle}>
       <h2 className="voice text-lg text-ink" style={{ ["--casual" as string]: 1, ["--voice-weight" as string]: 750 }}>
@@ -235,11 +241,11 @@ export function HelpDialog({ style, lesson, onClose }: { style: AgeStyle; lesson
       {/* what Gloam is, and what it remembers: every student's right to know */}
       <h3 className="mt-5 text-sm font-bold text-ink">{style.copy.about.title}</h3>
       <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-ink-dim">
-        {style.copy.about.lines.map((l) => (
+        {aboutLines.map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <ReadAloudButton style={style} className="-ml-2 mt-1" text={[style.copy.howItWorksTitle, ...style.copy.howItWorks(lesson.title, lesson.concepts.length), style.copy.about.title, ...style.copy.about.lines].join(" ")} />
+      <ReadAloudButton style={style} className="-ml-2 mt-1" text={[style.copy.howItWorksTitle, ...style.copy.howItWorks(lesson.title, lesson.concepts.length), style.copy.about.title, ...aboutLines].join(" ")} />
       <InkButton onClick={onClose} className="mt-5">
         {style.copy.close}
       </InkButton>

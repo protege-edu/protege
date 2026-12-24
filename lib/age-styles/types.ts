@@ -133,6 +133,11 @@ export interface AboutCopy {
   aiNote: string;
   title: string;
   lines: string[];
+  /** the SCRIPTED (no-live-AI) path: for under-13 styles and un-consented centre ninjas, Gloam runs on the
+   *  teacher-pre-generated engine — nothing goes to a live model. So it isn't "an AI" and nothing is sent to
+   *  Claude; the wording says so instead. (lib/policy/ai-age.ts — the "no live AI touches a child" promise.) */
+  scriptedAiNote: string;
+  scriptedLines: string[];
 }
 
 export interface JoinCopy {
@@ -361,6 +366,8 @@ export interface AgeStyle {
     sendButton: string;
     inputHint: string;
     firstHint: string;
+    /** shown under the box when a message was sent while Gloam was busy and is being held to go the moment it's ready */
+    heldHint: string;
     log: string;
     pause: string;
     resume: string;

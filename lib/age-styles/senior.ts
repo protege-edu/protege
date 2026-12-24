@@ -261,6 +261,7 @@ export const senior: AgeStyle = {
     sendButton: "Teach",
     inputHint: "Enter sends. Shift+Enter adds a new line.",
     firstHint: "Not sure where to start? Tell Gloam if its theory is right, and why.",
+    heldHint: "Gloam's still thinking — I'll send that the moment it's ready.",
     log: "Conversation",
     pause: "Pause",
     resume: "Resume",

@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { classes, students, teachers } from "@/lib/db/schema";
-import { liveAIAllowedForGrade } from "./ai-age";
+import { liveAIAllowedForGrade, liveAIAllowedForStyle } from "./ai-age";
 
 /**
  * COMPLIANCE GATE for a CODING-CENTRE ninja — default-safe (coding-centre — see CODING-CENTRE.md "BUILD 1",
@@ -36,4 +36,15 @@ export async function ninjaLiveAIAllowed(studentId: string, classId: string | nu
   if (!liveAIAllowedForGrade(row.grade)) return false;
   const access = row.access as { aiConsent?: boolean } | null;
   return access?.aiConsent === true; // default-safe: scripted Gloam unless consent is explicitly recorded
+}
+
+/**
+ * THE one decision — will THIS student, teaching a lesson in THIS age style, reach a live model? The centre
+ * ninja gate wins when it applies; otherwise the normal age-style floor. Used by the teach route (which engine
+ * runs) AND the screens (what to tell the student about Gloam), so the two can never disagree. A guest/preview
+ * with no student → the age-style floor.
+ */
+export async function liveAIForStudent(student: { id: string; classId: string | null } | null, ageStyle: string | undefined): Promise<boolean> {
+  const gate = student ? await ninjaLiveAIAllowed(student.id, student.classId) : null;
+  return gate === null ? liveAIAllowedForStyle(ageStyle) : gate;
 }
