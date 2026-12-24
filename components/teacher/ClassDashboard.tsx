@@ -521,7 +521,7 @@ export function ClassDashboard(config: DashboardConfig = {}) {
                         {data.lesson.concepts.map((c) => (
                           <td key={c.id} className="px-2 py-2 text-center">
                             <span className="inline-flex justify-center">
-                              <CandleMark level={s.understanding[c.id] ?? 0} stuck={s.stuck.includes(c.id)} size={40} still />
+                              <CandleMark level={s.understanding[c.id] ?? 0} stuck={s.stuck.includes(c.id)} size={40} />
                             </span>
                           </td>
                         ))}
@@ -715,6 +715,9 @@ function Transcript({
             Close
           </button>
         </header>
+        {/* ONE scroll area for everything below the title, so the actions, timeline, candles and conversation are
+            all reachable on a short screen — they used to sit above the only scrollable region and get cut off */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
           {account && !account.google && (
             <Button variant="quiet" onClick={() => void resetKey()}>
@@ -778,7 +781,7 @@ function Transcript({
           />
         )}
         {access && <AccessSettings nickname={student.nickname} access={access} onChange={(p) => void changeAccess(p)} />}
-        <ol tabIndex={0} aria-label={`${student.nickname}'s conversation with Gloam`} className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
+        <ol tabIndex={0} aria-label={`${student.nickname}'s conversation with Gloam`} className="space-y-3 px-5 py-5">
           {msgs === null && <li className="text-sm text-ink-dim">Loading…</li>}
           {msgs?.length === 0 && <li className="text-sm text-ink-dim">No conversation yet.</li>}
           {msgs?.map((m, i) => (
@@ -788,6 +791,7 @@ function Transcript({
             </li>
           ))}
         </ol>
+        </div>
       </section>
     </div>
   );
