@@ -1,6 +1,8 @@
 // The "My Gloam" card: a shareable portrait of your Gloam and what you made it — the one artifact that leaves
-// the app and brings a friend back (bet #3). Drawn with the Canvas 2D API (no dependencies), so it exports as a
-// PNG and shares anywhere. A night valley, your Gloam glowing in it, the title it calls you, and what you taught.
+// the app and brings a friend back (bet #3). Drawn with the Canvas 2D API, so it exports as a PNG and shares
+// anywhere. A night valley, your Gloam glowing in it, the title it calls you, what you taught — and a QR a friend
+// can just point a phone at (the spread loop: a shared screenshot is one scan from getting their own Gloam).
+import QRCode from "qrcode";
 
 export interface CardData {
   nickname: string;
@@ -166,7 +168,10 @@ export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, r
   const gold = "#ffd27a";
   const ink = "#f1ecdf";
   const dim = "#a9a2c0";
-  const footerY = H - 48;
+  // leave a band at the bottom for the url + a scannable QR; the url label sits just above the QR
+  const qrSize = 150;
+  const qrTop = H - 24 - qrSize;
+  const footerY = qrTop - 20;
   let y = panelY + 58;
 
   // headline: "{nickname} & Gloam"
@@ -210,10 +215,19 @@ export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, r
     }
   }
 
-  // ---- footer: where a friend gets their own ----
+  // ---- footer: where a friend gets their own — the url, and a QR of it to just scan ----
   ctx.fillStyle = dim;
   ctx.font = `700 26px ${data.fonts.body}`;
   ctx.fillText(data.url, cx, footerY);
+  // the QR encodes the full site; a cream quiet-zone keeps it scannable on the dark card. Best-effort: if it fails,
+  // the printed url still carries the card.
+  try {
+    const qrSrc = await QRCode.toDataURL(`https://${data.url}`, { margin: 2, width: qrSize, color: { dark: "#101a16", light: "#f3eedd" } });
+    const qrImg = await loadImg(qrSrc);
+    if (qrImg) ctx.drawImage(qrImg, cx - qrSize / 2, qrTop, qrSize, qrSize);
+  } catch {
+    // no QR this time; the url text above still tells a friend where to go
+  }
 }
 
 /** Centre-wrap a short string to at most `maxLines`, so a long title or idea never spills off the card.
