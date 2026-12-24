@@ -61,29 +61,45 @@ export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, r
   if (!ctx) return;
   const dark = data.tone !== "light";
 
-  // ---- sky ----
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  if (dark) {
-    sky.addColorStop(0, "#0a0a1c");
-    sky.addColorStop(0.5, "#141033");
-    sky.addColorStop(1, "#0b0a18");
-  } else {
-    sky.addColorStop(0, "#1a2540");
-    sky.addColorStop(0.55, "#394b73");
-    sky.addColorStop(1, "#6a5a7a");
-  }
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
-
-  // ---- stars (a steady scatter, seeded so the card is the same each time) ----
+  // ---- the painted night valley behind Gloam (the real app art, lit by its lantern — not a flat gradient) ----
   let seed = 1337;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  // the painted night valley is the senior (dark) world; a light-tone card keeps the painted gradient sky
+  const valley = dark ? await loadImg("/art/senior/journey-0-dark.webp") : null;
+  if (valley) {
+    const vr = Math.max(W / valley.width, (H * 0.76) / valley.height);
+    const vw = valley.width * vr;
+    const vh = valley.height * vr;
+    ctx.drawImage(valley, (W - vw) / 2, H * 0.5 - vh * 0.5, vw, vh);
+  } else {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, dark ? "#0a0a1c" : "#1a2540");
+    sky.addColorStop(1, dark ? "#0b0a18" : "#6a5a7a");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const groundY = H * 0.5;
+  // night grade: deepen the top and bottom so the stars read and the words below have contrast
+  const grade = ctx.createLinearGradient(0, 0, 0, H);
+  grade.addColorStop(0, "rgba(7,14,11,0.5)");
+  grade.addColorStop(0.28, "rgba(7,14,11,0.06)");
+  grade.addColorStop(0.6, "rgba(6,11,9,0.4)");
+  grade.addColorStop(1, "rgba(5,10,8,0.97)");
+  ctx.fillStyle = grade;
+  ctx.fillRect(0, 0, W, H);
+  const vig = ctx.createRadialGradient(W / 2, H * 0.4, H * 0.18, W / 2, H * 0.52, H * 0.72);
+  vig.addColorStop(0, "transparent");
+  vig.addColorStop(1, "rgba(4,9,7,0.72)");
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // ---- stars in the upper sky ----
   ctx.save();
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 70; i++) {
     const x = rnd() * W;
-    const y = rnd() * H * 0.62;
-    const r = rnd() * 1.8 + 0.4;
-    ctx.globalAlpha = 0.25 + rnd() * 0.6;
+    const y = rnd() * H * 0.4;
+    const r = rnd() * 1.7 + 0.4;
+    ctx.globalAlpha = 0.2 + rnd() * 0.55;
     ctx.fillStyle = "#fef7e0";
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -91,19 +107,21 @@ export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, r
   }
   ctx.restore();
 
-  // ---- ground silhouette ----
-  const groundY = H * 0.5;
-  ctx.fillStyle = dark ? "#07060f" : "#241f33";
-  ctx.beginPath();
-  ctx.moveTo(0, groundY + 40);
-  for (let x = 0; x <= W; x += 60) {
-    const h = Math.sin(x * 0.012) * 26 + Math.sin(x * 0.03 + 2) * 14;
-    ctx.lineTo(x, groundY + 40 - h);
+  // ---- fireflies drifting in the valley behind Gloam ----
+  ctx.save();
+  for (let i = 0; i < 20; i++) {
+    const x = rnd() * W;
+    const y = H * (0.33 + rnd() * 0.22);
+    const r = 1.4 + rnd() * 2;
+    ctx.globalAlpha = 0.3 + rnd() * 0.5;
+    ctx.fillStyle = "#ffcf8a";
+    ctx.shadowColor = "#ffcf8a";
+    ctx.shadowBlur = 10 + rnd() * 10;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.lineTo(W, H);
-  ctx.lineTo(0, H);
-  ctx.closePath();
-  ctx.fill();
+  ctx.restore();
 
   // ---- Gloam: a warm glow + the painted body + its FACE (drawn in code) + its lantern light ----
   const body = rig ? await loadImg(rig.body.src) : null;
@@ -207,11 +225,21 @@ export async function drawGloamCard(canvas: HTMLCanvasElement, data: CardData, r
     ctx.font = `700 24px ${data.fonts.body}`;
     ctx.fillText(data.taughtLabel.toUpperCase(), cx, y);
     y += 46;
-    ctx.fillStyle = ink;
     ctx.font = `400 30px ${data.fonts.body}`;
+    // each idea you taught Gloam is a little lit candle (the painted flame), not a plain bullet
+    const flame = await loadImg("/art/fx/flame.webp");
     for (const idea of ideas) {
-      wrapCenter(ctx, `✦ ${idea}`, cx, y, W - 140, 38, 1);
-      y += 42;
+      const fh = 28;
+      const fw = flame ? (flame.width / flame.height) * fh : 0;
+      const label = idea.length > 34 ? `${idea.slice(0, 33)}…` : idea;
+      const tw = ctx.measureText(label).width;
+      const x0 = cx - (fw + 12 + tw) / 2;
+      if (flame) ctx.drawImage(flame, x0, y - fh + 3, fw, fh);
+      ctx.textAlign = "left";
+      ctx.fillStyle = ink;
+      ctx.fillText(label, x0 + fw + 12, y);
+      ctx.textAlign = "center";
+      y += 44;
     }
   }
 
