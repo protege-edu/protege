@@ -324,10 +324,13 @@ h2,
 /* The understanding candle's flame (painted flame overlaid on the painted wax, animated with transforms only —
    the layer trick, never an SVG). A quick lively flicker + a slow warm glow pulse. Still under reduced motion. */
 @keyframes candle-flicker {
-  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.92; }
-  25% { transform: scaleY(1.09) scaleX(0.95); opacity: 1; }
-  50% { transform: scaleY(0.93) scaleX(1.04); opacity: 0.84; }
-  75% { transform: scaleY(1.05) scaleX(0.98); opacity: 0.97; }
+  0%   { transform: scaleY(1) scaleX(1) translateX(0) rotate(0deg); opacity: 0.9; }
+  15%  { transform: scaleY(1.11) scaleX(0.92) translateX(-0.5px) rotate(-1.8deg); opacity: 1; }
+  30%  { transform: scaleY(0.95) scaleX(1.04) translateX(0.5px) rotate(1.4deg); opacity: 0.85; }
+  45%  { transform: scaleY(1.08) scaleX(0.95) translateX(0.3px) rotate(0.9deg); opacity: 0.99; }
+  60%  { transform: scaleY(0.91) scaleX(1.06) translateX(-0.4px) rotate(-1.1deg); opacity: 0.82; }
+  78%  { transform: scaleY(1.05) scaleX(0.97) translateX(0.2px) rotate(0.6deg); opacity: 0.96; }
+  100% { transform: scaleY(1) scaleX(1) translateX(0) rotate(0deg); opacity: 0.9; }
 }
 @keyframes candle-glow {
   0%, 100% { opacity: 0.45; transform: translateX(-50%) scale(1); }

@@ -671,7 +671,10 @@ function Transcript({
   const dialog = useRef<HTMLElement>(null);
   useEffect(() => {
     close.current?.focus();
-    // a real modal: Escape closes, and Tab is trapped inside the panel so focus can't wander onto the page behind it
+    // a real modal: the page behind is frozen (no second scrollbar, and the background can't scroll) while it's open
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Escape closes, and Tab is trapped inside the panel so focus can't wander onto the page behind it
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onClose();
       if (e.key !== "Tab") return;
@@ -701,7 +704,10 @@ function Transcript({
         setTimeline(r.data.timeline ?? []);
       }
     });
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [classId, lessonId, student.id, onClose]);
 
   return (
@@ -798,17 +804,20 @@ function Transcript({
 }
 
 const LEVEL_WORDS = ["not yet", "a spark", "flickering", "lit"] as const;
-const QUALITY_COLOR: Record<string, string> = {
-  wrong: "var(--t-warn)", // a wrong version of the idea
-  vague: "var(--t-line)", // on the way, nothing concrete yet
-  partial: "#d9a441", // a good start, missing the why
-  clear: "var(--color-lantern)", // a real explanation (gold = understanding)
+// the timeline is painted FLAMES (not bars): one flame per explanation, taller = more understood. The warm painted
+// flame is tinted by how clear the explanation was — a dim ember for vague, a shift to red for a wrong idea, full
+// gold for a clear one. Filters only, so it stays the one GPU-painted flame asset (the layer trick).
+const QUALITY_FILTER: Record<string, string> = {
+  wrong: "hue-rotate(-22deg) saturate(1.4) brightness(0.9)",
+  vague: "grayscale(0.55) brightness(0.72)",
+  partial: "saturate(0.92) brightness(0.98)",
+  clear: "none",
 };
 
 /**
- * The competence timeline: how each concept's understanding grew, explanation by explanation. Each bar is one
- * thing the student explained — taller means Gloam understood more, colour means how good the explanation was.
- * Rising bars are the proof a teacher can see at a glance: this kid understood more after teaching than before.
+ * The competence timeline: how each concept's understanding grew, explanation by explanation. Each FLAME is one
+ * thing the student explained — taller means Gloam understood more, its warmth means how good the explanation was.
+ * Rising flames are the proof a teacher can see at a glance: this kid understood more after teaching than before.
  */
 function GrowthTimeline({ timeline }: { timeline: ConceptTimeline[] }) {
   if (!timeline.length) return null;
@@ -817,7 +826,7 @@ function GrowthTimeline({ timeline }: { timeline: ConceptTimeline[] }) {
     <section className="border-b border-line px-5 py-4">
       <h3 className="text-sm font-bold text-ink">How their understanding grew</h3>
       <p className="mt-0.5 text-xs text-ink-dim">
-        Each bar is one explanation — taller is more understood, colour is how clear it was.
+        Each flame is one explanation — taller is more understood, colour is how clear it was.
         {taught > 0 ? ` They taught Gloam ${taught} idea${taught > 1 ? "s" : ""} all the way.` : ""}
       </p>
       <ul className="mt-3 space-y-3">
@@ -831,15 +840,21 @@ function GrowthTimeline({ timeline }: { timeline: ConceptTimeline[] }) {
                 {t.level >= 3 && !t.reasoned && <span className="ml-1 font-bold text-[#d98b78]">· no why yet</span>}
               </span>
             </div>
-            <div className="mt-1.5 flex h-7 items-end gap-1" aria-hidden="true">
-              {t.steps.map((s, i) => (
-                <span
-                  key={i}
-                  title={`${s.quality} → ${LEVEL_WORDS[s.to]}`}
-                  className="w-2.5 shrink-0 rounded-sm"
-                  style={{ height: `${6 + s.to * 7}px`, background: QUALITY_COLOR[s.quality] ?? "var(--t-line)" }}
-                />
-              ))}
+            <div className="mt-1.5 flex h-9 items-end gap-1.5" aria-hidden="true">
+              {t.steps.map((s, i) => {
+                const h = 13 + s.to * 7; // taller flame = more understood (13..34px)
+                return (
+                  <span
+                    key={i}
+                    title={`${s.quality} → ${LEVEL_WORDS[s.to]}`}
+                    className="candle-flame block shrink-0"
+                    style={{ height: h, width: Math.round(h * 0.52), transformOrigin: "bottom center", filter: QUALITY_FILTER[s.quality] ?? "none", animationDelay: `${-(i % 6) * 0.11}s` }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- painted flame asset, animated via the layer trick */}
+                    <img src="/art/fx/flame.webp" alt="" draggable={false} className="h-full w-full select-none object-contain" />
+                  </span>
+                );
+              })}
             </div>
             {/* the diagnostic: WHICH named misconception they held, in their own words — the checkable proof */}
             {t.held.length > 0 && (
