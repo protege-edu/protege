@@ -1,5 +1,4 @@
 import "server-only";
-import { desc } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { classes, conceptEvents, lessons, messages, schools, students, teachSessions, teachers } from "@/lib/db/schema";
 import type { LessonBlueprint } from "@/lib/lesson/types";
