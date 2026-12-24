@@ -87,7 +87,10 @@ export function home() {
     // (clientWidth leaves out the scrollbar; the chapter trail takes the last ~56px on wide screens)
     const edge = document.documentElement.clientWidth - (innerWidth >= 1100 ? 60 : 16);
     const x = Math.min(edge - half, Math.max(minX, b.x));
-    const y = Math.max(say.offsetHeight + 22, b.top - 2);
+    // keep the bubble clear of the top bar: its top must never rise above the bar (it was only clamped 22px down,
+    // so on a tall/high Gloam the bubble ran up into "for school boards / Code / Français")
+    const barH = ((document.querySelector(".bar") as HTMLElement | null)?.offsetHeight ?? 84) + 10;
+    const y = Math.max(say.offsetHeight + barH, b.top - 2);
     bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     bubble.style.setProperty("--tail", `${Math.round(Math.max(-half + 24, Math.min(half - 24, b.x - x)))}px`);
     poke.style.cssText = `left:${b.x - b.h * 0.4}px;top:${b.feet - b.h * 0.95}px;width:${b.h * 0.8}px;height:${b.h * 0.95}px`;
