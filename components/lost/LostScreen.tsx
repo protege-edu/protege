@@ -38,8 +38,7 @@ export function LostScreen({ kind, style, language = "en", student = false, onRe
     return mountLost(root.current, { copy, kind, rig, calm });
   }, [copy, kind, rig, calm]);
 
-  // (full page loads on purpose: after an error they clear whatever broke)
-  /* eslint-disable @next/next/no-html-link-for-pages */
+  // (full page loads on purpose: after an error they clear whatever broke, so these are plain <a>, not <Link>)
   return (
     <main ref={root} className="lost" data-kind={kind} data-tone={age.look.tone} data-age-style={age.id} lang={age.language}>
       <div className="lost-scene" aria-hidden="true">
@@ -111,5 +110,4 @@ export function LostScreen({ kind, style, language = "en", student = false, onRe
 
     </main>
   );
-  /* eslint-enable @next/next/no-html-link-for-pages */
 }

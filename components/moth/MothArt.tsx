@@ -37,6 +37,7 @@ export function MothArt({
     return <span className={wing} aria-hidden style={box} dangerouslySetInnerHTML={{ __html: mothSvg(species, { seed, size }) }} />;
   }
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- dynamic per-moth filter + onError fallback to SVG + wing animation; next/image doesn't fit
     <img
       src={`/art/moths/${species}.webp`}
       alt=""

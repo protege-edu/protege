@@ -15,6 +15,9 @@ import { Wordmark } from "@/components/ui/Logo";
  */
 export function ResultsReport({ report, date }: { report: CentreReport; date: string }) {
   const totalForBelts = report.belts.reduce((s, b) => s + b.count, 0) || 1;
+  // the renewal argument, derived honestly: the share of ninjas still teaching Gloam (active = checked in / seen
+  // recently). Teaching-to-learn is the retention thesis — kids who explain what they learned come back for the next belt.
+  const activeRate = report.ninjas ? Math.round((report.active / report.ninjas) * 100) : 0;
 
   return (
     <div id="results-report" data-theme="teacher" className="min-h-dvh bg-[var(--t-bg)] print:min-h-0 print:bg-white">
@@ -29,7 +32,9 @@ export function ResultsReport({ report, date }: { report: CentreReport; date: st
           #results-report .rr-bar-track { background: #fff !important; border: 1px solid rgba(0,0,0,0.25) !important; }
           #results-report .rr-bar-fill { background: #3a3a3a !important; opacity: 1 !important; }
           #results-report svg { display: none !important; }
+          #results-report .rr-quote:empty { display: none !important; }
         }
+        #results-report .rr-quote:empty:before { content: attr(data-placeholder); color: var(--t-dim, #8a8a8a); font-style: normal; }
       `}</style>
 
       <div className="mx-auto w-full max-w-[860px] px-5 pb-20 sm:px-8 print:max-w-none print:px-0 print:pb-0">
@@ -75,6 +80,14 @@ export function ResultsReport({ report, date }: { report: CentreReport; date: st
                   <Stat label="Active ninjas" value={report.active} sub="checked in or seen recently" />
                   <Stat label="Check-ins" value={report.checkIns} sub="level teaches completed" accent />
                   <Stat label="Ideas taught" value={report.ideasTaught} sub="explained all the way" />
+                </div>
+
+                {/* the renewal argument — what these numbers MEAN for a centre, not just that kids used it */}
+                <div className="rr-rule mt-8 rounded-xl border border-line bg-chip/40 p-5 print:bg-transparent">
+                  <p className="rr-accent text-[12px] font-semibold tracking-[0.16em] uppercase text-[var(--t-accent)]">Why this renews</p>
+                  <p className="mt-1.5 max-w-[66ch] text-[15px] leading-relaxed text-ink">
+                    <span className="font-semibold">{activeRate}% of your ninjas are still teaching Gloam.</span> The kids who can explain what they learned are the kids who come back for the next belt — and their families get a note home every time, in the child&rsquo;s own ideas. Teaching-to-learn is the retention that renews a centre.
+                  </p>
                 </div>
 
                 {/* belt distribution */}
@@ -127,6 +140,15 @@ export function ResultsReport({ report, date }: { report: CentreReport; date: st
                     </div>
                   </div>
                 )}
+                {/* a pull-quote the director adds before printing — a sensei or family's own words (prints only if filled) */}
+                <div className="mt-10">
+                  <blockquote
+                    contentEditable
+                    suppressContentEditableWarning
+                    data-placeholder="Add a word from a sensei or a family here (optional) — it prints on the report."
+                    className="rr-quote rr-rule min-h-[46px] rounded-lg border border-dashed border-line px-4 py-3 text-[15px] leading-relaxed text-ink italic outline-none focus:border-[var(--t-accent)]"
+                  />
+                </div>
               </>
             )}
 

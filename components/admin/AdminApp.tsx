@@ -144,7 +144,7 @@ function Dashboard({ data, onRefresh }: { data: AdminStats; onRefresh: () => voi
           <div>
             <h1 className="text-xl font-bold tracking-tight">Protégé · mission control</h1>
             <p className="mt-0.5 flex items-center gap-2 text-sm text-[#7d8d84]">
-              <span className={`inline-block h-2 w-2 rounded-full ${o.activeNow > 0 ? "bg-[#d6ee8a]" : "bg-[#3a4842]"}`} style={o.activeNow > 0 ? { boxShadow: "0 0 8px #d6ee8a" } : undefined} />
+              <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${o.activeNow > 0 ? "bg-[#d6ee8a]" : "bg-[#3a4842]"}`} style={o.activeNow > 0 ? { boxShadow: "0 0 8px #d6ee8a" } : undefined} />
               {o.activeNow > 0 ? `${o.activeNow} teaching right now` : "nobody teaching this minute"} · updated {new Date(data.now).toLocaleTimeString()}
             </p>
           </div>

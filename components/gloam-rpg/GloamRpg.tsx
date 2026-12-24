@@ -276,6 +276,7 @@ export function GloamRpg({ deck: deckIdeas }: { deck: DeckIdea[] }) {
 
   return (
     <div data-age-style="senior" style={BODY} className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#070611] text-[#ece7f5] select-none">
+      {/* eslint-disable-next-line @next/next/no-img-element -- full-bleed decorative cover background; next/image's fill adds no value here and the opacity/object-cover is simpler as a plain img */}
       <img src="/art/senior/longdream/dream-bg.webp" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.68]" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
 
