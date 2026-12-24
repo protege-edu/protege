@@ -6,6 +6,7 @@ import type { AgeStyle } from "@/lib/age-styles";
 import { classQuest } from "@/lib/class/chapters";
 import { useAccess } from "@/lib/access/store";
 import { levelUp as fanfare } from "@/lib/sound";
+import { dojoWords } from "@/lib/student/dojoWords";
 import { ClassmatesValley } from "./ClassmatesValley";
 
 /**
@@ -14,8 +15,10 @@ import { ClassmatesValley } from "./ClassmatesValley";
  * wait in the dark. One-time, per-device: when the class crosses into a new chapter since this student last
  * looked, Gloam says so (a celebration, never a nag). Everything here is counts only — never a nickname.
  */
-export function ClassQuest({ style, ideas, lit, classmates, classmateLights, mostTaught, calm }: { style: AgeStyle; ideas: number; lit: number; classmates: number; classmateLights: number[]; mostTaught: { name: string; classmates: number } | null; calm: boolean }) {
+export function ClassQuest({ style, ideas, lit, classmates, classmateLights, mostTaught, centre = false, calm }: { style: AgeStyle; ideas: number; lit: number; classmates: number; classmateLights: number[]; mostTaught: { name: string; classmates: number } | null; centre?: boolean; calm: boolean }) {
   const t = style.copy.home;
+  // a dojo reads "dojo"/"ninjas" in the shared-cohort valley copy (school reads unchanged)
+  const w = (s: string) => dojoWords(s, centre);
   const quest = classQuest(ideas);
   const names = t.classChapters;
   const current = quest.current;
@@ -45,7 +48,7 @@ export function ClassQuest({ style, ideas, lit, classmates, classmateLights, mos
   return (
     <section aria-labelledby="class-quest-title" className="mt-6 max-w-[46ch]">
       <h2 id="class-quest-title" className="text-md font-bold text-ink">
-        {t.classQuestTitle}
+        {w(t.classQuestTitle)}
       </h2>
 
       <ol className="mt-3">
@@ -83,13 +86,13 @@ export function ClassQuest({ style, ideas, lit, classmates, classmateLights, mos
         })}
       </ol>
 
-      {classmates >= 2 && <ClassmatesValley lights={classmateLights} label={t.classValley(lit)} calm={calm} />}
+      {classmates >= 2 && <ClassmatesValley lights={classmateLights} label={w(t.classValley(lit))} calm={calm} />}
 
       {/* the idea the class has taught Gloam the most — a shared bright spot, celebratory, never a ranking (names + counts only) */}
       {mostTaught && (
         <p className="mt-2 text-sm text-ink [font-family:var(--font-voice)]">
           <span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: "var(--color-lantern)", boxShadow: "0 0 7px var(--color-lantern)" }} />
-          {t.brightestIdea(mostTaught.name, mostTaught.classmates)}
+          {w(t.brightestIdea(mostTaught.name, mostTaught.classmates))}
         </p>
       )}
 
@@ -102,7 +105,7 @@ export function ClassQuest({ style, ideas, lit, classmates, classmateLights, mos
             exit={{ opacity: 0 }}
             className="mt-3 rounded-md border border-[var(--color-lantern)]/40 bg-[var(--color-lantern)]/10 px-3 py-2 text-sm text-ink"
           >
-            {t.classChapterUnlocked(celebrate)}
+            {w(t.classChapterUnlocked(celebrate))}
           </motion.p>
         )}
       </AnimatePresence>
